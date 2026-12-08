@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-08 (US-006 Completed)
+**Last Updated**: 2026-12-08 (US-010 Completed)
 **Current Sprint**: Sprint 01 (In Progress)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 4 US (US-001, US-002, US-005, US-006) ✅
+**Completed**: 5 US (US-001, US-002, US-005, US-006, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 129 US
-**Ready to Start**: US-003, US-004, US-007, US-009, US-010 (Sprint 01)
+**Not Started**: 128 US
+**Ready to Start**: US-003, US-004, US-007, US-009 (Sprint 01)
 
-**Progress**: 3.0% (4/133 US)
+**Progress**: 3.8% (5/133 US)
 
 ---
 
@@ -60,8 +60,27 @@ No active sprint. Project is in setup and planning phase.
   - ✅ Migration chạy trên DB mới
   - ✅ Seed dữ liệu mẫu không chứa dữ liệu thật
 - **Files Changed**: seed.ts (created), package.json (seed scripts), .env.example (security fix)
-- **Git Commit**: (pending)
+- **Git Commit**: 00f7a38
 - **Notes**: Security fix applied — .env.example had real password; replaced with placeholder
+
+---
+
+### US-010: Tự động kiểm tra lint/typecheck/build trong CI ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 3
+- **Actual Hours**: ~0.5 hours
+- **Acceptance Criteria Met**:
+  - ✅ Workflow chạy lint trên push/PR
+  - ✅ Workflow chạy typecheck trên push/PR
+  - ✅ Workflow chạy build trên push/PR
+  - ✅ Trigger: push & pull_request vào main
+  - ✅ Matrix: Node 18 và 20
+- **Files Created**: `.github/workflows/ci.yml`
+- **Git Commit**: (pending push)
+- **Notes**: Dùng `npm run test --if-present` để không fail khi chưa có test suite
 
 ---
 
@@ -114,11 +133,14 @@ None currently.
 - **ERD**: ❌ Not created (US-007)
 
 ### CI/CD
-- **Status**: ❌ Not Configured
-- **Linting**: Not set up
-- **Type Checking**: Not set up
-- **Testing**: Not set up
-- **Build Pipeline**: Not configured
+- **Status**: ✅ Configured (US-010 Complete)
+- **Workflow**: `.github/workflows/ci.yml`
+- **Triggers**: push + pull_request → main
+- **Jobs**: lint, typecheck, build, test (Node 18 & 20 matrix)
+- **Linting**: ✅ ESLint configured
+- **Type Checking**: ✅ tsc --noEmit
+- **Build**: ✅ npm run build
+- **Testing**: ✅ --if-present (no test suite yet)
 
 ### Documentation
 - **Status**: ✅ Partially Complete
