@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-08 (US-010 Completed)
+**Last Updated**: 2026-12-08 (US-004 Completed)
 **Current Sprint**: Sprint 01 (In Progress)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 5 US (US-001, US-002, US-005, US-006, US-010) ✅
+**Completed**: 6 US (US-001, US-002, US-004, US-005, US-006, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 128 US
-**Ready to Start**: US-003, US-004, US-007, US-009 (Sprint 01)
+**Not Started**: 127 US
+**Ready to Start**: US-003, US-007, US-008, US-009 (Sprint 01)
 
-**Progress**: 3.8% (5/133 US)
+**Progress**: 4.5% (6/133 US)
 
 ---
 
@@ -46,6 +46,27 @@ No active sprint. Project is in setup and planning phase.
 - **Epic**: E01 - Nền tảng & thiết kế
 - **Sprint**: Sprint 01
 - **Notes**: MVP scope defined in Product Backlog and Master Plan
+
+---
+
+### US-004: Thiết kế hệ thống (Design System) ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 5
+- **Actual Hours**: ~3 hours
+- **Acceptance Criteria Met**:
+  - ✅ Design tokens (colors, typography, spacing) được áp dụng
+  - ✅ Loading state (Spinner) được implement
+  - ✅ Error state (ErrorMessage) được implement
+  - ✅ Empty state (EmptyState) được implement
+  - ✅ Foundation components (Button, Card) được tạo
+  - ✅ Responsive layout với Tailwind CSS
+- **Files Created**: Spinner.tsx, Button.tsx, Card.tsx, ErrorMessage.tsx, EmptyState.tsx
+- **Files Modified**: index.css (design tokens), tailwind.config.js (extended theme), HomePage.tsx (use new components)
+- **Git Commit**: (pending)
+- **Notes**: Design token system via CSS custom properties và Tailwind @layer components
 
 ---
 
@@ -79,7 +100,7 @@ No active sprint. Project is in setup and planning phase.
   - ✅ Trigger: push & pull_request vào main
   - ✅ Matrix: Node 18 và 20
 - **Files Created**: `.github/workflows/ci.yml`
-- **Git Commit**: (pending push)
+- **Git Commit**: 5995671
 - **Notes**: Dùng `npm run test --if-present` để không fail khi chưa có test suite
 
 ---

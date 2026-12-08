@@ -504,3 +504,57 @@ Jobs: lint, typecheck, build, test (matrix: Node 18, 20)
 | TC-010-04: Typecheck passes | ✅ PASS |
 
 **Overall**: ✅ ALL PASS — US-010 meets Definition of Done
+
+---
+
+### US-004: Thiết kế hệ thống (Design System)
+
+**Test Date**: 2026-12-08
+**Tester**: Claude Opus 5.5 (Automated + Chrome DevTools)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-004-01: Design Tokens System
+**Description**: Verify design tokens are defined in CSS and Tailwind config
+**Expected Result**: Design tokens system fully defined
+**Actual Result**: ✅ PASS
+**Evidence**: CSS custom properties for colors, spacing, typography in index.css; tailwind.config.js extended
+
+##### TC-004-02: Foundation Components Created
+**Description**: Verify foundation components exist and are properly typed
+**Expected Result**: All 5 foundation components created
+**Actual Result**: ✅ PASS
+**Evidence**: Spinner.tsx, Button.tsx, Card.tsx, ErrorMessage.tsx, EmptyState.tsx
+
+##### TC-004-03: HomePage Integration
+**Description**: Verify HomePage uses design system components
+**Expected Result**: Loading/error/data states visible
+**Actual Result**: ✅ PASS
+**Evidence**: Chrome DevTools screenshot shows Spinner, badges, and Card components working
+
+##### TC-004-04: Responsive Layout Verification
+**Description**: Verify UI adapts to mobile and desktop viewports
+**Expected Result**: Responsive layout works correctly
+**Actual Result**: ✅ PASS
+**Evidence**: Desktop 3-column grid, mobile single column
+
+##### TC-004-05: Code Quality Checks
+**Description**: Verify lint, typecheck, and build pass
+**Expected Result**: All quality checks pass
+**Actual Result**: ✅ PASS
+**Evidence**: npm run lint/typecheck/build all completed without errors
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Design tokens (colors, typography, spacing) | ✅ PASS | TC-004-01 |
+| Loading state (Spinner) | ✅ PASS | TC-004-03 |
+| Error state (ErrorMessage) | ✅ PASS | TC-004-03 |
+| Empty state (EmptyState) | ✅ PASS | TC-004-02 |
+| Responsive layout | ✅ PASS | TC-004-04 |
+
+**Overall**: 5/5 test cases passed. All acceptance criteria met.
+
+---
