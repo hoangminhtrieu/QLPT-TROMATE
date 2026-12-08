@@ -152,6 +152,32 @@ Cập nhật:
 Không tự ý chỉnh sửa file Excel nguồn
 chỉ để làm đẹp tỷ lệ hoàn thành.
 
+## 11. Quy trình tự động GitHub
+
+Sau khi một User Story hoặc công việc độc lập hoàn thành và kiểm thử PASS:
+
+**Bước A: Kiểm thử**
+- Chạy lint, typecheck, build.
+- Chạy test liên quan.
+- Xác minh Acceptance Criteria.
+
+**Bước B: Cập nhật tiến độ**
+- Cập nhật CURRENT_STATUS.md.
+- Cập nhật TEST_EVIDENCE.md.
+
+**Bước C: Git commit + Push**
+- Stage các file thuộc phạm vi công việc.
+- Tạo commit rõ ràng: `feat(US-XXX): description`
+- Push lên `origin/main`: `git push`
+- Xác minh commit trên GitHub.
+
+**Quy tắc bắt buộc:**
+- Không push code chưa kiểm thử.
+- Không force push.
+- Không commit .env, secrets, node_modules.
+- Commit phải rõ ràng, atomic.
+- Sau khi push thành công, cập nhật link commit trong báo cáo.
+
 ## 9. An toàn
 
 - Không xóa dữ liệu production.
