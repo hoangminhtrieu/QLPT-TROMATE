@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-011 Completed)
+**Last Updated**: 2026-12-09 (US-012 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,7 +10,7 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 11 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-009, US-010, US-011) ✅
+**Completed**: 12 US (US-001 to US-012) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
 **Not Started**: 122 US
@@ -36,6 +36,24 @@ None.
 ---
 
 ## Completed User Stories
+
+### US-012: Đăng nhập và đăng xuất an toàn ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 8
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ Logout invalidate token phía server (tokenVersion increment)
+  - ✅ Token đã logout bị từ chối 401 "Token invalidated"
+  - ✅ JWT payload chứa tokenVersion, middleware đối chiếu DB
+  - ✅ Middleware kiểm tra account status ACTIVE
+  - ✅ /logout và /me yêu cầu authMiddleware
+  - ✅ Migration `20261208193348_add_token_version_to_user` hợp lệ
+- **Files Modified**: schema.prisma, authService.ts, authMiddleware.ts, authController.ts, authRoutes.ts + tests
+- **Git Commits**: ee46ba5
+- **Test Results**: 47/47 tests PASS
 
 ### US-011: Tạo tài khoản bằng email và mật khẩu ✅
 - **Status**: HOÀN THÀNH
@@ -393,7 +411,7 @@ None currently. Project has not started implementation.
 | Epic | Name | Total US | Completed | In Progress | %  |
 |------|------|----------|-----------|-------------|-----|
 | E01 | Nền tảng & thiết kế | 10 | 3 | 0 | 30% |
-| E02 | Tài khoản & phân quyền | 10 | 1 | 0 | 10% |
+| E02 | Tài khoản & phân quyền | 10 | 2 | 0 | 20% |
 | E03 | Khu trọ & cấu hình | 10 | 0 | 0 | 0% |
 | E04 | Phòng & tài sản | 10 | 0 | 0 | 0% |
 | E05 | Hợp đồng & cư dân | 10 + 2* | 0 | 0 | 0% |
