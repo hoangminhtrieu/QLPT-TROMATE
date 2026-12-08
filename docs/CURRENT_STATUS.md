@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 9 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-010) ✅
+**Completed**: 10 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-009, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 124 US
-**Ready to Start**: US-009 (Sprint 01)
+**Not Started**: 123 US
+**Ready to Start**: Sprint 02 (US-011 to US-020, depends on US-005 ✅ US-006 ✅)
 
-**Progress**: 6.8% (9/133 US)
+**Progress**: 7.5% (10/133 US)
 
 ---
 
@@ -99,12 +99,26 @@ No active sprint. Project is in setup and planning phase.
   - ✅ Có route, request, response, HTTP error mẫu
   - ✅ API được kiểm thử (redocly lint — 0 errors)
 - **Files Created**: `docs/api/openapi.yaml`
-- **Git Commit**: (pending)
+- **Git Commit**: d6e8145
 - **Notes**: OpenAPI 3.0.3; 10 tag groups; 32 endpoints; IMPLEMENTED/PLANNED labels; cookieAuth; business rules embedded in descriptions
 
 ---
 
-### US-004: Thiết kế hệ thống (Design System) ✅
+### US-009: Môi trường dev/test tách biệt ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 8
+- **Actual Hours**: ~1 hour
+- **Acceptance Criteria Met**:
+  - ✅ Môi trường dev và test tách biệt (TEST_DATABASE_URL riêng)
+  - ✅ Vitest 2.x cấu hình cho cả client và server
+  - ✅ `npm test` chạy từ root — 16/16 tests pass
+- **Files Created**: server/vitest.config.ts, server/src/test/utils.test.ts, client/src/test/setup.ts, client/src/test/components.test.tsx
+- **Files Modified**: client/vite.config.ts, client/package.json, server/package.json, package.json, .env.example
+- **Git Commit**: (pending)
+- **Notes**: vitest@2 để tương thích vite@5; test DB = tromate_test tách biệt khỏi dev
 - **Status**: HOÀN THÀNH
 - **Completed Date**: 2026-12-08
 - **Epic**: E01 - Nền tảng & thiết kế

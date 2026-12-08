@@ -855,3 +855,48 @@ None. Design-only US — entities will be implemented per-Sprint with `prisma mi
 **Overall**: 7/7 test cases passed.
 
 ---
+
+### US-009: Môi trường dev/test tách biệt
+
+**Test Date**: 2026-12-08
+**Tester**: Claude Sonnet 5.5 (Automated — Vitest)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-009-01: Server unit tests (10 tests)
+**Command**: `cd server && npm test`
+**Result**: ✅ PASS — 10/10 tests in src/test/utils.test.ts
+- Invoice electric calculation (correct amount, zero consumption, invalid reading rejected)
+- Contract overlap detection (overlapping, sequential, before — all correct)
+- billingDay validation (1-28 valid, 0/29 invalid)
+
+##### TC-009-02: Client component tests (6 tests)
+**Command**: `cd client && npm test`
+**Result**: ✅ PASS — 6/6 tests in src/test/components.test.tsx
+- Button (renders label, disabled state)
+- Card (renders children)
+- Spinner (mounts without crash)
+- EmptyState (renders message)
+- ErrorMessage (renders error text)
+
+##### TC-009-03: Root npm test (all workspaces)
+**Command**: `npm test` (root)
+**Result**: ✅ PASS — 16/16 tests across client + server
+
+##### TC-009-04: Test environment separation
+**Result**: ✅ TEST_DATABASE_URL added to .env.example; server vitest.config.ts sets NODE_ENV=test and uses TEST_DATABASE_URL for isolation from dev DB
+
+##### TC-009-05: Typecheck + build still pass
+**Result**: ✅ `npm run typecheck` and `npm run build` both pass after adding test files
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Môi trường dev/test tách biệt | ✅ PASS | TC-009-04 (TEST_DATABASE_URL, NODE_ENV=test) |
+| Test framework chạy được | ✅ PASS | TC-009-01, TC-009-02, TC-009-03 (16/16 pass) |
+
+**Overall**: 5/5 test cases passed.
+
+---
