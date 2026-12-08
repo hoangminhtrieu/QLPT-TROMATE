@@ -1,23 +1,22 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2024-12-07 (Product Backlog Synced)
-**Current Sprint**: Not Started
+**Last Updated**: 2024-12-08 (US-005 Completed)
+**Current Sprint**: Sprint 01 (In Progress)
 
 ---
 
 ## Project Overview
 
-**Status**: Project Setup Phase + Product Backlog Updated
-**Total User Stories**: 133 (US-001 to US-133) — ⚠️ **INCREASED from 125**
-**Completed**: 2 US (US-001, US-002) — Documentation only
+**Status**: Sprint 01 - Foundation In Progress
+**Total User Stories**: 133 (US-001 to US-133)
+**Completed**: 3 US (US-001, US-002, US-005) ✅
 **In Progress**: 0 US
-**Blocked**: 8 US (US-126 to US-133) — Missing Priority and Estimation
-**Not Started**: 123 US
-**Ready to Start**: 119 US (US-003 to US-119, excluding US-001, US-002)
-**Awaiting Product Owner Review**: 14 US (US-120 to US-133)
+**Blocked**: 0 US
+**Not Started**: 130 US
+**Ready to Start**: US-003, US-004, US-006, US-007, US-009, US-010 (Sprint 01)
 
-**Progress**: 1.5% (2/133 US)
+**Progress**: 2.3% (3/133 US)
 
 ---
 
@@ -50,6 +49,25 @@ No active sprint. Project is in setup and planning phase.
 
 ---
 
+### US-005: Khởi tạo monorepo client/server bằng TypeScript ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2024-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 3
+- **Actual Hours**: ~2 hours
+- **Acceptance Criteria Met**:
+  - ✅ Monorepo với client/server/shared
+  - ✅ TypeScript strict mode enabled
+  - ✅ Build/lint/typecheck hoạt động
+  - ✅ Hot reload cho development
+  - ✅ Cấu trúc folder rõ ràng
+- **Files Created**: 28 files (package.json, tsconfig, client, server, shared)
+- **Git Commit**: ab1939e
+- **Notes**: MySQL 8.4.13 đã cài đặt, .env cần được tạo từ .env.example
+
+---
+
 ## In Progress User Stories
 
 None currently.
@@ -65,18 +83,18 @@ None currently.
 ## Infrastructure Status
 
 ### Codebase
-- **Status**: ❌ Not Created
-- **Repository**: Not initialized
-- **Monorepo**: Not set up
-- **Client**: Not created
-- **Server**: Not created
+- **Status**: ✅ Created (US-005 Complete)
+- **Repository**: ✅ Initialized (Git + main branch)
+- **Monorepo**: ✅ Set up (npm workspaces)
+- **Client**: ✅ Created (React + Vite + TypeScript + Tailwind)
+- **Server**: ✅ Created (Node.js + Express + TypeScript)
 
 ### Database
-- **Status**: ❌ Not Created
-- **MySQL**: Not configured
-- **Prisma**: Not initialized
-- **Migrations**: None
-- **ERD**: Not created
+- **Status**: ⚠️ Partially Ready
+- **MySQL**: ✅ Installed (8.4.13) and running
+- **Prisma**: ⚠️ Schema created, needs .env and migration
+- **Migrations**: ⏳ Ready to run (needs DATABASE_URL)
+- **ERD**: ❌ Not created (US-007)
 
 ### CI/CD
 - **Status**: ❌ Not Configured

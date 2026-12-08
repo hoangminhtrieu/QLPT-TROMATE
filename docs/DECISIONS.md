@@ -295,6 +295,44 @@ This document records all significant technical decisions made during the TrọM
 
 ---
 
+### ADR-011: Use MySQL 8.4 (Keep Original Architecture)
+
+**Date**: 2024-12-08
+**Status**: Accepted
+**Context**: 
+- Master Plan specified MySQL 8.x as database
+- SQL Server 2019 was already installed on development machine
+- Need to choose between installing MySQL or switching to SQL Server
+- Deadline pressure (27/12/2026 MVP target)
+
+**Decision**: Install MySQL 8.4.13 and follow Master Plan exactly
+- Database: MySQL Community Server 8.4.13
+- Service: MySQL84 running on port 3306
+- Application user: tromate_app
+- Database: tromate
+
+**Rationale**:
+- Zero deviation from approved Master Plan
+- Prisma has excellent MySQL support with more community examples
+- Avoid potential issues with SQL Server-specific behaviors
+- Production hosting options better known for MySQL
+- Vietnamese community more familiar with MySQL
+
+**Consequences**:
+- ✅ No architectural deviation
+- ✅ Follows Product Owner's original specification
+- ✅ More community resources available
+- ⚠️ Required 2-3 hours for MySQL installation and configuration
+- ✅ SQL Server still available if needed for other purposes
+
+**Alternatives Considered**:
+- SQL Server 2019: Rejected to avoid Master Plan deviation
+- Hybrid approach: Rejected to keep architecture simple
+
+**Related US**: US-006 (MySQL and Prisma configuration)
+
+---
+
 ## Decision Template
 
 Use this template for new decisions:
