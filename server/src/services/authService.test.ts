@@ -1,40 +1,51 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
-// Mock prisma and dependencies
+// vi.mock is hoisted before imports — use vi.hoisted() so mock functions are
+// available when the factory runs.
+const { mockCreate, mockFindUnique, mockBcryptHash, mockBcryptCompare, mockJwtSign } =
+  vi.hoisted(() => ({
+    mockCreate: vi.fn(),
+    mockFindUnique: vi.fn(),
+    mockBcryptHash: vi.fn(),
+    mockBcryptCompare: vi.fn(),
+    mockJwtSign: vi.fn(() => 'mock-jwt-token'),
+  }))
+
 vi.mock('@prisma/client', () => ({
-  PrismaClient: vi.fn().mockImplementation(() => ({
-    user: {
-      create: vi.fn(),
-      findUnique: vi.fn(),
-    },
+  PrismaClient: vi.fn(() => ({
+    user: { create: mockCreate, findUnique: mockFindUnique },
   })),
 }))
 
 vi.mock('bcrypt', () => ({
-  hash: vi.fn(),
-  compare: vi.fn(),
+  default: { hash: mockBcryptHash, compare: mockBcryptCompare },
+  hash: mockBcryptHash,
+  compare: mockBcryptCompare,
 }))
 
 vi.mock('jsonwebtoken', () => ({
-  sign: vi.fn(() => 'mock-jwt-token'),
-  verify: vi.fn(() => ({ id: 1, email: 'test@example.com', roles: ['LANDLORD'] })),
+  default: { sign: mockJwtSign, verify: vi.fn() },
+  sign: mockJwtSign,
+  verify: vi.fn(),
 }))
 
-// Re-export auth service from same directory for test
 import * as authService from './authService.js'
 
 describe('AuthService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    process.env.JWT_SECRET = 'test-secret-key'
+    mockJwtSign.mockReturnValue('mock-jwt-token')
+  })
+
+  afterEach(() => {
+    delete process.env.JWT_SECRET
   })
 
   describe('register', () => {
     it('should register user successfully', async () => {
-      ;(bcrypt.hash as any).mockResolvedValue('hashed-password')
-
-      const mockUser = {
+      mockBcryptHash.mockResolvedValue('hashed-password')
+      mockCreate.mockResolvedValue({
         id: 1,
         email: 'test@example.com',
         fullName: 'Test User',
@@ -42,18 +53,6 @@ describe('AuthService', () => {
         roles: 'LANDLORD',
         status: 'ACTIVE',
         createdAt: new Date(),
-      }
-
-      vi.mocked(authService.register).mockResolvedValue({
-        user: {
-          id: 1,
-          email: 'test@example.com',
-          fullName: 'Test User',
-          phone: '0901234567',
-          roles: ['LANDLORD'],
-          status: 'ACTIVE',
-        },
-        token: 'mock-jwt-token',
       })
 
       const result = await authService.register({
@@ -64,7 +63,7 @@ describe('AuthService', () => {
         roles: ['LANDLORD'],
       })
 
-      expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10)
+      expect(mockBcryptHash).toHaveBeenCalledWith('password123', 10)
       expect(result.user.email).toBe('test@example.com')
       expect(result.token).toBe('mock-jwt-token')
     })
@@ -90,7 +89,16 @@ describe('AuthService', () => {
     })
 
     it('should set default role if not provided', async () => {
-      ;(bcrypt.hash as any).mockResolvedValue('hashed-password')
+      mockBcryptHash.mockResolvedValue('hashed-password')
+      mockCreate.mockResolvedValue({
+        id: 2,
+        email: 'test@example.com',
+        fullName: 'Test User',
+        phone: null,
+        roles: 'LANDLORD',
+        status: 'ACTIVE',
+        createdAt: new Date(),
+      })
 
       const result = await authService.register({
         email: 'test@example.com',
@@ -99,23 +107,37 @@ describe('AuthService', () => {
       })
 
       expect(result).toBeDefined()
+      expect(result.user.roles).toContain('LANDLORD')
     })
   })
 
   describe('login', () => {
+    const activeUser = {
+      id: 1,
+      email: 'test@example.com',
+      passwordHash: 'hashed-password',
+      fullName: 'Test User',
+      phone: null,
+      roles: 'LANDLORD',
+      status: 'ACTIVE',
+    }
+
     it('should login user successfully', async () => {
-      ;(bcrypt.compare as any).mockResolvedValue(true)
+      mockFindUnique.mockResolvedValue(activeUser)
+      mockBcryptCompare.mockResolvedValue(true)
 
       const result = await authService.login({
         email: 'test@example.com',
         password: 'password123',
       })
 
-      expect(bcrypt.compare).toHaveBeenCalledWith('password123', expect.anything())
+      expect(mockBcryptCompare).toHaveBeenCalledWith('password123', 'hashed-password')
       expect(result.token).toBe('mock-jwt-token')
     })
 
     it('should return error for non-existent user', async () => {
+      mockFindUnique.mockResolvedValue(null)
+
       await expect(
         authService.login({
           email: 'nonexistent@example.com',
@@ -125,6 +147,8 @@ describe('AuthService', () => {
     })
 
     it('should return error for inactive user', async () => {
+      mockFindUnique.mockResolvedValue({ ...activeUser, status: 'INACTIVE' })
+
       await expect(
         authService.login({
           email: 'test@example.com',
@@ -134,6 +158,9 @@ describe('AuthService', () => {
     })
 
     it('should return error for invalid password', async () => {
+      mockFindUnique.mockResolvedValue(activeUser)
+      mockBcryptCompare.mockResolvedValue(false)
+
       await expect(
         authService.login({
           email: 'test@example.com',
@@ -145,9 +172,20 @@ describe('AuthService', () => {
 
   describe('getUserById', () => {
     it('should return user by ID', async () => {
+      mockFindUnique.mockResolvedValue({
+        id: 1,
+        email: 'test@example.com',
+        fullName: 'Test User',
+        phone: null,
+        roles: 'LANDLORD',
+        status: 'ACTIVE',
+        createdAt: new Date(),
+      })
+
       const result = await authService.getUserById(1)
 
       expect(result).toBeDefined()
+      expect(result?.id).toBe(1)
     })
   })
 })

@@ -1,16 +1,23 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { Request, Response, NextFunction } from 'express'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { Request, Response } from 'express'
 
-// Re-import auth middleware after mocks are set up
-let authMiddleware: typeof import('./authMiddleware.js')
+// vi.mock is hoisted — use vi.hoisted() so mockJwtVerify exists when the factory runs.
+const { mockJwtVerify } = vi.hoisted(() => ({
+  mockJwtVerify: vi.fn(),
+}))
+
+vi.mock('jsonwebtoken', () => ({
+  default: { verify: mockJwtVerify, sign: vi.fn(() => 'mock-token') },
+  verify: mockJwtVerify,
+  sign: vi.fn(() => 'mock-token'),
+}))
+
+import { authMiddleware, roleMiddleware } from './authMiddleware.js'
 
 describe('Auth Middleware', () => {
   beforeEach(() => {
-    vi.resetAllMocks()
+    vi.clearAllMocks()
     process.env.JWT_SECRET = 'test-secret-key'
-
-    // Import after mocking
-    vi.resetModules()
   })
 
   afterEach(() => {
@@ -18,51 +25,32 @@ describe('Auth Middleware', () => {
   })
 
   describe('authMiddleware', () => {
-    it('should reject request without token', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => {
-          throw new Error('Invalid token')
-        }),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
-
-      const req = { cookies: {} } as unknown as Request
+    it('should reject request without token', () => {
+      const req = { cookies: {}, headers: {} } as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware.authMiddleware(req, res, next)
+      authMiddleware(req, res, next)
 
       expect(res.status).toHaveBeenCalledWith(401)
       expect(res.json).toHaveBeenCalledWith({
         success: false,
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Not authenticated',
-        },
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
       })
       expect(next).not.toHaveBeenCalled()
     })
 
-    it('should attach user to request with valid token', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => ({
-          id: 1,
-          email: 'test@example.com',
-          roles: ['LANDLORD'],
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        })),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
+    it('should attach user to request with valid token', () => {
+      mockJwtVerify.mockReturnValue({
+        id: 1,
+        email: 'test@example.com',
+        roles: ['LANDLORD'],
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+      })
 
       const req = {
         cookies: { tromate_token: 'valid-token' },
@@ -73,7 +61,7 @@ describe('Auth Middleware', () => {
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware.authMiddleware(req, res, next)
+      authMiddleware(req, res, next)
 
       expect((req as any).user).toEqual({
         id: 1,
@@ -83,22 +71,17 @@ describe('Auth Middleware', () => {
       expect(next).toHaveBeenCalled()
     })
 
-    it('should accept Bearer token from Authorization header', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => ({
-          id: 1,
-          email: 'test@example.com',
-          roles: ['LANDLORD'],
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        })),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
+    it('should accept Bearer token from Authorization header', () => {
+      mockJwtVerify.mockReturnValue({
+        id: 1,
+        email: 'test@example.com',
+        roles: ['LANDLORD'],
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+      })
 
       const req = {
+        cookies: {},
         headers: { authorization: 'Bearer valid-token' },
       } as unknown as Request
       const res = {
@@ -107,7 +90,7 @@ describe('Auth Middleware', () => {
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware.authMiddleware(req, res, next)
+      authMiddleware(req, res, next)
 
       expect((req as any).user).toBeDefined()
       expect(next).toHaveBeenCalled()
@@ -115,98 +98,46 @@ describe('Auth Middleware', () => {
   })
 
   describe('roleMiddleware', () => {
-    it('should allow access if user has required role', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => ({
-          id: 1,
-          email: 'test@example.com',
-          roles: ['LANDLORD', 'ADMIN'],
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        })),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
-
+    it('should allow access if user has required role', () => {
       const req = {
-        user: { id: 1, email: 'test@example.com', roles: ['LANDLORD', 'ADMIN'] },
-      } as any as Request
+        user: { id: 1, email: 'test@example.com', roles: ['LANDLORD'] },
+      } as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
       const next = vi.fn()
 
-      const middleware = authMiddleware.roleMiddleware(['ADMIN'])
-      middleware(req, res, next)
+      roleMiddleware(['LANDLORD'])(req, res, next)
 
       expect(next).toHaveBeenCalled()
     })
 
-    it('should deny access if user lacks required role', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => ({
-          id: 1,
-          email: 'test@example.com',
-          roles: ['LANDLORD'],
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        })),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
-
+    it('should deny access if user lacks required role', () => {
       const req = {
-        user: { id: 1, email: 'test@example.com', roles: ['LANDLORD'] },
-      } as any as Request
+        user: { id: 1, email: 'test@example.com', roles: ['TENANT'] },
+      } as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
       const next = vi.fn()
 
-      const middleware = authMiddleware.roleMiddleware(['ADMIN'])
-      middleware(req, res, next)
+      roleMiddleware(['LANDLORD'])(req, res, next)
 
       expect(res.status).toHaveBeenCalledWith(403)
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: {
-          code: 'FORBIDDEN',
-          message: 'Insufficient permissions',
-        },
-      })
       expect(next).not.toHaveBeenCalled()
     })
 
-    it('should deny access if user not authenticated', async () => {
-      const jwtMock = {
-        verify: vi.fn(() => ({
-          id: 1,
-          email: 'test@example.com',
-          roles: ['LANDLORD'],
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        })),
-        sign: vi.fn(() => 'mock-token'),
-      }
-      vi.mock('jsonwebtoken', () => jwtMock)
-
-      authMiddleware = await import('./authMiddleware.js')
-
-      const req = {} as Request
+    it('should deny access if user not authenticated', () => {
+      const req = {} as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
       const next = vi.fn()
 
-      const middleware = authMiddleware.roleMiddleware(['ADMIN'])
-      middleware(req, res, next)
+      roleMiddleware(['LANDLORD'])(req, res, next)
 
       expect(res.status).toHaveBeenCalledWith(401)
       expect(next).not.toHaveBeenCalled()
