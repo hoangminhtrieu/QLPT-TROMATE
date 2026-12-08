@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2024-12-08 (US-005 Completed)
+**Last Updated**: 2026-12-08 (US-006 Completed)
 **Current Sprint**: Sprint 01 (In Progress)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 3 US (US-001, US-002, US-005) ✅
+**Completed**: 4 US (US-001, US-002, US-005, US-006) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 130 US
-**Ready to Start**: US-003, US-004, US-006, US-007, US-009, US-010 (Sprint 01)
+**Not Started**: 129 US
+**Ready to Start**: US-003, US-004, US-007, US-009, US-010 (Sprint 01)
 
-**Progress**: 2.3% (3/133 US)
+**Progress**: 3.0% (4/133 US)
 
 ---
 
@@ -49,9 +49,25 @@ No active sprint. Project is in setup and planning phase.
 
 ---
 
+### US-006: Cấu hình MySQL và Prisma migration ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 3
+- **Actual Hours**: ~1.5 hours
+- **Acceptance Criteria Met**:
+  - ✅ Migration chạy trên DB mới
+  - ✅ Seed dữ liệu mẫu không chứa dữ liệu thật
+- **Files Changed**: seed.ts (created), package.json (seed scripts), .env.example (security fix)
+- **Git Commit**: (pending)
+- **Notes**: Security fix applied — .env.example had real password; replaced with placeholder
+
+---
+
 ### US-005: Khởi tạo monorepo client/server bằng TypeScript ✅
 - **Status**: HOÀN THÀNH
-- **Completed Date**: 2024-12-08
+- **Completed Date**: 2026-12-08
 - **Epic**: E01 - Nền tảng & thiết kế
 - **Sprint**: Sprint 01
 - **Story Points**: 3
@@ -90,10 +106,11 @@ None currently.
 - **Server**: ✅ Created (Node.js + Express + TypeScript)
 
 ### Database
-- **Status**: ⚠️ Partially Ready
-- **MySQL**: ✅ Installed (8.4.13) and running
-- **Prisma**: ⚠️ Schema created, needs .env and migration
-- **Migrations**: ⏳ Ready to run (needs DATABASE_URL)
+- **Status**: ✅ Ready (US-006 Complete)
+- **MySQL**: ✅ Running (8.4.13 on 127.0.0.1:3306)
+- **Prisma**: ✅ Schema + migration applied (`20261208063334_init`)
+- **Tables**: ✅ `_prisma_migrations`, `system_health`
+- **Seed**: ✅ Fake data only (US-006 AC met)
 - **ERD**: ❌ Not created (US-007)
 
 ### CI/CD
@@ -241,8 +258,8 @@ None currently. Project has not started implementation.
 
 ### Sprint 01 (Planned)
 - **Planned**: 10 US, 53 story points, 126 hours
-- **Actual**: Not started
-- **Velocity**: TBD
+- **Actual**: 4/10 US done (US-001, US-002, US-005, US-006)
+- **Velocity**: 4 US / 9 story points so far
 
 ### Overall Velocity
 - **Average**: TBD (need data from Sprint 01)
@@ -254,7 +271,7 @@ None currently. Project has not started implementation.
 
 | Epic | Name | Total US | Completed | In Progress | %  |
 |------|------|----------|-----------|-------------|-----|
-| E01 | Nền tảng & thiết kế | 10 | 2 | 0 | 20% |
+| E01 | Nền tảng & thiết kế | 10 | 3 | 0 | 30% |
 | E02 | Tài khoản & phân quyền | 10 | 0 | 0 | 0% |
 | E03 | Khu trọ & cấu hình | 10 | 0 | 0 | 0% |
 | E04 | Phòng & tài sản | 10 | 0 | 0 | 0% |
@@ -269,7 +286,7 @@ None currently. Project has not started implementation.
 | **E13** | **Trust & Verification** ⚠️ | **3*** | 0 | 0 | 0% |
 | **E14** | **TrueRent Calculator** ⚠️ | **3*** | 0 | 0 | 0% |
 
-**Total**: 133 US (120 original + 8 proposed reassignment + 6 new epic), 2 completed (1.5%)
+**Total**: 133 US (120 original + 8 proposed reassignment + 6 new epic), 4 completed (3.0%)
 
 **Notes**:
 - `*` = US đề xuất phân bổ, chưa chính thức
@@ -286,6 +303,15 @@ None currently. Project has not started implementation.
 ---
 
 ## Recent Updates
+
+### 2026-12-08 — US-006 Completed ✅
+
+- ✅ MySQL + Prisma migration confirmed working (`20261208063334_init`)
+- ✅ Seed file created with fake data only
+- ✅ Backend health endpoint: `{"status":"ok","database":"connected"}`
+- ✅ Frontend integration verified via Chrome DevTools
+- ✅ Security fix: `.env.example` real password replaced with placeholder
+- ✅ Lint / typecheck / build all pass
 
 ### 2024-12-07 — Product Backlog Updated ⚠️
 

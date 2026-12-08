@@ -201,6 +201,237 @@ $ npm run build
 
 ---
 
+### US-006: Cấu hình MySQL và Prisma migration
+
+**Test Date**: 2024-12-08
+**Tester**: Claude Opus 5.5 (Automated + Chrome DevTools)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-006-01: MySQL Installation and Connection
+**Description**: Verify MySQL 8.x is installed and accessible
+**Steps**:
+1. Check MySQL version
+2. Verify tromate database exists
+3. Verify tromate_app user has correct permissions
+4. Test connection via Prisma
+
+**Expected Result**: MySQL 8.x running, database accessible
+**Actual Result**: ✅ PASS
+
+**Evidence**:
+```bash
+$ node check-tables.mjs
+[
+  { "Tables_in_tromate": "_prisma_migrations" },
+  { "Tables_in_tromate": "system_health" }
+]
+```
+
+---
+
+##### TC-006-02: Prisma Schema and Migration
+**Description**: Verify Prisma schema is valid and migrations run
+**Steps**:
+1. Check prisma/schema.prisma exists
+2. Run `npx prisma migrate status`
+3. Verify migration files in prisma/migrations/
+4. Check tables created in database
+
+**Expected Result**: Schema valid, migration applied, tables exist
+**Actual Result**: ✅ PASS
+
+**Evidence**:
+```bash
+$ npx prisma migrate status
+Database schema is up to date!
+1 migration found in prisma/migrations
+```
+
+**Migration**: `20261208063334_init`
+**Tables Created**: `_prisma_migrations`, `system_health`
+
+---
+
+##### TC-006-03: Seed Data (Fake Data Only)
+**Description**: Verify seed file exists and uses only fake data
+**Steps**:
+1. Check prisma/seed.ts exists
+2. Verify seed contains NO real personal data
+3. Run `npx prisma db seed`
+4. Verify seed completes successfully
+
+**Expected Result**: Seed runs, no real data used
+**Actual Result**: ✅ PASS
+
+**Evidence**:
+```typescript
+// prisma/seed.ts uses only fake/test data
+await prisma.systemHealth.upsert({
+  where: { id: 1 },
+  update: { status: 'seeded' },
+  create: { status: 'seeded' },
+});
+```
+
+```bash
+$ npx prisma db seed
+Running seed command `tsx prisma/seed.ts` ...
+Seed completed
+```
+
+---
+
+##### TC-006-04: Backend Health Endpoint
+**Description**: Verify backend server starts and health check works
+**Steps**:
+1. Start server on port 3001
+2. Query GET http://localhost:3001/api/health
+3. Verify HTTP 200 response
+4. Verify database connection status
+
+**Expected Result**: Health endpoint returns 200 with database connected
+**Actual Result**: ✅ PASS
+
+**Evidence**:
+```bash
+$ curl http://localhost:3001/api/health
+HTTP/1.1 200 OK
+{"status":"ok","timestamp":"2026-12-08T06:58:38.078Z","database":"connected"}
+```
+
+---
+
+##### TC-006-05: Frontend Integration
+**Description**: Verify frontend can call backend API
+**Steps**:
+1. Start frontend on port 5173
+2. Open http://localhost:5173 in Chrome
+3. Check Network tab for /api/health requests
+4. Verify frontend displays backend status
+
+**Expected Result**: Frontend loads, calls backend successfully
+**Actual Result**: ✅ PASS
+
+**Evidence** (Chrome DevTools):
+- Network requests: `GET /api/health [200]` (2 successful calls)
+- Console: No errors (only React Router future flag warnings - non-blocking)
+- UI shows: "Backend: ok", "Database: connected"
+
+---
+
+##### TC-006-06: Responsive Layout
+**Description**: Verify frontend works on desktop and mobile
+**Steps**:
+1. Load http://localhost:5173 on desktop (1280x800)
+2. Take screenshot
+3. Emulate mobile viewport (390x844, iPhone 12 Pro)
+4. Take screenshot
+5. Verify layout is responsive
+
+**Expected Result**: UI adapts to mobile and desktop
+**Actual Result**: ✅ PASS
+
+**Evidence**: Screenshots captured showing responsive layout on both viewports
+
+---
+
+##### TC-006-07: Code Quality Checks
+**Description**: Verify lint, typecheck, and build pass
+**Steps**:
+1. Run `npm run lint` across all workspaces
+2. Run `npm run typecheck` across all workspaces
+3. Run `npm run build` for production build
+4. Verify no errors
+
+**Expected Result**: All quality checks pass
+**Actual Result**: ✅ PASS
+
+**Evidence**:
+```bash
+$ npm run lint
+✓ client, server, shared - no errors
+
+$ npm run typecheck
+✓ client, server, shared - no errors
+
+$ npm run build
+✓ client built (vite 5.4.21, 95 modules)
+✓ server built (tsc)
+✓ shared built (tsc)
+```
+
+---
+
+##### TC-006-08: Security - Credentials Not Committed
+**Description**: Verify .env is not committed to git
+**Steps**:
+1. Check .gitignore contains .env
+2. Run `git status` to verify .env is ignored
+3. Verify .env.example has placeholder values, not real credentials
+4. Verify DATABASE_URL uses tromate_app user (least privilege)
+
+**Expected Result**: .env ignored, .env.example has placeholders
+**Actual Result**: ✅ PASS (after fix)
+
+**Evidence**:
+```bash
+$ git status --short
+# .env not listed (ignored)
+
+$ cat .gitignore | grep .env
+.env
+.env.local
+.env.*.local
+```
+
+**Security Fix Applied**: `.env.example` originally had real password `minhtrieu0133` committed. Fixed to use placeholder `your_password_here`.
+
+---
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Migration chạy trên DB mới | ✅ PASS | TC-006-02 (migration applied, tables exist) |
+| Seed dữ liệu mẫu không chứa dữ liệu thật | ✅ PASS | TC-006-03 (seed uses fake data only) |
+
+**Overall Status**: 2/2 acceptance criteria met. 8/8 test cases passed.
+
+---
+
+#### Additional Verifications (US-005 Hot Reload)
+
+**Hot Reload Verification** (from US-005 pending item):
+- ✅ Vite HMR connected (console shows "connected.")
+- ✅ Frontend hot reload working
+- ✅ Server watch mode working (tsx watch)
+
+---
+
+#### Known Issues
+
+1. **React Router Future Flags** (Low priority):
+   - Console warnings about `v7_startTransition` and `v7_relativeSplatPath`
+   - Non-blocking, can be addressed in future US
+
+2. **Shadow Database** (Documentation issue):
+   - `.env.example` originally set SHADOW_DATABASE_URL to same DB as DATABASE_URL
+   - Fixed to use `tromate_shadow` database
+   - User must create shadow DB for safe migrations
+
+---
+
+#### Security Issues Fixed
+
+1. **.env.example contained real password**: 
+   - Original: `tromate_app:minhtrieu0133`
+   - Fixed: `tromate_app:your_password_here`
+   - Security rule violation corrected before commit
+
+---
+
 ## Test Template
 
 ```markdown
