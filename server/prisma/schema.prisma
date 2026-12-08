@@ -33,5 +33,22 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  resetTokens  ResetPasswordToken[]
+
   @@map("user")
+}
+
+// Reset Password Token model (US-013 - Forgot Password)
+model ResetPasswordToken {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  token      String   @db.VarChar(255) // hashed token
+  expiresAt  DateTime @map("expires_at")
+  usedAt     DateTime? @map("used_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@map("reset_password_tokens")
 }

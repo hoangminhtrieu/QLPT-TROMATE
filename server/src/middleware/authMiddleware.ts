@@ -73,7 +73,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       })
     }
 
-    ;(req as AuthRequest).user = {
+    (req as AuthRequest).user = {
       id: decoded.id,
       email: decoded.email,
       roles: decoded.roles,

@@ -1,9 +1,13 @@
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
+import crypto from 'crypto'
 
 const prisma = new PrismaClient()
 const SALT_ROUNDS = 10
+const RESET_TOKEN_EXPIRY_HOURS = 1
+const RESET_TOKEN_RATE_LIMIT_MINUTES = 15
+const RESET_TOKEN_RATE_LIMIT_MAX = 3
 
 export interface RegisterInput {
   email: string
@@ -149,6 +153,114 @@ export async function getUserById(userId: number) {
       status: true,
       createdAt: true,
     },
+  })
+}
+
+/** Get user by email (for forgot password flow) */
+export async function getUserByEmail(email: string) {
+  return prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+    },
+  })
+}
+
+/** Generate a secure random token and store its hash */
+export async function createResetPasswordToken(userId: number): Promise<string> {
+  const rawToken = crypto.randomBytes(32).toString('hex')
+  const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex')
+
+  // Delete any existing tokens for this user (only keep latest)
+  await prisma.resetPasswordToken.deleteMany({
+    where: { userId },
+  })
+
+  // Create new token valid for 1 hour
+  await prisma.resetPasswordToken.create({
+    data: {
+      userId,
+      token: hashedToken,
+      expiresAt: new Date(Date.now() + RESET_TOKEN_EXPIRY_HOURS * 60 * 60 * 1000),
+    },
+  })
+
+  return rawToken // Return raw token to send via email
+}
+
+/** Check rate limit for reset password requests */
+export async function checkResetRateLimit(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, createdAt: true },
+  })
+
+  if (!user) {
+    // Don't reveal email exists or not
+    return
+  }
+
+  // Check if user requested too many times in rate limit window
+  const since = new Date(Date.now() - RESET_TOKEN_RATE_LIMIT_MINUTES * 60 * 1000)
+  const recentCount = await prisma.resetPasswordToken.count({
+    where: {
+      userId: user.id,
+      createdAt: { gte: since },
+    },
+  })
+
+  if (recentCount >= RESET_TOKEN_RATE_LIMIT_MAX) {
+    throw new Error(`Too many reset requests. Please try again later.`)
+  }
+}
+
+/** Validate reset token and return user ID if valid */
+export async function validateResetToken(token: string): Promise<number | null> {
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex')
+
+  const record = await prisma.resetPasswordToken.findFirst({
+    where: {
+      token: hashedToken,
+      expiresAt: { gte: new Date() },
+      usedAt: null,
+    },
+    include: { user: true },
+  })
+
+  if (!record || !record.user || record.user.status !== 'ACTIVE') {
+    return null
+  }
+
+  return record.userId
+}
+
+/** Mark token as used and invalidate old JWTs */
+export async function completePasswordReset(
+  userId: number,
+  newPassword: string
+): Promise<void> {
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+
+  await prisma.$transaction(async (tx) => {
+    // Mark token as used
+    await tx.resetPasswordToken.updateMany({
+      where: { userId },
+      data: { usedAt: new Date() },
+    })
+
+    // Update password
+    await tx.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    })
+
+    // Invalidate all existing JWTs
+    await tx.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    })
   })
 }
 

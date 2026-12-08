@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import * as authService from '../services/authService.js'
+import { generateResetPasswordEmail, getEmailAdapter } from '../utils/emailAdapter.js'
 
 export interface RegisterRequest {
   body: {
@@ -15,6 +16,19 @@ export interface LoginRequest {
   body: {
     email: string
     password: string
+  }
+}
+
+export interface ForgotPasswordRequest {
+  body: {
+    email: string
+  }
+}
+
+export interface ResetPasswordRequest {
+  body: {
+    token: string
+    newPassword: string
   }
 }
 
@@ -123,4 +137,106 @@ export async function logout(req: Request, res: Response) {
     success: true,
     message: 'Logged out successfully',
   })
+}
+
+/**
+ * Forgot password - send reset link
+ * Never reveals if email exists (security by obscurity)
+ */
+export async function forgotPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email } = req.body as ForgotPasswordRequest['body']
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Email is required',
+        },
+      })
+    }
+
+    // Check rate limit (returns early if user doesn't exist)
+    await authService.checkResetRateLimit(email)
+
+    // Get user to create token for
+    const existingUser = await authService.getUserByEmail(email)
+    if (existingUser) {
+      const rawToken = await authService.createResetPasswordToken(existingUser.id)
+
+      // Generate email content (email param unused in function)
+      const emailContent = generateResetPasswordEmail(
+        rawToken,
+        existingUser.fullName || existingUser.email
+      )
+
+      // Send email using configured adapter
+      const emailAdapter = getEmailAdapter()
+      await emailAdapter.sendEmail({
+        to: existingUser.email,
+        subject: emailContent.subject,
+        text: emailContent.text,
+        html: emailContent.html,
+      })
+    }
+
+    // Always return success to prevent email enumeration
+    res.json({
+      success: true,
+      message: 'If your email is registered, you will receive a reset link shortly.',
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Reset password with token
+ */
+export async function resetPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { token, newPassword } = req.body as ResetPasswordRequest['body']
+
+    if (!token || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Token and new password are required',
+        },
+      })
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Password must be at least 8 characters',
+        },
+      })
+    }
+
+    const userId = await authService.validateResetToken(token)
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_TOKEN',
+          message: 'Invalid or expired reset token',
+        },
+      })
+    }
+
+    await authService.completePasswordReset(userId, newPassword)
+
+    res.json({
+      success: true,
+      message: 'Password reset successfully. You can now log in with your new password.',
+    })
+  } catch (error) {
+    next(error)
+  }
 }

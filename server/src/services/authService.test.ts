@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 
 // vi.mock is hoisted before imports — use vi.hoisted() so mock functions are
 // available when the factory runs.
-const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompare, mockJwtSign } =
+const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompare, mockJwtSign, mockResetTokens } =
   vi.hoisted(() => ({
     mockCreate: vi.fn(),
     mockFindUnique: vi.fn(),
@@ -10,11 +10,19 @@ const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompar
     mockBcryptHash: vi.fn(),
     mockBcryptCompare: vi.fn(),
     mockJwtSign: vi.fn(() => 'mock-jwt-token'),
+    mockResetTokens: {
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+      count: vi.fn(),
+      findFirst: vi.fn(),
+    },
   }))
 
 vi.mock('@prisma/client', () => ({
   PrismaClient: vi.fn(() => ({
     user: { create: mockCreate, findUnique: mockFindUnique, update: mockUpdate },
+    resetPasswordToken: () => mockResetTokens,
+    $transaction: vi.fn(),
   })),
 }))
 
@@ -203,6 +211,29 @@ describe('AuthService', () => {
 
       expect(result).toBeDefined()
       expect(result?.id).toBe(1)
+    })
+  })
+
+  describe('getUserByEmail', () => {
+    it('should return user by email', async () => {
+      mockFindUnique.mockResolvedValue({
+        id: 1,
+        email: 'test@example.com',
+        fullName: 'Test User',
+      })
+
+      const result = await authService.getUserByEmail('test@example.com')
+
+      expect(result).toBeDefined()
+      expect(result?.id).toBe(1)
+    })
+
+    it('should return null if user not found', async () => {
+      mockFindUnique.mockResolvedValue(null)
+
+      const result = await authService.getUserByEmail('nonexistent@example.com')
+
+      expect(result).toBeNull()
     })
   })
 })

@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-012 Completed)
+**Last Updated**: 2026-12-09 (US-013 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,20 +10,20 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 12 US (US-001 to US-012) ✅
+**Completed**: 13 US (US-001 to US-013) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 122 US
-**Ready to Start**: Sprint 02 (US-011 to US-020, depends on US-005 ✅ US-006 ✅)
+**Not Started**: 121 US
+**Ready to Start**: Sprint 02 (US-014 to US-020, depends on US-006 ✅)
 
-**Progress**: 8.3% (11/133 US)
+**Progress**: 9.0% (13/133 US)
 
 ---
 
 ## Sprint Status
 
 ### Current Sprint: Sprint 02 (Auth & Authorization)
-US-011 HOÀN THÀNH. Sẵn sàng bắt đầu US-012.
+US-013 HOÀN THÀNH. Sẵn sàng tiếp tục US-014.
 
 ### Completed Sprints: Sprint 01 (all 10 US done)
 
@@ -54,6 +54,28 @@ None.
 - **Files Modified**: schema.prisma, authService.ts, authMiddleware.ts, authController.ts, authRoutes.ts + tests
 - **Git Commits**: ee46ba5
 - **Test Results**: 47/47 tests PASS
+
+### US-013: Khôi phục mật khẩu qua liên kết có hạn ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ Token reset mật khẩu ngẫu nhiên, hash trong DB
+  - ✅ Token có thời hạn 1 giờ (expiresAt)
+  - ✅ Token chỉ dùng một lần (usedAt tracking)
+  - ✅ Không tiết lộ email có tồn tại hay không (email enumeration protection)
+  - ✅ Giới hạn tần suất 3 lần trong 15 phút
+  - ✅ Sau reset, vô hiệu hóa JWT cũ (tokenVersion increment)
+  - ✅ Không log token/mật khẩu
+  - ✅ Email adapter có thể thay thế (Console/SMTP)
+  - ✅ Migration `20261208195527_add_reset_password_token` hợp lệ
+- **Files Modified**: schema.prisma, authService.ts, authController.ts, authRoutes.ts + tests
+- **Files Created**: utils/emailAdapter.ts
+- **Git Commits**: (pending)
+- **Test Results**: 57/57 tests PASS
 
 ### US-011: Tạo tài khoản bằng email và mật khẩu ✅
 - **Status**: HOÀN THÀNH

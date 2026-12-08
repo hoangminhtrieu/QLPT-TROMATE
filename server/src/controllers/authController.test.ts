@@ -8,7 +8,12 @@ vi.mock('../services/authService', () => ({
   register: vi.fn(),
   login: vi.fn(),
   getUserById: vi.fn(),
+  getUserByEmail: vi.fn(),
   invalidateTokens: vi.fn(),
+  createResetPasswordToken: vi.fn(),
+  checkResetRateLimit: vi.fn(),
+  validateResetToken: vi.fn(),
+  completePasswordReset: vi.fn(),
 }))
 vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
@@ -300,6 +305,163 @@ describe('Auth Controller', () => {
 
       expect(authService.invalidateTokens).not.toHaveBeenCalled()
       expect(res.clearCookie).toHaveBeenCalled()
+    })
+  })
+
+  describe('forgotPassword', () => {
+    it('should return 400 if email is missing', async () => {
+      const req = { body: {} } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.forgotPassword(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Email is required' },
+      })
+    })
+
+    it('should return success for registered email', async () => {
+      const req = {
+        body: { email: 'test@example.com' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.getUserByEmail as any).mockResolvedValue({
+        id: 1,
+        email: 'test@example.com',
+        fullName: 'Test User',
+      })
+      ;(authService.checkResetRateLimit as any).mockResolvedValue(undefined)
+      ;(authService.createResetPasswordToken as any).mockResolvedValue('mock-token')
+
+      await authController.forgotPassword(req, res, next)
+
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'If your email is registered, you will receive a reset link shortly.',
+      })
+    })
+
+    it('should return success for non-registered email (security)', async () => {
+      const req = {
+        body: { email: 'nonexistent@example.com' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.getUserByEmail as any).mockResolvedValue(null)
+      ;(authService.checkResetRateLimit as any).mockResolvedValue(undefined)
+
+      await authController.forgotPassword(req, res, next)
+
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'If your email is registered, you will receive a reset link shortly.',
+      })
+    })
+
+    it('should handle rate limit error', async () => {
+      const req = {
+        body: { email: 'test@example.com' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.checkResetRateLimit as any).mockRejectedValue(
+        new Error('Too many reset requests')
+      )
+
+      await authController.forgotPassword(req, res, next)
+
+      expect(next).toHaveBeenCalledWith(new Error('Too many reset requests'))
+    })
+  })
+
+  describe('resetPassword', () => {
+    it('should return 400 if token or newPassword missing', async () => {
+      const req = { body: {} } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.resetPassword(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 400 if password too short', async () => {
+      const req = {
+        body: { token: 'token123', newPassword: 'short' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.resetPassword(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 400 for invalid token', async () => {
+      const req = {
+        body: { token: 'invalid-token', newPassword: 'newpass123' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.validateResetToken as any).mockResolvedValue(null)
+
+      await authController.resetPassword(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'INVALID_TOKEN', message: 'Invalid or expired reset token' },
+      })
+    })
+
+    it('should reset password successfully', async () => {
+      const req = {
+        body: { token: 'valid-token', newPassword: 'newpass123' },
+      } as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.validateResetToken as any).mockResolvedValue(1)
+      ;(authService.completePasswordReset as any).mockResolvedValue(undefined)
+
+      await authController.resetPassword(req, res, next)
+
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Password reset successfully. You can now log in with your new password.',
+      })
     })
   })
 })
