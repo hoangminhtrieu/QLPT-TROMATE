@@ -1,0 +1,20 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// System health check model (minimal for now)
+model SystemHealth {
+  id        Int      @id @default(autoincrement())
+  status    String   @db.VarChar(50)
+  checkedAt DateTime @default(now()) @map("checked_at")
+
+  @@map("system_health")
+}
