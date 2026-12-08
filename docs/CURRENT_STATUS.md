@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-08 (US-004 Completed)
+**Last Updated**: 2026-12-08 (US-003 Completed)
 **Current Sprint**: Sprint 01 (In Progress)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 6 US (US-001, US-002, US-004, US-005, US-006, US-010) ✅
+**Completed**: 7 US (US-001, US-002, US-003, US-004, US-005, US-006, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 127 US
-**Ready to Start**: US-003, US-007, US-008, US-009 (Sprint 01)
+**Not Started**: 126 US
+**Ready to Start**: US-007, US-008, US-009 (Sprint 01)
 
-**Progress**: 4.5% (6/133 US)
+**Progress**: 5.3% (7/133 US)
 
 ---
 
@@ -46,6 +46,27 @@ No active sprint. Project is in setup and planning phase.
 - **Epic**: E01 - Nền tảng & thiết kế
 - **Sprint**: Sprint 01
 - **Notes**: MVP scope defined in Product Backlog and Master Plan
+
+---
+
+### US-003: Giao diện responsive trên điện thoại và desktop ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 8
+- **Actual Hours**: ~2 hours
+- **Acceptance Criteria Met**:
+  - ✅ Trang chính hiển thị 360px và desktop không tràn ngang
+  - ✅ Điều hướng thao tác được (mobile hamburger menu + desktop nav)
+- **Files Created**: 
+  - Layout.tsx, Header.tsx, Navigation.tsx, Footer.tsx
+  - components/index.ts (exports)
+- **Files Modified**: 
+  - HomePage.tsx (uses Layout wrapper)
+- **Test Evidence**: Tested 360px, 768px, 1440px viewports via Chrome DevTools MCP
+- **Git Commit**: (pending)
+- **Notes**: Reusable layout components for 6 user roles (guest, landlord, tenant, seeker, collaborator, admin)
 
 ---
 

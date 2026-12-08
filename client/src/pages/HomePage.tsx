@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import Layout from '../components/Layout'
 import Spinner from '../components/Spinner'
 import ErrorMessage from '../components/ErrorMessage'
 import Card from '../components/Card'
@@ -66,59 +67,41 @@ function SystemStatus() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-card border-b border-gray-100">
-        <div className="page-container py-4 flex items-center gap-3">
-          <span className="text-2xl">🏡</span>
-          <div>
-            <h1 className="text-xl text-primary-700">TrọMate</h1>
-            <p className="text-xs text-gray-500">Nền tảng quản lý và tìm phòng trọ</p>
+    <Layout role="guest">
+      {/* Hero */}
+      <section className="bg-gradient-to-br from-primary-600 to-primary-800 text-white section">
+        <div className="page-container text-center">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4">
+            Chào mừng đến với TrọMate
+          </h2>
+          <p className="text-primary-100 max-w-xl mx-auto text-base sm:text-lg">
+            Giải pháp quản lý nhà trọ toàn diện — đơn giản, hiệu quả, hiện đại.
+          </p>
+        </div>
+      </section>
+
+      {/* Status */}
+      <section className="section">
+        <div className="page-container">
+          <SystemStatus />
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="section bg-white border-t border-gray-100">
+        <div className="page-container">
+          <h2 className="text-center mb-8 sm:mb-10">Tính năng nổi bật</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(f => (
+              <Card key={f.title} hover className="text-center">
+                <div className="text-4xl mb-3">{f.icon}</div>
+                <h3 className="mb-2">{f.title}</h3>
+                <p className="text-sm text-gray-500">{f.desc}</p>
+              </Card>
+            ))}
           </div>
         </div>
-      </header>
-
-      <main>
-        {/* Hero */}
-        <section className="bg-gradient-to-br from-primary-600 to-primary-800 text-white section">
-          <div className="page-container text-center">
-            <h2 className="text-4xl sm:text-5xl font-bold tracking-tight mb-4">
-              Chào mừng đến với TrọMate
-            </h2>
-            <p className="text-primary-100 max-w-xl mx-auto text-lg">
-              Giải pháp quản lý nhà trọ toàn diện — đơn giản, hiệu quả, hiện đại.
-            </p>
-          </div>
-        </section>
-
-        {/* Status */}
-        <section className="section">
-          <div className="page-container">
-            <SystemStatus />
-          </div>
-        </section>
-
-        {/* Features */}
-        <section className="section bg-white border-t border-gray-100">
-          <div className="page-container">
-            <h2 className="text-center mb-10">Tính năng nổi bật</h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-              {FEATURES.map(f => (
-                <Card key={f.title} hover className="text-center">
-                  <div className="text-4xl mb-3">{f.icon}</div>
-                  <h3 className="mb-2">{f.title}</h3>
-                  <p className="text-sm text-gray-500">{f.desc}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="bg-white border-t border-gray-100">
-        <div className="page-container py-6 text-center text-sm text-gray-400">
-          © 2026 TrọMate. Phát triển theo Product Backlog V3.
-        </div>
-      </footer>
-    </div>
+      </section>
+    </Layout>
   )
 }
