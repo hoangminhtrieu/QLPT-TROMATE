@@ -814,3 +814,44 @@ None. All tests passed.
 None. Design-only US — entities will be implemented per-Sprint with `prisma migrate dev` as each US lands.
 
 ---
+
+### US-008: Công bố API contract OpenAPI
+
+**Test Date**: 2026-12-08
+**Tester**: Claude Sonnet 5.5 (Automated — @redocly/cli lint)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-008-01: OpenAPI syntax valid
+**Command**: `npx @redocly/cli lint docs/api/openapi.yaml`
+**Result**: ✅ `Woohoo! Your API description is valid.` — 0 errors, 65 warnings (style: missing operationId / 4xx responses — non-blocking)
+
+##### TC-008-02: Covers all MVP modules
+**Result**: ✅ Tags: Health (IMPLEMENTED), Auth, Houses, Rooms, Contracts, Utilities, Invoices, Payments, Posts, Collaborators — all Sprint 02–10 modules covered
+
+##### TC-008-03: Status labels (IMPLEMENTED vs PLANNED)
+**Result**: ✅ `/api/health` marked IMPLEMENTED; all others PLANNED with Sprint label
+
+##### TC-008-04: Request/response conventions
+**Result**: ✅ Success: `{success:true,data:{}}`, Error: `{success:false,error:{code,message}}` — consistent with server/src/index.ts error handler
+
+##### TC-008-05: HTTP status codes
+**Result**: ✅ 200/201/400/401/403/404/409/429/503 all defined; reusable $ref responses
+
+##### TC-008-06: Business rules reflected
+**Result**: ✅ `/contracts/{id}/activate` documents overlap guard & transaction note; `/invoices/{id}/issue` immutability; `payments` creates PENDING_VERIFICATION (not CONFIRMED); `/rooms/{id}/sync-listing` checks AVAILABLE + not hidden
+
+##### TC-008-07: Security / auth
+**Result**: ✅ cookieAuth (httpOnly JWT) defined; global default security; public endpoints (health, login, register, GET posts) override with `security: []`
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Có route, request, response, HTTP error mẫu | ✅ PASS | TC-008-02, TC-008-04, TC-008-05 |
+| API được kiểm thử | ✅ PASS | TC-008-01 — redocly lint passed, 0 errors |
+
+**Overall**: 7/7 test cases passed.
+
+---

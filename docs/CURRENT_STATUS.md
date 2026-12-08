@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 8 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-010) ✅
+**Completed**: 9 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 125 US
-**Ready to Start**: US-008, US-009 (Sprint 01)
+**Not Started**: 124 US
+**Ready to Start**: US-009 (Sprint 01)
 
-**Progress**: 6.0% (8/133 US)
+**Progress**: 6.8% (9/133 US)
 
 ---
 
@@ -83,8 +83,24 @@ No active sprint. Project is in setup and planning phase.
 - **Files Created**:
   - docs/architecture/ERD.md (24 entities, PK/FK/unique/indexes/mermaid diagram)
   - docs/architecture/BUSINESS_RULES.md (status transitions, ownership, atomicity, validation)
-- **Git Commit**: (pending)
+- **Git Commit**: 8bd2fb7
 - **Notes**: Design-only US — no migration. Each entity phased into Sprints 02–10. Schema consistent with MySQL 8.4 + Prisma (`prisma validate` passed).
+
+---
+
+### US-008: Công bố API contract OpenAPI ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 5
+- **Actual Hours**: ~1.5 hours
+- **Acceptance Criteria Met**:
+  - ✅ Có route, request, response, HTTP error mẫu
+  - ✅ API được kiểm thử (redocly lint — 0 errors)
+- **Files Created**: `docs/api/openapi.yaml`
+- **Git Commit**: (pending)
+- **Notes**: OpenAPI 3.0.3; 10 tag groups; 32 endpoints; IMPLEMENTED/PLANNED labels; cookieAuth; business rules embedded in descriptions
 
 ---
 

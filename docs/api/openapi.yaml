@@ -1,0 +1,941 @@
+openapi: 3.0.3
+info:
+  title: TrọMate API
+  version: 1.0.0
+  description: |
+    PropTech All-in-One (TrọMate) REST API contract.
+
+    Status legend (x-tromate-status extension):
+    - IMPLEMENTED: endpoint exists in server code
+    - PLANNED: defined by this contract, not yet implemented
+
+    Conventions:
+    - All responses: `{ success: true, data: {...} }` or `{ success: false, error: { code, message } }`
+    - Auth: JWT in httpOnly cookie (`tromate_token`), optionally `Authorization: Bearer <token>`
+    - Versioning: /api/v1/...
+    - Roles: ADMIN, LANDLORD, TENANT, COLLABORATOR, SEEKER
+tags:
+  - name: Health
+    x-tromate-status: IMPLEMENTED
+  - name: Auth
+    description: Authentication & account (Sprint 02)
+    x-tromate-status: PLANNED
+  - name: Houses
+    description: House management (Sprint 03)
+    x-tromate-status: PLANNED
+  - name: Rooms
+    description: Room management (Sprint 04)
+    x-tromate-status: PLANNED
+  - name: Contracts
+    description: Contracts & tenants (Sprint 05)
+    x-tromate-status: PLANNED
+  - name: Utilities
+    description: Meters & readings (Sprint 06)
+    x-tromate-status: PLANNED
+  - name: Invoices
+    description: Invoices & billing (Sprint 07)
+    x-tromate-status: PLANNED
+  - name: Payments
+    description: VietQR & payments (Sprint 08)
+    x-tromate-status: PLANNED
+  - name: Posts
+    description: Marketplace posts (Sprint 09)
+    x-tromate-status: PLANNED
+  - name: Collaborators
+    description: 1-Click Sync & CTV (Sprint 10)
+    x-tromate-status: PLANNED
+servers:
+  - url: http://localhost:3001
+    description: Local development
+security:
+  - cookieAuth: []
+
+paths:
+  # ============ HEALTH ============
+  /api/health:
+    get:
+      tags: [Health]
+      security: []
+      x-tromate-status: IMPLEMENTED
+      summary: Health check
+      description: Server + database connectivity. Public.
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  timestamp: { type: string, format: date-time }
+                  database: { type: string, example: connected }
+        '503':
+          description: Database disconnected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthError' }
+
+  # ============ AUTH (Sprint 02) ============
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      x-tromate-status: PLANNED
+      summary: Register new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/AuthSuccess' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      x-tromate-status: PLANNED
+      summary: Login
+      description: Rate limited — 5 failed attempts / 15 min / IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AuthSuccess' }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      x-tromate-status: PLANNED
+      summary: Logout — invalidate token server-side
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      x-tromate-status: PLANNED
+      summary: Current user profile
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+
+  /api/v1/auth/password-reset:
+    post:
+      tags: [Auth]
+      security: []
+      x-tromate-status: PLANNED
+      summary: Request password reset (email link, token expires 1h, max 3/hour)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '429': { $ref: '#/components/responses/RateLimitError' }
+
+  # ============ HOUSES (Sprint 03) ============
+  /api/v1/houses:
+    get:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: List own houses (LANDLORD) / assigned houses (COLLABORATOR, read-only)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PageParam' }
+        - { $ref: '#/components/parameters/LimitParam' }
+      responses:
+        '200':
+          description: House list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items: { type: array, items: { $ref: '#/components/schemas/House' } }
+                          total: { type: integer }
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+    post:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Create house (LANDLORD only)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HouseCreate' }
+      responses:
+        '201':
+          description: House created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/House' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+
+  /api/v1/houses/{houseId}:
+    parameters:
+      - { $ref: '#/components/parameters/HouseId' }
+    get:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Get house (owner or assigned collaborator)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: House detail (bank account masked for non-owner)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/House' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+    put:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Update house (owner only)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HouseCreate' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+    delete:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Delete house — blocked if rooms have active contracts
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  /api/v1/houses/{houseId}/utility-rates:
+    parameters:
+      - { $ref: '#/components/parameters/HouseId' }
+    get:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Effective-dated utility rates
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Houses]
+      x-tromate-status: PLANNED
+      summary: Add utility rate (effective-dated, no overlap per type)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UtilityRateCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  # ============ ROOMS (Sprint 04) ============
+  /api/v1/houses/{houseId}/rooms:
+    parameters:
+      - { $ref: '#/components/parameters/HouseId' }
+    get:
+      tags: [Rooms]
+      x-tromate-status: PLANNED
+      summary: List rooms (owner full; collaborator read-only, no tenant data)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [AVAILABLE, OCCUPIED, MAINTENANCE] }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Rooms]
+      x-tromate-status: PLANNED
+      summary: Create room (owner only; unique roomNumber per house)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  /api/v1/rooms/{roomId}:
+    parameters:
+      - { $ref: '#/components/parameters/RoomId' }
+    get:
+      tags: [Rooms]
+      x-tromate-status: PLANNED
+      summary: Room detail
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+    put:
+      tags: [Rooms]
+      x-tromate-status: PLANNED
+      summary: Update room (owner; MAINTENANCE toggle)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /api/v1/rooms/{roomId}/status:
+    patch:
+      tags: [Rooms]
+      x-tromate-status: PLANNED
+      summary: Change room status (owner; OCCUPIED transitions only via contract flow)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RoomId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [AVAILABLE, MAINTENANCE] }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+
+  # ============ CONTRACTS (Sprint 05) ============
+  /api/v1/contracts:
+    get:
+      tags: [Contracts]
+      x-tromate-status: PLANNED
+      summary: List contracts (LANDLORD own; TENANT own via ContractTenant)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PageParam' }
+        - { $ref: '#/components/parameters/LimitParam' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Contracts]
+      x-tromate-status: PLANNED
+      summary: Create draft contract (LANDLORD; endDate > startDate; billingDay 1-28)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/contracts/{contractId}:
+    parameters:
+      - { $ref: '#/components/parameters/ContractId' }
+    get:
+      tags: [Contracts]
+      x-tromate-status: PLANNED
+      summary: Contract detail (owner or tenants on it)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+
+  /api/v1/contracts/{contractId}/activate:
+    post:
+      tags: [Contracts]
+      x-tromate-status: PLANNED
+      summary: Activate contract — atomic with Room.status=OCCUPIED; rejects overlapping ACTIVE
+      description: |
+        Business rules (BUSINESS_RULES.md §1):
+        - Runs in prisma.$transaction with room update
+        - Overlap guard: no other ACTIVE contract for the room with start_date < new_end AND end_date > new_start
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ContractId' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409':
+          description: Room already has an active contract (OVERLAPPING_CONTRACT)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/v1/contracts/{contractId}/terminate:
+    post:
+      tags: [Contracts]
+      x-tromate-status: PLANNED
+      summary: Terminate contract — atomic, room returns to AVAILABLE
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ContractId' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ============ UTILITIES (Sprint 06) ============
+  /api/v1/rooms/{roomId}/meters:
+    parameters:
+      - { $ref: '#/components/parameters/RoomId' }
+    get:
+      tags: [Utilities]
+      x-tromate-status: PLANNED
+      summary: List meters for room
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Utilities]
+      x-tromate-status: PLANNED
+      summary: Create meter (one ACTIVE per room+type)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [ELECTRIC, WATER] }
+                code: { type: string }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  /api/v1/meters/{meterId}/readings:
+    parameters:
+      - { $ref: '#/components/parameters/MeterId' }
+    get:
+      tags: [Utilities]
+      x-tromate-status: PLANNED
+      summary: Reading history
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Utilities]
+      x-tromate-status: PLANNED
+      summary: Record reading — currentValue >= previousValue (unless reset flag); rateSnapshot from effective rate
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [readingDate, currentValue]
+              properties:
+                readingDate: { type: string, format: date }
+                currentValue: { type: number }
+                isReset: { type: boolean, default: false }
+                note: { type: string }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  # ============ INVOICES (Sprint 07) ============
+  /api/v1/contracts/{contractId}/invoices:
+    parameters:
+      - { $ref: '#/components/parameters/ContractId' }
+    get:
+      tags: [Invoices]
+      x-tromate-status: PLANNED
+      summary: List invoices for contract (owner or tenant of contract)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Invoices]
+      x-tromate-status: PLANNED
+      summary: Create draft invoice for period (UNIQUE contract+period)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  /api/v1/invoices/{invoiceId}:
+    parameters:
+      - { $ref: '#/components/parameters/InvoiceId' }
+    get:
+      tags: [Invoices]
+      x-tromate-status: PLANNED
+      summary: Invoice detail (snapshot included)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /api/v1/invoices/{invoiceId}/issue:
+    post:
+      tags: [Invoices]
+      x-tromate-status: PLANNED
+      summary: Issue invoice — freezes snapshot, line items become immutable
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/InvoiceId' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/ConflictError' }
+
+  /api/v1/invoices/{invoiceId}/void:
+    post:
+      tags: [Invoices]
+      x-tromate-status: PLANNED
+      summary: Void issued invoice (mandatory reason, audit trail)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/InvoiceId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ============ PAYMENTS (Sprint 08) ============
+  /api/v1/invoices/{invoiceId}/payments:
+    parameters:
+      - { $ref: '#/components/parameters/InvoiceId' }
+    post:
+      tags: [Payments]
+      x-tromate-status: PLANNED
+      summary: Tenant notifies payment / generates VietQR (PENDING_VERIFICATION — NOT paid)
+      description: |
+        Business rule: scanning VietQR ≠ payment success.
+        This creates PENDING_VERIFICATION only; CONFIRMED requires landlord action.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method, amount]
+              properties:
+                method: { type: string, enum: [BANK_QR, CASH, BANK_TRANSFER] }
+                amount: { type: number, minimum: 0.01 }
+                note: { type: string }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /api/v1/payments/{paymentId}/confirm:
+    post:
+      tags: [Payments]
+      x-tromate-status: PLANNED
+      summary: Landlord confirms payment (atomic with Invoice.paidAmount update)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PaymentId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                transactionRef: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+
+  /api/v1/payments/{paymentId}/reject:
+    post:
+      tags: [Payments]
+      x-tromate-status: PLANNED
+      summary: Landlord rejects payment claim
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PaymentId' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ============ POSTS (Sprint 09) ============
+  /api/v1/posts:
+    get:
+      tags: [Posts]
+      security: []
+      x-tromate-status: PLANNED
+      summary: Newsfeed (public; filter by type, price, location, amenities)
+      parameters:
+        - { $ref: '#/components/parameters/PageParam' }
+        - { $ref: '#/components/parameters/LimitParam' }
+        - in: query
+          name: type
+          schema: { type: string, enum: [FOR_RENT, ROOMMATE, REVIEW] }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Posts]
+      x-tromate-status: PLANNED
+      summary: Create post (auth required)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PostCreate' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+
+  /api/v1/posts/{postId}:
+    parameters:
+      - { $ref: '#/components/parameters/PostId' }
+    get:
+      tags: [Posts]
+      security: []
+      x-tromate-status: PLANNED
+      summary: Post detail (public)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    put:
+      tags: [Posts]
+      x-tromate-status: PLANNED
+      summary: Edit own post
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+
+  /api/v1/posts/{postId}/like:
+    post:
+      tags: [Posts]
+      x-tromate-status: PLANNED
+      summary: Like/unlike post
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/PostId' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  # ============ COLLABORATORS (Sprint 10) ============
+  /api/v1/houses/{houseId}/collaborators:
+    parameters:
+      - { $ref: '#/components/parameters/HouseId' }
+    get:
+      tags: [Collaborators]
+      x-tromate-status: PLANNED
+      summary: List collaborators (owner)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Collaborators]
+      x-tromate-status: PLANNED
+      summary: Invite collaborator (owner)
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+
+  /api/v1/rooms/{roomId}/sync-listing:
+    post:
+      tags: [Collaborators]
+      x-tromate-status: PLANNED
+      summary: 1-Click Sync — publish FOR_RENT post from vacant room
+      description: |
+        Business rules: room must be AVAILABLE and not hidden.
+        Creates Post + ListingRoomLink. Auto-closes linked posts when room becomes OCCUPIED.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RoomId' }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409':
+          description: Room is OCCUPIED or hidden (ROOM_NOT_MARKETABLE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: tromate_token
+      description: JWT httpOnly cookie set at login
+
+  parameters:
+    HouseId:
+      name: houseId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    ContractId:
+      name: contractId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    InvoiceId:
+      name: invoiceId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MeterId:
+      name: meterId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    PageParam:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    LimitParam:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    Ok:
+      description: Success
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiResponse' }
+    Created:
+      description: Created
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiResponse' }
+    ValidationError:
+      description: Validation failed (400)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnauthorizedError:
+      description: Not authenticated (401)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ForbiddenError:
+      description: Ownership/permission denied (403)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFoundError:
+      description: Resource not found (404)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ConflictError:
+      description: Business rule conflict (409)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimitError:
+      description: Too many requests (429)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    AuthSuccess:
+      description: Authenticated
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiResponse'
+              - type: object
+                properties:
+                  data: { $ref: '#/components/schemas/UserPublic' }
+
+  schemas:
+    ApiResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+    Error:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - OVERLAPPING_CONTRACT
+                - DUPLICATE_INVOICE_PERIOD
+                - ROOM_NOT_MARKETABLE
+                - INVOICE_ALREADY_ISSUED
+                - METER_READING_INVALID
+                - RATE_LIMITED
+                - INTERNAL_ERROR
+            message: { type: string, example: 'Validation failed' }
+    HealthError:
+      type: object
+      properties:
+        status: { type: string, example: error }
+        timestamp: { type: string, format: date-time }
+        database: { type: string, example: disconnected }
+    RegisterRequest:
+      type: object
+      required: [email, password, fullName]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        fullName: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string, maxLength: 20 }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    UserPublic:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        phone: { type: string }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+    Role:
+      type: string
+      enum: [LANDLORD, TENANT, COLLABORATOR, SEEKER, ADMIN]
+    House:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        address: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        bankAccountNo: { type: string, description: Masked (****1234) for non-owner }
+        roomsCount: { type: integer }
+        availableRooms: { type: integer }
+    HouseCreate:
+      type: object
+      required: [name, address]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        address: { type: string, minLength: 1, maxLength: 255 }
+        lat: { type: number }
+        lng: { type: number }
+        electricRate: { type: number, minimum: 0.01 }
+        waterRate: { type: number, minimum: 0.01 }
+        bankAccountNo: { type: string, maxLength: 30 }
+        bankCode: { type: string, maxLength: 20 }
+    UtilityRateCreate:
+      type: object
+      required: [type, price, effectiveFrom]
+      properties:
+        type: { type: string, enum: [ELECTRIC, WATER] }
+        price: { type: number, minimum: 0.01 }
+        effectiveFrom: { type: string, format: date }
+    RoomCreate:
+      type: object
+      required: [roomNumber, monthlyRent]
+      properties:
+        roomNumber: { type: string, minLength: 1, maxLength: 20 }
+        monthlyRent: { type: number, minimum: 0.01 }
+        area: { type: number, minimum: 0.01 }
+        maxTenants: { type: integer, minimum: 1, maximum: 20 }
+    ContractCreate:
+      type: object
+      required: [roomId, startDate, endDate, monthlyRent]
+      properties:
+        roomId: { type: integer }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        monthlyRent: { type: number, minimum: 0.01 }
+        deposit: { type: number, minimum: 0 }
+        billingDay: { type: integer, minimum: 1, maximum: 28, default: 1 }
+        tenantIds: { type: array, items: { type: integer } }
+        note: { type: string }
+    InvoiceCreate:
+      type: object
+      required: [periodStart, periodEnd, dueDate]
+      properties:
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        dueDate: { type: string, format: date }
+    PostCreate:
+      type: object
+      required: [type, title, content]
+      properties:
+        type: { type: string, enum: [FOR_RENT, ROOMMATE, REVIEW] }
+        title: { type: string, minLength: 1, maxLength: 150 }
+        content: { type: string, maxLength: 5000 }
+        roomId: { type: integer, description: Required for FOR_RENT via 1-Click Sync }
