@@ -65,7 +65,7 @@ No active sprint. Project is in setup and planning phase.
 - **Files Modified**: 
   - HomePage.tsx (uses Layout wrapper)
 - **Test Evidence**: Tested 360px, 768px, 1440px viewports via Chrome DevTools MCP
-- **Git Commit**: (pending)
+- **Git Commit**: 1165e0f
 - **Notes**: Reusable layout components for 6 user roles (guest, landlord, tenant, seeker, collaborator, admin)
 
 ---
