@@ -1,0 +1,154 @@
+<title>Kế hoạch phát triển TrọMate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: single-column document, max 72ch, phase blocks as cards */
+:root{
+  --bg:#fbfaf8; --surface:#ffffff; --fg:#241f1a; --muted:#6f6558;
+  --accent:#0d6b5a; --accent-soft:#e2f0ec; --line:#e4ddd3;
+  --warn:#a2581c; --warn-soft:#f9ede1; --danger:#a12b2b; --danger-soft:#f8e6e4;
+  --ok:#2a7d3f; --ok-soft:#e6f2e8;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#171513; --surface:#201d1a; --fg:#efe9e2; --muted:#a89b8c;
+  --accent:#5cc9b2; --accent-soft:#12312a; --line:#3a342d;
+  --warn:#e2a45c; --warn-soft:#3a2a17; --danger:#e88a8a; --danger-soft:#3a1d1d;
+  --ok:#7fc98e; --ok-soft:#1c2f21; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#171513; --surface:#201d1a; --fg:#efe9e2; --muted:#a89b8c;
+  --accent:#5cc9b2; --accent-soft:#12312a; --line:#3a342d;
+  --warn:#e2a45c; --warn-soft:#3a2a17; --danger:#e88a8a; --danger-soft:#3a1d1d;
+  --ok:#7fc98e; --ok-soft:#1c2f21; color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 'Inter',system-ui,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));margin:0}
+main{max-width:72ch;margin:0 auto;padding-block:3rem 4rem}
+h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;text-wrap:balance;line-height:1.2}
+h1{font-size:2rem;margin:0 0 .3rem}
+h2{font-size:1.35rem;margin:2.8rem 0 .8rem;padding-top:1.2rem;border-top:2px solid var(--line)}
+h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+p{margin:.5rem 0}
+.sub{color:var(--muted);font-size:.95rem;margin:0 0 1.5rem}
+table{border-collapse:collapse;width:100%;font-size:.88rem;margin:.8rem 0}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+th,td{padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.3rem;margin:.9rem 0}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;padding:.15rem .55rem;border-radius:99px;letter-spacing:.03em}
+.b-p0{background:var(--accent-soft);color:var(--accent)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-danger{background:var(--danger-soft);color:var(--danger)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.phase{display:flex;gap:.8rem;align-items:baseline}
+.phase .no{font-family:'Space Grotesk';font-weight:700;color:var(--accent);font-size:1.1rem;white-space:nowrap}
+.kbox{border-left:4px solid var(--warn);background:var(--warn-soft);padding:1rem 1.2rem;border-radius:0 8px 8px 0;margin:1.2rem 0}
+.dbox{border-left:4px solid var(--danger);background:var(--danger-soft);padding:1rem 1.2rem;border-radius:0 8px 8px 0;margin:1.2rem 0}
+ul{padding-left:1.2rem} li{margin:.25rem 0}
+code{background:var(--accent-soft);color:var(--accent);padding:.05rem .35rem;border-radius:4px;font-size:.85em}
+.small{font-size:.85rem;color:var(--muted)}
+ul.timeline{list-style:none;padding:0}
+ul.timeline li{border-left:2px solid var(--line);padding:0 0 1rem 1.1rem;position:relative;margin:0}
+ul.timeline li::before{content:"";position:absolute;left:-6px;top:.4rem;width:10px;height:10px;border-radius:99px;background:var(--accent)}
+</style>
+
+<h1>Kế hoạch phát triển TrọMate</h1>
+<p class="sub">Chiến lược nền tảng → MVP, theo Product Backlog V3 (133 US) và Sprint Backlog V4 (12 sprint, 1.446 giờ) · Lập ngày 08/12/2026 · Chờ phê duyệt — chưa triển khai code</p>
+
+<div class="dbox">
+<strong>Thực tế khó khăn nhất cần quyết định trước:</strong> hạn 27/12/2026 còn <strong>19 ngày</strong>, codebase chưa tồn tại, tổng khối lượng ước lượng là 1.446 giờ (~36 tuần-dev). Không thể có "MVP đầy đủ 100 US" trong 19 ngày. Kế hoạch này tách làm 2 đường: <strong>(A) Lõi demo 27/12</strong> — một vertical slice hẹp chạy được end-to-end, và <strong>(B) Lộ trình đầy đủ 6 giai đoạn</strong> — tiếp tục sau deadline để hoàn thành đồ án.
+</div>
+
+<h2>1. Hiện trạng (đối chiếu 08/12/2026)</h2>
+<table>
+<tr><th>Hạng mục</th><th>Trạng thái</th></tr>
+<tr><td>Source code (client/server)</td><td>❌ Chưa khởi tạo — thư mục dự án chỉ có <code>docs/</code> và <code>.claude/</code></td></tr>
+<tr><td>Database / Prisma / migration</td><td>❌ Chưa có</td></tr>
+<tr><td>US hoàn thành</td><td>2/133 (US-001, US-002 — chỉ tài liệu)</td></tr>
+<tr><td>US thiếu Priority/Estimation/AC</td><td>US-126 → US-133 (8 US thiếu priority; 14 US thiếu AC)</td></tr>
+<tr><td>US chưa phân Sprint</td><td>US-120 → US-133 (14 US tính năng bứt phá)</td></tr>
+<tr><td>Ngân sách ước lượng</td><td class="num">1.446 giờ · 608 điểm · 12 sprint × 2 tuần</td></tr>
+</table>
+
+<h2>2. Quyết định chiến lược đề xuất (cần phê duyệt)</h2>
+<div class="kbox">
+<ol>
+<li>Chọn <strong>Option 3</strong> của Sync Report cho 14 US bứt phá: dời <strong>toàn bộ US-120 → US-133 sang R3</strong> (sau MVP). Lý do: thiếu Priority, Estimation, AC; phụ thuộc E04–E10 chưa triển khai.</li>
+<li><strong>Thiết kế dữ liệu ngay từ đầu</strong> cho các tính năng bứt phá (bảng <code>verification</code>, <code>vacancy_evidence</code>, cột giá điện/nước hiệu lực đã có ở E03) nhưng <strong>không triển khai UI/API</strong> cho đến khi module nền tảng xong.</li>
+<li>MVP theo deadline 27/12 được cắt còn <strong>lõi ERP tối thiểu</strong> (bảng dưới) — khoảng 26 US thay vì 100 US.</li>
+</ol>
+</div>
+
+<h2>3. Lõi demo 27/12/2026 (Đường A)</h2>
+<p>Mục tiêu: một landlord đăng nhập, tạo khu trọ + phòng, lập hợp đồng, ghi chỉ số điện nước, phát hành hóa đơn, tạo VietQR. Vertical slice thật, có test.</p>
+<table>
+<tr><th>Bước</th><th>US</th><th>Nội dung</th><th>Giờ</th></tr>
+<tr><td>1</td><td>US-005, US-006, US-007</td><td>Monorepo, MySQL + Prisma migration đầu, ERD tối giản (User, House, Room, Contract, Meter, Invoice)</td><td class="num">33h</td></tr>
+<tr><td>2</td><td>US-003, US-004 (rút gọn)</td><td>Layout responsive + design tokens cơ bản, chỉ đủ cho các trang lõi</td><td class="num">~10h</td></tr>
+<tr><td>3</td><td>US-011, US-012, US-016, US-018 (rút gọn)</td><td>Đăng ký/đăng nhập JWT httpOnly, ownership check, rate limit login</td><td class="num">~25h</td></tr>
+<tr><td>4</td><td>US-021, US-024, US-031, US-032 (rút gọn)</td><td>CRUD khu trọ + phòng tối thiểu</td><td class="num">~20h</td></tr>
+<tr><td>5</td><td>US-041, US-042, US-043 (rút gọn)</td><td>Hợp đồng: tạo draft, kích hoạt (transaction, không chồng kỳ ACTIVE)</td><td class="num">~20h</td></tr>
+<tr><td>6</td><td>US-051, US-053 (rút gọn)</td><td>Đồng hồ + chỉ số điện nước, đọc ≥ lần trước</td><td class="num">~15h</td></tr>
+<tr><td>7</td><td>US-061, US-062, US-065 (rút gọn)</td><td>Hóa đơn: tính từ snapshot hợp đồng + chỉ số, ISSUED bất biến</td><td class="num">~25h</td></tr>
+<tr><td>8</td><td>US-071, US-072 (rút gọn)</td><td>VietQR + xác nhận thanh toán thủ công bởi chủ trọ</td><td class="num">~15h</td></tr>
+</table>
+<p><strong>Tổng: ~163 giờ, 20 US</strong>. Với AI-assisted development làm việc tập trung, 19 ngày là <em>rất sát</em>. Nếu thiếu nguồn lực, cắt bước 8 (VietQR) trước, rồi bước 6.</p>
+<p class="small">Mỗi US khi hoàn thành phải có: build pass, migration hợp lệ, unit/integration test negative-path, bằng chứng ghi vào <code>docs/TEST_EVIDENCE.md</code> — theo DoD của CLAUDE.md. Không ghi DONE khi thiếu bằng chứng.</p>
+
+<h2>4. Lộ trình đầy đủ 6 giai đoạn (Đường B, sau 27/12)</h2>
+
+<div class="card"><div class="phase"><span class="no">GĐ 1</span><span><strong>Nền tảng</strong> — Sprint 01–02 · US-003 → US-020</span></div>
+<p class="small">Hoàn thiện phần còn thiếu của Sprint 01 (US-008 OpenAPI, US-009 env, US-010 CI) + toàn bộ E02: đa vai trò, CTV scope, khôi phục mật khẩu, session, audit log. Phụ thuộc: US-005, US-006. Ước lượng: ~245 giờ.</p></div>
+
+<div class="card"><div class="phase"><span class="no">GĐ 2</span><span><strong>Khu trọ & phòng</strong> — Sprint 03–04 · US-021 → US-040</span></div>
+<p class="small">CRUD khu trọ đầy đủ, giá điện/nước theo ngày hiệu lực, phí dịch vụ, bank account, dashboard; phòng: ảnh, tiện ích, tài sản, sơ đồ, ẩn/hiện. Ước lượng: ~245 giờ. Có thể chạy song song phần frontend (GĐ 2-FE) khi backend GĐ 2 đang test.</p></div>
+
+<div class="card"><div class="phase"><span class="no">GĐ 3</span><span><strong>Hợp đồng, điện nước, hóa đơn, VietQR</strong> — Sprint 05–08 · US-041 → US-080</span></div>
+<p class="small">Hoàn thiện vòng đời hợp đồng (gia hạn, chấm dứt, đặt cọc, CCCD mã hóa), đồng hồ đầy đủ (reset, phát hiện bất thường), hóa đơn đầy đủ (điều chỉnh, void, công nợ), VietQR đầy đủ (thanh toán một phần, đối soát). Ước lượng: ~471 giờ. Rủi ro cao nhất về nghiệp vụ: quy tắc bất biến hóa đơn và không chồng kỳ hợp đồng.</p></div>
+
+<div class="card"><div class="phase"><span class="no">GĐ 4</span><span><strong>Bài đăng, tìm kiếm, bản đồ, chat</strong> — Sprint 09–11 · US-081 → US-110</span></div>
+<p class="small">Marketplace + newsfeed, 1-Click Sync, CTV referral, bản đồ Leaflet/Photon, chat Socket.io. Ước lượng: ~364 giờ. Vacancy Evidence (US-126→128) thiết kế schema ở đây, triển khai ở GĐ 5.</p></div>
+
+<div class="card"><div class="phase"><span class="no">GĐ 5</span><span><strong>Tính năng bứt phá</strong> — R3 · US-120 → US-131</span></div>
+<p class="small">Trust Passport, TrueRent, Vacancy Evidence, RentSafe, Social Bridge. <strong>Điều kiện khởi động</strong>: E04, E05, E09, E10 đã DONE; Product Owner đã bổ sung Priority/Estimation/AC cho 14 US này. Ước lượng: ~160 giờ (tạm tính theo đề xuất sync report).</p></div>
+
+<div class="card"><div class="phase"><span class="no">GĐ 6</span><span><strong>Kiểm thử tổng, vận hành, báo cáo</strong> — Sprint 12 + R3 · US-111 → US-119, US-132, US-133</span></div>
+<p class="small">Moderation, maintenance, E2E toàn luồng P0, security audit, backup, demo data, báo cáo đồ án. Ước lượng: ~121 giờ + báo cáo.</p></div>
+
+<h2>5. Thứ tự triển khai & song song hóa</h2>
+<ul class="timeline">
+<li><strong>Tuần 1–3</strong> (08/12 → 27/12): Đường A, tuần tự bước 1→8. Không song song — mọi thứ phụ thuộc monorepo.</li>
+<li><strong>Sau 27/12</strong>: chuỗi chính GĐ 1 → 6 theo dependency. <em>Có thể song song:</em> (a) frontend của sprint N+1 trong khi backend sprint N đang test; (b) US-019/020 (session, audit log) song song với E03; (c) OpenAPI (US-008) song song với E02.</li>
+<li><strong>Luôn tuần tự</strong>: mọi US thuộc E05 (hợp đồng) phải sau E04; E07 (hóa đơn) sau E05+E06; E08 (thanh toán) sau E07; mọi tính năng bứt phá sau GĐ 4.</li>
+</ul>
+
+<h2>6. Tiêu chí nghiệm thu từng giai đoạn</h2>
+<table>
+<tr><th>Giai đoạn</th><th>Nghiệm thu khi</th></tr>
+<tr><td>A (27/12)</td><td>Luồng landlord end-to-end chạy được: đăng nhập → tạo phòng → hợp đồng → chỉ số → hóa đơn ISSUED → VietQR; build + test pass; không lỗi P0</td></tr>
+<tr><td>GĐ 1</td><td>Đăng nhập/đăng xuất đa vai trò, CTV chỉ thấy phòng được cấp, brute-force bị chặn (test 401/403/429 có bằng chứng)</td></tr>
+<tr><td>GĐ 2</td><td>CRUD khu trọ + phòng đầy đủ, ảnh upload validate MIME, giá điện nước theo ngày hiệu lực tính đúng hồi tố</td></tr>
+<tr><td>GĐ 3</td><td>Kích hoạt hợp đồng atomic; hóa đơn ISSUED bất biến (test sửa bị từ chối); không hóa đơn trùng kỳ; quét QR không tự động PAID</td></tr>
+<tr><td>GĐ 4</td><td>Tin đăng đồng bộ trạng thái phòng (OCCUPIED → tự đóng); bản đồ + chat realtime hoạt động</td></tr>
+<tr><td>GĐ 5</td><td>Theo AC Product Owner sẽ bổ sung cho US-120 → US-131</td></tr>
+<tr><td>GĐ 6</td><td>E2E toàn luồng P0 pass, security audit không có P0/P1, demo data, báo cáo nộp (US-132, US-133)</td></tr>
+</table>
+
+<h2>7. Rủi ro chính</h2>
+<table>
+<tr><th>Rủi ro</th><th>Mức</th><th>Giảm thiểu</th></tr>
+<tr><td>Deadline 27/12 quá sát với khối lượng 163 giờ lõi demo</td><td><span class="badge b-danger">Cao</span></td><td>Cắt bước 8 → 6 nếu trễ; demo bằng vertical slice thật, không mock</td></tr>
+<tr><td>14 US bứt phá thiếu Priority/AC — không thể nghiệm thu</td><td><span class="badge b-danger">Cao</span></td><td>Product Owner bổ sung trước khi kết thúc GĐ 3</td></tr>
+<tr><td>Nghiệp vụ hóa đơn/hợp đồng phức tạp, sai là mất dữ liệu tiền</td><td><span class="badge b-warn">Trung bình</span></td><td>TDD cho business logic, transaction bắt buộc, review từng US</td></tr>
+<tr><td>Timeline đầy đủ ~36 tuần-dev vượt xa khung đồ án</td><td><span class="badge b-warn">Trung bình</span></td><td>Đường B kéo dài sau 27/12; xem xét nới phạm vi R2/R3 với giảng viên</td></tr>
+<tr><td>MySQL chưa cài trên máy dev</td><td><span class="badge b-warn">Trung bình</span></td><td>Cài MySQL 8 + xác nhận kết nối trước bước 1 của Đường A</td></tr>
+</table>
+
+<h2>8. Phạm vi trước 27/12 — tóm tắt</h2>
+<ul>
+<li><strong>Có</strong>: 20 US lõi (US-003/004 rút gọn, 005–007, 011/012/016/018 rút gọn, 021/024/031/032 rút gọn, 041–043 rút gọn, 051/053 rút gọn, 061/062/065 rút gọn, 071/072 rút gọn).</li>
+<li><strong>Không</strong>: marketplace, bản đồ, chat, 1-Click Sync, CTV, moderation, toàn bộ US-120 → US-133.</li>
+<li><strong>Sau đồ án (R2/R3)</strong>: US-101 → US-119, rồi 14 US bứt phá khi đã đủ Priority/AC.</li>
+</ul>
+
+<p class="small">Bước tiếp theo chờ bạn: (1) phê duyệt Option 3 cho US bứt phá; (2) duyệt lõi 20 US của Đường A; (3) xác nhận MySQL sẵn sàng. Sau phê duyệt, tôi sẽ cập nhật CURRENT_STATUS.md, mở "Sprint Demo 27/12" và bắt đầu US-005.</p>

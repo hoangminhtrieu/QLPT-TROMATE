@@ -1,0 +1,317 @@
+# TrọMate — Current Status
+
+**Project**: PropTech All-in-One (TrọMate)
+**Last Updated**: 2024-12-07 (Product Backlog Synced)
+**Current Sprint**: Not Started
+
+---
+
+## Project Overview
+
+**Status**: Project Setup Phase + Product Backlog Updated
+**Total User Stories**: 133 (US-001 to US-133) — ⚠️ **INCREASED from 125**
+**Completed**: 2 US (US-001, US-002) — Documentation only
+**In Progress**: 0 US
+**Blocked**: 8 US (US-126 to US-133) — Missing Priority and Estimation
+**Not Started**: 123 US
+**Ready to Start**: 119 US (US-003 to US-119, excluding US-001, US-002)
+**Awaiting Product Owner Review**: 14 US (US-120 to US-133)
+
+**Progress**: 1.5% (2/133 US)
+
+---
+
+## Sprint Status
+
+### Current Sprint: None
+No active sprint. Project is in setup and planning phase.
+
+### Completed Sprints: None
+
+---
+
+## Completed User Stories
+
+### US-001: Ghi nhận persona của 4 nhóm người dùng ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: Prior to project setup
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Notes**: Documentation completed as part of planning
+
+---
+
+### US-002: Quản lý phạm vi MVP và tính năng mở rộng ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: Prior to project setup
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Notes**: MVP scope defined in Product Backlog and Master Plan
+
+---
+
+## In Progress User Stories
+
+None currently.
+
+---
+
+## Blocked User Stories
+
+None currently.
+
+---
+
+## Infrastructure Status
+
+### Codebase
+- **Status**: ❌ Not Created
+- **Repository**: Not initialized
+- **Monorepo**: Not set up
+- **Client**: Not created
+- **Server**: Not created
+
+### Database
+- **Status**: ❌ Not Created
+- **MySQL**: Not configured
+- **Prisma**: Not initialized
+- **Migrations**: None
+- **ERD**: Not created
+
+### CI/CD
+- **Status**: ❌ Not Configured
+- **Linting**: Not set up
+- **Type Checking**: Not set up
+- **Testing**: Not set up
+- **Build Pipeline**: Not configured
+
+### Documentation
+- **Status**: ✅ Partially Complete
+- **CLAUDE.md**: ✅ Exists
+- **Master Plan**: ✅ Created
+- **Product Backlog**: ✅ Created
+- **Sprint Backlog**: ✅ Created
+- **ERD**: ❌ Not created
+- **API Documentation**: ❌ Not created
+
+### Governance
+- **Status**: ✅ Complete
+- **.claude/settings.json**: ✅ Created
+- **.claude/rules/**: ✅ All rules created
+- **.claude/skills/**: ✅ All skills created
+- **.claude/agents/**: ✅ All agents created
+
+---
+
+## Next Steps
+
+### Immediate (Ready to Start)
+
+1. **Initialize Project Structure**
+   - Set up monorepo with client and server
+   - Configure TypeScript
+   - Set up Tailwind CSS
+   - Create basic folder structure
+   - Related US: US-005
+
+2. **Database Setup**
+   - Install and configure MySQL
+   - Initialize Prisma
+   - Create initial ERD
+   - Set up migrations
+   - Related US: US-006, US-007
+
+3. **Development Environment**
+   - Create .env.example
+   - Configure dev/test environments
+   - Set up hot reloading
+   - Related US: US-009
+
+4. **CI/CD Pipeline**
+   - Set up GitHub Actions or similar
+   - Configure linting (ESLint)
+   - Configure type checking (TypeScript)
+   - Configure build checks
+   - Related US: US-010
+
+### Short-term (Sprint 01)
+
+After infrastructure is ready:
+- US-003: Responsive UI foundation
+- US-004: Design system (design tokens, components)
+- US-008: OpenAPI contract definition
+
+### Sprint 02 Preparation
+
+Dependencies from Sprint 01 must be complete:
+- US-005 (Monorepo) → Required for all backend/frontend work
+- US-006 (Database) → Required for all data-related US
+- US-007 (ERD) → Guides database schema design
+
+---
+
+## Known Issues
+
+None currently. Project has not started implementation.
+
+---
+
+## Risks & Concerns
+
+### High Priority
+
+1. **14 US mới thiếu thông tin quan trọng** ⚠️ **NEW**
+   - Risk: US-120 đến US-133 thiếu Priority, Estimation, Acceptance Criteria
+   - Impact: Không thể lập kế hoạch triển khai
+   - Mitigation: Yêu cầu Product Owner bổ sung ASAP
+
+2. **Quyết định phân bổ Sprint cho US mới** ⚠️ **NEW**
+   - Risk: Chưa rõ US mới thuộc Sprint nào
+   - Impact: Có thể ảnh hưởng timeline (24 tuần → 28 tuần nếu tạo Sprint mới)
+   - Mitigation: Product Owner chọn Option 1, 2 hoặc 3 trong sync report
+
+3. **Tính năng bứt phá có phù hợp MVP không?** ⚠️ **NEW**
+   - Risk: 5 tính năng bứt phá có thể làm trễ MVP deadline
+   - Impact: MVP có thể không hoàn thành đúng 27/12/2026
+   - Mitigation: Dời Trust Passport, TrueRent sang R3; giữ Vacancy Evidence trong MVP
+
+4. **No codebase exists yet**
+   - Risk: Starting from zero
+   - Mitigation: Follow US-005, US-006 carefully; use proven stack
+
+5. **Team capacity unknown**
+   - Risk: 24-week plan may not align with actual capacity
+   - Mitigation: Track velocity starting Sprint 01, adjust scope
+
+6. **10-week demo expectation vs 24-week plan**
+   - Risk: Mismatch between timeline and scope
+   - Mitigation: Clarify actual demo scope, prioritize ruthlessly
+
+### Medium Priority
+
+1. **ERD not yet designed**
+   - Risk: May discover schema issues mid-project
+   - Mitigation: Complete US-007 early in Sprint 01
+
+2. **Testing strategy not finalized**
+   - Risk: May accumulate tech debt without tests
+   - Mitigation: Set up testing early (US-010), enforce DoD
+
+3. **Security requirements are strict**
+   - Risk: May slow down development
+   - Mitigation: Security is non-negotiable; build it right from the start
+
+---
+
+## Team Notes
+
+### Development Approach
+- Following TDD where appropriate
+- Code reviews mandatory
+- No features outside approved backlog
+- Definition of Done must be met for all US
+
+### Communication
+- Use CURRENT_STATUS.md for status updates
+- Use DECISIONS.md for technical decisions
+- Use TEST_EVIDENCE.md for test results
+- Update after each US completion
+
+---
+
+## Velocity Tracking
+
+### Sprint 01 (Planned)
+- **Planned**: 10 US, 53 story points, 126 hours
+- **Actual**: Not started
+- **Velocity**: TBD
+
+### Overall Velocity
+- **Average**: TBD (need data from Sprint 01)
+- **Trend**: N/A
+
+---
+
+## Progress by Epic
+
+| Epic | Name | Total US | Completed | In Progress | %  |
+|------|------|----------|-----------|-------------|-----|
+| E01 | Nền tảng & thiết kế | 10 | 2 | 0 | 20% |
+| E02 | Tài khoản & phân quyền | 10 | 0 | 0 | 0% |
+| E03 | Khu trọ & cấu hình | 10 | 0 | 0 | 0% |
+| E04 | Phòng & tài sản | 10 | 0 | 0 | 0% |
+| E05 | Hợp đồng & cư dân | 10 + 2* | 0 | 0 | 0% |
+| E06 | Điện nước & dịch vụ | 10 | 0 | 0 | 0% |
+| E07 | Hóa đơn & công nợ | 10 | 0 | 0 | 0% |
+| E08 | VietQR & thanh toán | 10 | 0 | 0 | 0% |
+| E09 | Bài đăng & mạng xã hội | 10 + 1* | 0 | 0 | 0% |
+| E10 | 1-Click Sync & CTV | 10 + 3* | 0 | 0 | 0% |
+| E11 | Bản đồ, tìm kiếm & chat | 10 | 0 | 0 | 0% |
+| E12 | Kiểm duyệt, vận hành & QA | 10 + 2* | 0 | 0 | 0% |
+| **E13** | **Trust & Verification** ⚠️ | **3*** | 0 | 0 | 0% |
+| **E14** | **TrueRent Calculator** ⚠️ | **3*** | 0 | 0 | 0% |
+
+**Total**: 133 US (120 original + 8 proposed reassignment + 6 new epic), 2 completed (1.5%)
+
+**Notes**:
+- `*` = US đề xuất phân bổ, chưa chính thức
+- E13, E14 = Epic mới đề xuất (Option 1 trong sync report)
+- E05 +2: US-129, US-130 (RentSafe)
+- E09 +1: US-131 (Social Bridge)
+- E10 +3: US-126, US-127, US-128 (Vacancy Evidence)
+- E12 +2: US-132, US-133 (Documentation)
+- E13: US-120, US-121, US-122 (Trust Passport)
+- E14: US-123, US-124, US-125 (TrueRent Calculator)
+
+⚠️ **Chờ quyết định chiến lược** từ Product Owner về phân bổ Epic/Sprint cho US mới
+
+---
+
+## Recent Updates
+
+### 2024-12-07 — Product Backlog Updated ⚠️
+
+**MAJOR UPDATE**: Product Backlog đã được cập nhật với **14 User Stories mới**
+
+**Changes**:
+- ✅ Phát hiện 14 US mới: US-120 đến US-133
+- ✅ Tính năng bứt phá TrọMate được bổ sung:
+  - Trust Passport (US-120, US-121, US-122)
+  - TrueRent Calculator (US-123, US-124, US-125)
+  - Vacancy Evidence (US-126, US-127, US-128)
+  - RentSafe Checklist (US-129, US-130)
+  - Social Bridge (US-131)
+- ⚠️ 8 US thiếu Priority và Estimation (US-126 to US-133)
+- ⚠️ 14 US thiếu Acceptance Criteria
+- ⚠️ 3 US có lỗi chính tả/mô tả (US-126, US-128, US-133)
+- ✅ Tạo báo cáo đồng bộ: `docs/PRODUCT_BACKLOG_SYNC_REPORT.md`
+
+**Status**: Chờ Product Owner bổ sung thông tin cho US mới
+
+**Actions Required**:
+1. Product Owner bổ sung Priority cho US-126 đến US-133
+2. Product Owner bổ sung Estimation cho US-120 đến US-133
+3. Product Owner viết Acceptance Criteria cho US-120 đến US-133
+4. Quyết định phân bổ Sprint: Option 1 (tạo Sprint 13-14), Option 2 (tích hợp vào Sprint hiện có), hoặc Option 3 (dời sang R3)
+
+### 2024-12-07 — Claude Code Setup Complete
+
+- ✅ Created .claude governance structure
+- ✅ Created architecture, database, security, and backlog rules
+- ✅ Created implement-us, qa-testing, sprint-review skills
+- ✅ Created backend-reviewer, qa-engineer, security-reviewer agents
+- ✅ Extracted and documented Product Backlog (original 125 US)
+- ✅ Extracted and documented Sprint Backlog
+- ✅ Created Master Plan summary
+- ✅ Created CURRENT_STATUS.md (this file)
+- 📝 Ready to begin Sprint 01 implementation
+
+---
+
+## References
+
+- **Product Backlog**: `docs/requirements/PRODUCT_BACKLOG.md`
+- **Sprint Backlog**: `docs/requirements/SPRINT_BACKLOG.md`
+- **Master Plan**: `docs/requirements/MASTER_PLAN.md`
+- **Test Evidence**: `docs/TEST_EVIDENCE.md`
+- **Decisions**: `docs/DECISIONS.md`

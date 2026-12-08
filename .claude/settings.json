@@ -1,0 +1,65 @@
+{
+  "version": "1.0",
+  "project": {
+    "name": "TrọMate",
+    "description": "PropTech All-in-One - Property Management and Marketplace Platform"
+  },
+  "permissions": {
+    "shellCommands": {
+      "default": "ask",
+      "allowedCommands": [
+        "npm run dev",
+        "npm run build",
+        "npm run test",
+        "npm run lint",
+        "npm run typecheck",
+        "git status",
+        "git diff",
+        "git log"
+      ],
+      "deniedCommands": [
+        "rm -rf",
+        "DROP DATABASE",
+        "DROP TABLE",
+        "TRUNCATE",
+        "DELETE FROM",
+        "npm run deploy",
+        "git push --force"
+      ]
+    },
+    "fileOperations": {
+      "protectedPaths": [
+        ".env",
+        ".env.local",
+        ".env.production",
+        "credentials.json",
+        ".claude/settings.local.json",
+        "prisma/migrations/*/migration.sql"
+      ],
+      "requireConfirmation": [
+        "prisma/schema.prisma",
+        "package.json",
+        "tsconfig.json"
+      ]
+    },
+    "databaseOperations": {
+      "allowMigrations": false,
+      "allowSeed": false,
+      "requireApproval": true
+    }
+  },
+  "workflow": {
+    "requireUserStoryValidation": true,
+    "requireTestEvidence": true,
+    "enforceDefinitionOfDone": true
+  },
+  "governance": {
+    "mainInstructions": "CLAUDE.md",
+    "masterPlan": "docs/requirements/MASTER_PLAN.md",
+    "productBacklog": "docs/requirements/PRODUCT_BACKLOG.md",
+    "sprintBacklog": "docs/requirements/SPRINT_BACKLOG.md",
+    "currentStatus": "docs/CURRENT_STATUS.md",
+    "decisions": "docs/DECISIONS.md",
+    "testEvidence": "docs/TEST_EVIDENCE.md"
+  }
+}
