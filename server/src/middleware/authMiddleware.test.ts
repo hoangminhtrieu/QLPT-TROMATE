@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Request, Response } from 'express'
 
-// vi.mock is hoisted — use vi.hoisted() so mockJwtVerify exists when the factory runs.
-const { mockJwtVerify } = vi.hoisted(() => ({
+const { mockJwtVerify, mockFindUnique } = vi.hoisted(() => ({
   mockJwtVerify: vi.fn(),
+  mockFindUnique: vi.fn(),
 }))
 
 vi.mock('jsonwebtoken', () => ({
@@ -12,7 +12,22 @@ vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
 }))
 
+vi.mock('@prisma/client', () => ({
+  PrismaClient: vi.fn(() => ({
+    user: { findUnique: mockFindUnique },
+  })),
+}))
+
 import { authMiddleware, roleMiddleware } from './authMiddleware.js'
+
+const validDecoded = {
+  id: 1,
+  email: 'test@example.com',
+  roles: ['LANDLORD'],
+  tokenVersion: 0,
+  iat: Math.floor(Date.now() / 1000),
+  exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+}
 
 describe('Auth Middleware', () => {
   beforeEach(() => {
@@ -25,7 +40,7 @@ describe('Auth Middleware', () => {
   })
 
   describe('authMiddleware', () => {
-    it('should reject request without token', () => {
+    it('should reject request without token', async () => {
       const req = { cookies: {}, headers: {} } as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
@@ -33,7 +48,7 @@ describe('Auth Middleware', () => {
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware(req, res, next)
+      await authMiddleware(req, res, next)
 
       expect(res.status).toHaveBeenCalledWith(401)
       expect(res.json).toHaveBeenCalledWith({
@@ -43,17 +58,13 @@ describe('Auth Middleware', () => {
       expect(next).not.toHaveBeenCalled()
     })
 
-    it('should attach user to request with valid token', () => {
-      mockJwtVerify.mockReturnValue({
-        id: 1,
-        email: 'test@example.com',
-        roles: ['LANDLORD'],
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-      })
+    it('should attach user to request with valid token', async () => {
+      mockJwtVerify.mockReturnValue(validDecoded)
+      mockFindUnique.mockResolvedValue({ tokenVersion: 0, status: 'ACTIVE' })
 
       const req = {
         cookies: { tromate_token: 'valid-token' },
+        headers: {},
       } as unknown as Request
       const res = {
         status: vi.fn().mockReturnThis(),
@@ -61,7 +72,7 @@ describe('Auth Middleware', () => {
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware(req, res, next)
+      await authMiddleware(req, res, next)
 
       expect((req as any).user).toEqual({
         id: 1,
@@ -71,14 +82,9 @@ describe('Auth Middleware', () => {
       expect(next).toHaveBeenCalled()
     })
 
-    it('should accept Bearer token from Authorization header', () => {
-      mockJwtVerify.mockReturnValue({
-        id: 1,
-        email: 'test@example.com',
-        roles: ['LANDLORD'],
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-      })
+    it('should accept Bearer token from Authorization header', async () => {
+      mockJwtVerify.mockReturnValue(validDecoded)
+      mockFindUnique.mockResolvedValue({ tokenVersion: 0, status: 'ACTIVE' })
 
       const req = {
         cookies: {},
@@ -90,10 +96,77 @@ describe('Auth Middleware', () => {
       } as unknown as Response
       const next = vi.fn()
 
-      authMiddleware(req, res, next)
+      await authMiddleware(req, res, next)
 
       expect((req as any).user).toBeDefined()
       expect(next).toHaveBeenCalled()
+    })
+
+    it('should reject token after logout (tokenVersion mismatch)', async () => {
+      mockJwtVerify.mockReturnValue({ ...validDecoded, tokenVersion: 0 })
+      // tokenVersion incremented after logout
+      mockFindUnique.mockResolvedValue({ tokenVersion: 1, status: 'ACTIVE' })
+
+      const req = {
+        cookies: { tromate_token: 'old-token' },
+        headers: {},
+      } as unknown as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authMiddleware(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(401)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Token invalidated' },
+      })
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    it('should reject token for inactive account', async () => {
+      mockJwtVerify.mockReturnValue(validDecoded)
+      mockFindUnique.mockResolvedValue({ tokenVersion: 0, status: 'INACTIVE' })
+
+      const req = {
+        cookies: { tromate_token: 'valid-token' },
+        headers: {},
+      } as unknown as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authMiddleware(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(401)
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    it('should reject invalid JWT signature', async () => {
+      mockJwtVerify.mockImplementation(() => { throw new Error('invalid signature') })
+
+      const req = {
+        cookies: { tromate_token: 'bad-token' },
+        headers: {},
+      } as unknown as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authMiddleware(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(401)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' },
+      })
     })
   })
 

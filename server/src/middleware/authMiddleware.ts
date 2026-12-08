@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
 
 export interface AuthRequest extends Request {
   user?: {
@@ -11,11 +14,11 @@ export interface AuthRequest extends Request {
 
 /**
  * JWT authentication middleware
- * Verifies token and attaches user info to request
+ * Verifies token, then checks tokenVersion against DB so logout
+ * (which increments tokenVersion) invalidates outstanding tokens.
  */
-export function authMiddleware(req: Request, res: Response, next: NextFunction) {
+export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
   try {
-    // Get token from cookie or Authorization header
     const token =
       req.cookies?.tromate_token ||
       (req.headers.authorization?.replace('Bearer ', '') ?? null)
@@ -30,7 +33,6 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
       })
     }
 
-    // Verify token
     const jwtSecret = process.env.JWT_SECRET
     if (!jwtSecret) {
       throw new Error('JWT_SECRET environment variable is not set')
@@ -40,11 +42,37 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
       id: number
       email: string
       roles: string[]
+      tokenVersion: number
       iat: number
       exp: number
     }
 
-    // Attach user info to request
+    // Server-side check: token still valid (not logged out)
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { tokenVersion: true, status: true },
+    })
+
+    if (!user || user.tokenVersion !== decoded.tokenVersion) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Token invalidated',
+        },
+      })
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Account is not active',
+        },
+      })
+    }
+
     ;(req as AuthRequest).user = {
       id: decoded.id,
       email: decoded.email,
@@ -53,7 +81,6 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
 
     next()
   } catch (error) {
-    // Token verification failed
     return res.status(401).json({
       success: false,
       error: {
@@ -66,11 +93,10 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
 
 /**
  * Role-based authorization middleware
- * Checks if user has one of the required roles
  */
 export function roleMiddleware(requiredRoles: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
-    const user = (req as any).user
+    const user = (req as AuthRequest).user
 
     if (!user) {
       return res.status(401).json({
@@ -82,7 +108,6 @@ export function roleMiddleware(requiredRoles: string[]) {
       })
     }
 
-    // Check if user has any of the required roles
     const hasRole = user.roles.some((role: string) =>
       requiredRoles.includes(role)
     )

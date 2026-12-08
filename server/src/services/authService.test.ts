@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 // vi.mock is hoisted before imports — use vi.hoisted() so mock functions are
 // available when the factory runs.
-const { mockCreate, mockFindUnique, mockBcryptHash, mockBcryptCompare, mockJwtSign } =
+const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompare, mockJwtSign } =
   vi.hoisted(() => ({
     mockCreate: vi.fn(),
     mockFindUnique: vi.fn(),
+    mockUpdate: vi.fn(),
     mockBcryptHash: vi.fn(),
     mockBcryptCompare: vi.fn(),
     mockJwtSign: vi.fn(() => 'mock-jwt-token'),
@@ -13,7 +14,7 @@ const { mockCreate, mockFindUnique, mockBcryptHash, mockBcryptCompare, mockJwtSi
 
 vi.mock('@prisma/client', () => ({
   PrismaClient: vi.fn(() => ({
-    user: { create: mockCreate, findUnique: mockFindUnique },
+    user: { create: mockCreate, findUnique: mockFindUnique, update: mockUpdate },
   })),
 }))
 
@@ -52,6 +53,7 @@ describe('AuthService', () => {
         phone: '0901234567',
         roles: 'LANDLORD',
         status: 'ACTIVE',
+        tokenVersion: 0,
         createdAt: new Date(),
       })
 
@@ -97,6 +99,7 @@ describe('AuthService', () => {
         phone: null,
         roles: 'LANDLORD',
         status: 'ACTIVE',
+        tokenVersion: 0,
         createdAt: new Date(),
       })
 
@@ -120,6 +123,7 @@ describe('AuthService', () => {
       phone: null,
       roles: 'LANDLORD',
       status: 'ACTIVE',
+      tokenVersion: 0,
     }
 
     it('should login user successfully', async () => {
@@ -167,6 +171,19 @@ describe('AuthService', () => {
           password: 'wrongpassword',
         })
       ).rejects.toThrow('Invalid email or password')
+    })
+  })
+
+  describe('invalidateTokens', () => {
+    it('should increment tokenVersion on logout', async () => {
+      mockUpdate.mockResolvedValue({ id: 1, tokenVersion: 1 })
+
+      await authService.invalidateTokens(1)
+
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { tokenVersion: { increment: 1 } },
+      })
     })
   })
 

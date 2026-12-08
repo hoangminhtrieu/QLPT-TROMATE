@@ -105,10 +105,14 @@ export async function me(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * Logout user
+ * Logout user — clears cookie and invalidates token server-side
  */
 export async function logout(req: Request, res: Response) {
-  // Clear httpOnly cookie
+  const userId = (req as any).user?.id
+  if (userId) {
+    await authService.invalidateTokens(userId)
+  }
+
   res.clearCookie('tromate_token', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

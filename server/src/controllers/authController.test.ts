@@ -8,12 +8,17 @@ vi.mock('../services/authService', () => ({
   register: vi.fn(),
   login: vi.fn(),
   getUserById: vi.fn(),
+  invalidateTokens: vi.fn(),
 }))
 vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
 }))
 
 describe('Auth Controller', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   describe('register', () => {
     it('should register user successfully', async () => {
       const req = {
@@ -259,16 +264,19 @@ describe('Auth Controller', () => {
   })
 
   describe('logout', () => {
-    it('should clear auth cookie', async () => {
-      const req = {} as Request
+    it('should invalidate token server-side and clear cookie', async () => {
+      const req = { user: { id: 1 } } as any
 
       const res = {
         clearCookie: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
 
+      ;(authService.invalidateTokens as any).mockResolvedValue(undefined)
+
       await authController.logout(req, res)
 
+      expect(authService.invalidateTokens).toHaveBeenCalledWith(1)
       expect(res.clearCookie).toHaveBeenCalledWith('tromate_token', {
         httpOnly: true,
         secure: false,
@@ -278,6 +286,20 @@ describe('Auth Controller', () => {
         success: true,
         message: 'Logged out successfully',
       })
+    })
+
+    it('should still clear cookie even if user not in request', async () => {
+      const req = {} as any
+
+      const res = {
+        clearCookie: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+
+      await authController.logout(req, res)
+
+      expect(authService.invalidateTokens).not.toHaveBeenCalled()
+      expect(res.clearCookie).toHaveBeenCalled()
     })
   })
 })

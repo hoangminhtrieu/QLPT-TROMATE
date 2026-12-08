@@ -29,6 +29,7 @@ model User {
   fullName     String   @map("full_name") @db.VarChar(100)
   roles        String   @db.VarChar(100) // comma-separated: LANDLORD,TENANT,...
   status       String   @default("ACTIVE") @db.VarChar(20)
+  tokenVersion Int      @default(0) @map("token_version")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
