@@ -3,6 +3,8 @@ import cors from 'cors'
 import helmet from 'helmet'
 import dotenv from 'dotenv'
 import { PrismaClient } from '@prisma/client'
+import cookieParser from 'cookie-parser'
+import authRoutes from './routes/authRoutes.js'
 
 // Load environment variables
 dotenv.config()
@@ -19,6 +21,7 @@ app.use(cors({
 }))
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
+app.use(cookieParser())
 
 // Health check endpoint
 app.get('/api/health', async (_req: Request, res: Response) => {
@@ -40,6 +43,9 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     })
   }
 })
+
+// Auth routes
+app.use('/api/v1/auth', authRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

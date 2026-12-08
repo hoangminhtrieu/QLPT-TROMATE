@@ -19,3 +19,18 @@ model SystemHealth {
 
   @@map("system_health")
 }
+
+// User model (Sprint 02 - Authentication)
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(255)
+  phone        String?  @unique @db.VarChar(20)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  fullName     String   @map("full_name") @db.VarChar(100)
+  roles        String   @db.VarChar(100) // comma-separated: LANDLORD,TENANT,...
+  status       String   @default("ACTIVE") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("user")
+}

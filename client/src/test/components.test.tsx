@@ -33,8 +33,8 @@ describe('Spinner', () => {
 })
 
 describe('EmptyState', () => {
-  it('renders message', () => {
-    render(<EmptyState message="Chưa có dữ liệu" />)
+  it('renders title', () => {
+    render(<EmptyState title="Chưa có dữ liệu" />)
     expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument()
   })
 })

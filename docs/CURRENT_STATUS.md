@@ -1,22 +1,22 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-08 (US-003 Completed)
-**Current Sprint**: Sprint 01 (In Progress)
+**Last Updated**: 2026-12-08 (US-011 In Progress)
+**Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
 
 ## Project Overview
 
-**Status**: Sprint 01 - Foundation In Progress
+**Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
 **Completed**: 10 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-009, US-010) ✅
-**In Progress**: 0 US
+**In Progress**: 1 US (US-011)
 **Blocked**: 0 US
-**Not Started**: 123 US
+**Not Started**: 122 US
 **Ready to Start**: Sprint 02 (US-011 to US-020, depends on US-005 ✅ US-006 ✅)
 
-**Progress**: 7.5% (10/133 US)
+**Progress**: 8.3% (11/133 US)
 
 ---
 
@@ -195,7 +195,14 @@ No active sprint. Project is in setup and planning phase.
 
 ## In Progress User Stories
 
-None currently.
+### US-011: Tạo tài khoản bằng email và mật khẩu 🔄
+- **Status**: ĐANG LÀM
+- **Started Date**: 2026-12-08
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Dependencies**: US-005 ✅, US-006 ✅
+- **Notes**: Backend registration implemented with bcrypt password hashing, email validation, JWT tokens.
 
 ---
 
@@ -424,6 +431,25 @@ None currently. Project has not started implementation.
 - ✅ Frontend integration verified via Chrome DevTools
 - ✅ Security fix: `.env.example` real password replaced with placeholder
 - ✅ Lint / typecheck / build all pass
+
+### 2026-12-08 — US-011 In Progress 🔄
+
+**Sprint 02 - Authentication & Authorization**
+
+- ✅ User model added to Prisma schema with email, passwordHash, fullName, roles, status
+- ✅ Migration `20261208090115_add_user_model` created and applied
+- ✅ AuthService: register(), login(), getUserById() with bcrypt (cost 10)
+- ✅ AuthController: register, login, logout, me endpoints
+- ✅ AuthMiddleware: JWT verification, role-based access control
+- ✅ Validation: Zod schemas for register/login with email/password validation
+- ✅ JWT token generation with 7-day expiry
+- ✅ httpOnly cookie authentication (`tromate_token`)
+- ✅ Typecheck passed (17 test files)
+- **Test Files**: authController.test.ts, authService.test.ts, authMiddleware.test.ts, validation.test.ts
+
+**Dependencies Met**:
+- US-005 (Monorepo) ✅
+- US-006 (Database) ✅
 
 ### 2024-12-07 — Product Backlog Updated ⚠️
 
