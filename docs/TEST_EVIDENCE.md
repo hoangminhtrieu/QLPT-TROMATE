@@ -900,3 +900,113 @@ None. Design-only US — entities will be implemented per-Sprint with `prisma mi
 **Overall**: 5/5 test cases passed.
 
 ---
+
+### US-011: Tạo tài khoản bằng email và mật khẩu
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Sonnet 5.5 (Automated — Vitest)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-011-01: Register — success path
+**Command**: server `npm test` (authService.test.ts)
+**Result**: ✅ PASS — `register()` calls `bcrypt.hash(password, 10)`, creates user via Prisma, returns `{user, token}`
+
+##### TC-011-02: Register — email validation
+**Result**: ✅ PASS — `'invalid-email'` throws `'Invalid email format'` before hitting DB
+
+##### TC-011-03: Register — password length validation
+**Result**: ✅ PASS — password `< 8 chars` throws `'Password must be at least 8 characters'`
+
+##### TC-011-04: Register — default role LANDLORD
+**Result**: ✅ PASS — omitting `roles` results in `roles: ['LANDLORD']` in returned user
+
+##### TC-011-05: Login — success path
+**Result**: ✅ PASS — `login()` calls `bcrypt.compare(password, hash)`, returns JWT token; `authController.test.ts` verifies httpOnly cookie `tromate_token` set with `maxAge: 604800000` (7 days)
+
+##### TC-011-06: Login — non-existent user
+**Result**: ✅ PASS — `findUnique` returns null → throws `'Invalid email or password'`
+
+##### TC-011-07: Login — inactive account
+**Result**: ✅ PASS — `status: 'INACTIVE'` → throws `'Account is not active'` (checked before bcrypt.compare)
+
+##### TC-011-08: Login — wrong password
+**Result**: ✅ PASS — `bcrypt.compare` returns false → throws `'Invalid email or password'`
+
+##### TC-011-09: getUserById
+**Result**: ✅ PASS — returns user object; never returns `passwordHash` (select excludes it)
+
+##### TC-011-10: authMiddleware — no token → 401
+**Result**: ✅ PASS — missing cookie AND header returns `{code:'UNAUTHORIZED', message:'Not authenticated'}`
+
+##### TC-011-11: authMiddleware — valid JWT cookie
+**Result**: ✅ PASS — `jwt.verify` returns payload → `req.user` attached, `next()` called
+
+##### TC-011-12: authMiddleware — Bearer header token
+**Result**: ✅ PASS — `Authorization: Bearer <token>` accepted same as cookie
+
+##### TC-011-13: roleMiddleware — matching role passes
+**Result**: ✅ PASS — `roles: ['LANDLORD']` with `roleMiddleware(['LANDLORD'])` calls `next()`
+
+##### TC-011-14: roleMiddleware — wrong role → 403
+**Result**: ✅ PASS — `roles: ['TENANT']` with `roleMiddleware(['LANDLORD'])` returns 403 FORBIDDEN
+
+##### TC-011-15: roleMiddleware — unauthenticated → 401
+**Result**: ✅ PASS — no `req.user` returns 401 UNAUTHORIZED
+
+##### TC-011-16: authController — register sets 201 + no password in response
+**Result**: ✅ PASS — controller returns 201, response body has no `passwordHash`
+
+##### TC-011-17: authController — logout clears cookie
+**Result**: ✅ PASS — `clearCookie('tromate_token', {httpOnly:true, secure:false, sameSite:'strict'})`
+
+##### TC-011-18: authController — /me returns profile or 401/404
+**Result**: ✅ PASS — 3 cases tested: authenticated+found (200), not authenticated (401), user deleted (404)
+
+##### TC-011-19: validation schemas
+**Result**: ✅ PASS — 9/9 Zod schema tests pass (email format, password min, fullName required, etc.)
+
+##### TC-011-20: Code quality
+**Command**: `npm run lint && npm run typecheck && npm run build` (root)
+**Result**: ✅ PASS — no lint errors, no type errors, build succeeds
+
+##### TC-011-21: DB migration
+**Migration**: `20261208090115_add_user_model` — applied, `User` table created with all required fields
+
+#### Test Summary
+
+| File | Tests | Result |
+|------|-------|--------|
+| authService.test.ts | 9/9 | ✅ PASS |
+| authController.test.ts | 7/7 | ✅ PASS |
+| authMiddleware.test.ts | 6/6 | ✅ PASS |
+| validation.test.ts | 9/9 | ✅ PASS |
+| utils.test.ts | 11/11 | ✅ PASS |
+| **Total** | **42/42** | ✅ **ALL PASS** |
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Đăng ký với email/password hợp lệ | ✅ PASS | TC-011-01 |
+| Validation email format và password ≥ 8 ký tự | ✅ PASS | TC-011-02, TC-011-03 |
+| Password được hash với bcrypt cost 10 | ✅ PASS | TC-011-01 (mockBcryptHash called with cost 10) |
+| Password hash không trả về trong API response | ✅ PASS | TC-011-16 (select excludes passwordHash) |
+| JWT httpOnly cookie 7 ngày | ✅ PASS | TC-011-05 (maxAge: 604800000) |
+| Từ chối tài khoản inactive | ✅ PASS | TC-011-07 |
+| Phân quyền theo role | ✅ PASS | TC-011-13, TC-011-14 |
+| Migration DB hợp lệ | ✅ PASS | TC-011-21 |
+
+**Overall**: 42/42 tests passed. All criteria met.
+
+#### Commits
+
+- `cb886ee` — feat(US-011): Implement email/password authentication
+- `08b8910` — fix(US-011): Fix vi.hoisted mock setup in authService and authMiddleware tests
+
+#### Known Issues
+
+None. All tests pass.
+
+---

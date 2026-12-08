@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-08 (US-011 In Progress)
+**Last Updated**: 2026-12-09 (US-011 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,8 +10,8 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 10 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-009, US-010) ✅
-**In Progress**: 1 US (US-011)
+**Completed**: 11 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-008, US-009, US-010, US-011) ✅
+**In Progress**: 0 US
 **Blocked**: 0 US
 **Not Started**: 122 US
 **Ready to Start**: Sprint 02 (US-011 to US-020, depends on US-005 ✅ US-006 ✅)
@@ -22,14 +22,29 @@
 
 ## Sprint Status
 
-### Current Sprint: None
-No active sprint. Project is in setup and planning phase.
+### Current Sprint: Sprint 02 (Auth & Authorization)
+US-011 HOÀN THÀNH. Sẵn sàng bắt đầu US-012.
 
-### Completed Sprints: None
+### Completed Sprints: Sprint 01 (all 10 US done)
+
+---
+
+## In Progress User Stories
+
+None.
 
 ---
 
 ## Completed User Stories
+
+### US-011: Tạo tài khoản bằng email và mật khẩu ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Git Commits**: cb886ee, 08b8910
+- **Test Results**: 42/42 PASS
 
 ### US-001: Ghi nhận persona của 4 nhóm người dùng ✅
 - **Status**: HOÀN THÀNH
@@ -190,19 +205,6 @@ No active sprint. Project is in setup and planning phase.
 - **Files Created**: 28 files (package.json, tsconfig, client, server, shared)
 - **Git Commit**: ab1939e
 - **Notes**: MySQL 8.4.13 đã cài đặt, .env cần được tạo từ .env.example
-
----
-
-## In Progress User Stories
-
-### US-011: Tạo tài khoản bằng email và mật khẩu 🔄
-- **Status**: ĐANG LÀM
-- **Started Date**: 2026-12-08
-- **Epic**: E02 - Tài khoản & phân quyền
-- **Sprint**: Sprint 02
-- **Story Points**: 5
-- **Dependencies**: US-005 ✅, US-006 ✅
-- **Notes**: Backend registration implemented with bcrypt password hashing, email validation, JWT tokens.
 
 ---
 
@@ -391,7 +393,7 @@ None currently. Project has not started implementation.
 | Epic | Name | Total US | Completed | In Progress | %  |
 |------|------|----------|-----------|-------------|-----|
 | E01 | Nền tảng & thiết kế | 10 | 3 | 0 | 30% |
-| E02 | Tài khoản & phân quyền | 10 | 0 | 0 | 0% |
+| E02 | Tài khoản & phân quyền | 10 | 1 | 0 | 10% |
 | E03 | Khu trọ & cấu hình | 10 | 0 | 0 | 0% |
 | E04 | Phòng & tài sản | 10 | 0 | 0 | 0% |
 | E05 | Hợp đồng & cư dân | 10 + 2* | 0 | 0 | 0% |
@@ -431,6 +433,15 @@ None currently. Project has not started implementation.
 - ✅ Frontend integration verified via Chrome DevTools
 - ✅ Security fix: `.env.example` real password replaced with placeholder
 - ✅ Lint / typecheck / build all pass
+
+### 2026-12-09 — US-011 Completed ✅
+
+**Sprint 02 - Authentication & Authorization**
+
+- ✅ 42/42 tests pass (authService 9, authController 7, authMiddleware 6, validation 9, utils 11)
+- ✅ Root cause: `vi.mock()` inside test body (hoisted before variable init) and `vi.mocked(realFunction)` on non-mock functions — fixed with `vi.hoisted()` + static imports + per-test mock setup
+- ✅ Lint, typecheck, build pass
+- ✅ Commits: cb886ee (implementation), 08b8910 (test fixes), pushed to origin/main
 
 ### 2026-12-08 — US-011 In Progress 🔄
 
