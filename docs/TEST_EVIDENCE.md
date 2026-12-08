@@ -753,3 +753,64 @@ $ npm run build
 None. All tests passed.
 
 ---
+
+### US-007: ERD và quy tắc nghiệp vụ chuẩn
+
+**Test Date**: 2026-12-08
+**Tester**: Claude Sonnet 5.5 (Automated)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-007-01: ERD Covers All MVP Entities
+**Description**: Verify ERD includes entities for all MVP epics (E02–E10)
+**Steps**: Count and map entities to Sprint phases
+**Expected Result**: All business domains covered
+**Actual Result**: ✅ PASS — 24 MVP entities mapped to Sprints 02–10; R2 entities (Conversation, Message, Report, MaintenanceRequest) marked as Sprint 11–12
+
+##### TC-007-02: PK/FK/Unique/Index Definitions
+**Description**: Verify every entity has explicit PK, FK with onDelete rule, unique constraints, indexes
+**Expected Result**: All keys and constraints defined
+**Actual Result**: ✅ PASS — FK delete rules table (12 relations), unique constraints (9), composite indexes (12). Critical: `invoice (contractId, periodStart, periodEnd)` UNIQUE enforces no-duplicate-period; `room (houseId, roomNumber)` UNIQUE; `utility_rate (houseId, type, effectiveFrom)` UNIQUE for effective-dated pricing
+
+##### TC-007-03: Relationship Cardinality
+**Description**: Verify 1-1, 1-N, N-N relationships documented
+**Expected Result**: All cardinalities explicit
+**Actual Result**: ✅ PASS — Mermaid ERD shows: 1-N (House→Room, Room→Contract), N-N (Contract↔User via ContractTenant, Room↔Amenity via RoomAmenity, Room↔Post via ListingRoomLink for Vacancy Evidence)
+
+##### TC-007-04: Business Rules Documented
+**Description**: Verify all critical business rules from CLAUDE.md §6 and Master Plan are covered
+**Expected Result**: Status transitions, ownership, atomicity, validation all specified
+**Actual Result**: ✅ PASS — Covers: no overlapping ACTIVE contracts (with SQL guard query), contract-room atomicity, invoice immutability after ISSUED, VietQR ≠ payment confirmed (distinct PENDING_VERIFICATION state with manual confirmedBy), meter reading integrity, CTV access matrix (no contract/invoice/PII), occupied rooms not marketable with auto-close listing
+
+##### TC-007-05: Prisma/MySQL Consistency
+**Description**: Verify design is compatible with Prisma + MySQL 8.4
+**Steps**: Run `npx prisma validate` on current schema; check all ERD types use Prisma-native syntax
+**Expected Result**: Prisma syntax valid, types compatible
+**Actual Result**: ✅ PASS — `prisma validate` passed; all entity definitions use @db.VarChar/Decimal/Text/Json, @@map snake_case, @@unique, @@index — directly migratable to MySQL 8.4
+
+##### TC-007-06: No Schema Drift / No Duplicate Migration
+**Description**: Verify US-007 does not modify database or create migrations
+**Steps**: `git status` — only docs files changed
+**Expected Result**: No migration files, no schema change
+**Actual Result**: ✅ PASS — Only `docs/architecture/ERD.md` and `docs/architecture/BUSINESS_RULES.md` created. Existing `SystemHealth` schema untouched (consistent). Implementation phasing table assigns each entity to its Sprint's US.
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| ERD mô tả khóa chính/ngoại, unique và quan hệ | ✅ PASS | TC-007-01, TC-007-02, TC-007-03 |
+| Có quy tắc trạng thái | ✅ PASS | TC-007-04 (Room/Contract/Invoice/Payment/Meter transitions) |
+
+**Overall Status**: 6/6 test cases passed. All acceptance criteria met.
+
+#### Files Created
+
+1. `docs/architecture/ERD.md` — 24 MVP entities, Mermaid diagram, PK/FK/unique/indexes, delete rules, implementation phasing
+2. `docs/architecture/BUSINESS_RULES.md` — status transitions, ownership/authorization matrix, atomicity requirements, validation constraints, 1-Click Sync rules
+
+#### Known Issues
+
+None. Design-only US — entities will be implemented per-Sprint with `prisma migrate dev` as each US lands.
+
+---

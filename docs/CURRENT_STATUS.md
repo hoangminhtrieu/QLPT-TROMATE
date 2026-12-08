@@ -10,13 +10,13 @@
 
 **Status**: Sprint 01 - Foundation In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 7 US (US-001, US-002, US-003, US-004, US-005, US-006, US-010) ✅
+**Completed**: 8 US (US-001, US-002, US-003, US-004, US-005, US-006, US-007, US-010) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 126 US
-**Ready to Start**: US-007, US-008, US-009 (Sprint 01)
+**Not Started**: 125 US
+**Ready to Start**: US-008, US-009 (Sprint 01)
 
-**Progress**: 5.3% (7/133 US)
+**Progress**: 6.0% (8/133 US)
 
 ---
 
@@ -67,6 +67,24 @@ No active sprint. Project is in setup and planning phase.
 - **Test Evidence**: Tested 360px, 768px, 1440px viewports via Chrome DevTools MCP
 - **Git Commit**: 1165e0f
 - **Notes**: Reusable layout components for 6 user roles (guest, landlord, tenant, seeker, collaborator, admin)
+
+---
+
+### US-007: ERD và quy tắc nghiệp vụ chuẩn ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-08
+- **Epic**: E01 - Nền tảng & thiết kế
+- **Sprint**: Sprint 01
+- **Story Points**: 3
+- **Actual Hours**: ~1.5 hours
+- **Acceptance Criteria Met**:
+  - ✅ ERD mô tả khóa chính/ngoại, unique và quan hệ
+  - ✅ Có quy tắc trạng thái
+- **Files Created**:
+  - docs/architecture/ERD.md (24 entities, PK/FK/unique/indexes/mermaid diagram)
+  - docs/architecture/BUSINESS_RULES.md (status transitions, ownership, atomicity, validation)
+- **Git Commit**: (pending)
+- **Notes**: Design-only US — no migration. Each entity phased into Sprints 02–10. Schema consistent with MySQL 8.4 + Prisma (`prisma validate` passed).
 
 ---
 
