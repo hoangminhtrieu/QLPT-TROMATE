@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 
 // vi.mock is hoisted before imports — use vi.hoisted() so mock functions are
 // available when the factory runs.
-const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompare, mockJwtSign, mockResetTokens } =
+const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompare, mockJwtSign, mockResetTokens, mockSessionCreate } =
   vi.hoisted(() => ({
     mockCreate: vi.fn(),
     mockFindUnique: vi.fn(),
@@ -10,6 +10,7 @@ const { mockCreate, mockFindUnique, mockUpdate, mockBcryptHash, mockBcryptCompar
     mockBcryptHash: vi.fn(),
     mockBcryptCompare: vi.fn(),
     mockJwtSign: vi.fn(() => 'mock-jwt-token'),
+    mockSessionCreate: vi.fn(async ({ data }) => ({ id: 'mock-session', ...data, createdAt: new Date() })),
     mockResetTokens: {
       create: vi.fn(),
       deleteMany: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock('@prisma/client', () => ({
   PrismaClient: vi.fn(() => ({
     user: { create: mockCreate, findUnique: mockFindUnique, update: mockUpdate },
     resetPasswordToken: () => mockResetTokens,
+    session: { create: mockSessionCreate },
     $transaction: vi.fn(),
   })),
 }))
@@ -144,6 +146,9 @@ describe('AuthService', () => {
       })
 
       expect(mockBcryptCompare).toHaveBeenCalledWith('password123', 'hashed-password')
+      expect(mockSessionCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ userId: activeUser.id, sessionToken: 'mock-jwt-token' }),
+      })
       expect(result.token).toBe('mock-jwt-token')
     })
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { Request, Response } from 'express'
 import * as authService from '../services/authService.js'
 import * as authController from '../controllers/authController.js'
@@ -9,7 +9,7 @@ vi.mock('../services/authService', () => ({
   login: vi.fn(),
   getUserById: vi.fn(),
   getUserByEmail: vi.fn(),
-  invalidateTokens: vi.fn(),
+  logout: vi.fn(),
   createResetPasswordToken: vi.fn(),
   checkResetRateLimit: vi.fn(),
   validateResetToken: vi.fn(),
@@ -17,8 +17,9 @@ vi.mock('../services/authService', () => ({
   updateUserProfile: vi.fn(),
   updateUserRoles: vi.fn(),
 }))
-vi.mock('jsonwebtoken', () => ({
-  sign: vi.fn(() => 'mock-token'),
+vi.mock('../services/auditService.js', () => ({ logAuditEvent: vi.fn() }))
+vi.mock('@prisma/client', () => ({
+  PrismaClient: vi.fn(() => ({ user: { findUnique: vi.fn().mockResolvedValue(null) } })),
 }))
 
 describe('authController', () => {
@@ -116,6 +117,7 @@ describe('authController', () => {
       body,
       ip: '127.0.0.1',
       socket: { remoteAddress: '127.0.0.1' } as any,
+      headers: {},
     })
 
     it('should login user successfully and set cookie', async () => {
@@ -147,7 +149,7 @@ describe('authController', () => {
       expect(authService.login).toHaveBeenCalledWith({
         email: 'test@example.com',
         password: 'password123',
-      })
+      }, { userAgent: undefined, ipAddress: '127.0.0.1' })
       expect(res.cookie).toHaveBeenCalledWith('tromate_token', 'mock-token', {
         httpOnly: true,
         secure: false,
@@ -188,7 +190,7 @@ describe('authController', () => {
       expect(next).toHaveBeenCalledWith(new Error('Invalid email or password'))
     })
 
-    it('should handle brute force - return 429 after 5 failed attempts', async () => {
+    it('should return 429 on the sixth failed login attempt', async () => {
       const req = createMockReq({
         email: 'test@example.com',
         password: 'wrongpassword',
@@ -211,14 +213,11 @@ describe('authController', () => {
 
         await authController.login(req, res, next)
 
-        if (i < 4) {
-          // First 4 attempts should call next(error)
-          expect(next).toHaveBeenCalled()
-          next.mockClear()
-        }
+        expect(next).toHaveBeenCalled()
+        expect(res.status).not.toHaveBeenCalledWith(429)
       }
 
-      // 5th attempt should trigger rate limit
+      // The next attempt should trigger rate limiting.
       vi.clearAllMocks()
       ;(authService.login as any).mockRejectedValue(
         new Error('Invalid email or password')
@@ -388,18 +387,18 @@ describe('authController', () => {
 
   describe('logout', () => {
     it('should invalidate token server-side and clear cookie', async () => {
-      const req = { user: { id: 1 } } as any
+      const req = { user: { id: 1, token: 'mock-token' } } as unknown as Request
 
       const res = {
         clearCookie: vi.fn().mockReturnThis(),
         json: vi.fn(),
       } as unknown as Response
 
-      ;(authService.invalidateTokens as any).mockResolvedValue(undefined)
+      vi.mocked(authService.logout).mockResolvedValue(undefined)
 
       await authController.logout(req, res)
 
-      expect(authService.invalidateTokens).toHaveBeenCalledWith(1)
+      expect(authService.logout).toHaveBeenCalledWith(1, 'mock-token')
       expect(res.clearCookie).toHaveBeenCalledWith('tromate_token', {
         httpOnly: true,
         secure: false,
@@ -421,7 +420,7 @@ describe('authController', () => {
 
       await authController.logout(req, res)
 
-      expect(authService.invalidateTokens).not.toHaveBeenCalled()
+      expect(authService.logout).not.toHaveBeenCalled()
       expect(res.clearCookie).toHaveBeenCalled()
     })
   })
@@ -710,6 +709,7 @@ describe('authController', () => {
         params: { id: '2' },
         body: { roles: ['LANDLORD', 'SEEKER'] },
         user: { id: 1, roles: ['ADMIN'] },
+        get: vi.fn(),
       } as any
 
       const res = {

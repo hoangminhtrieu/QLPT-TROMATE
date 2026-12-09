@@ -7,6 +7,11 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — GitHub Actions
+
+- Cấu hình CI sinh Prisma Client trước typecheck và dùng Node 22/24 phù hợp với jsdom. MySQL chạy riêng trong mỗi job. Server test chạy tuần tự để các test audit dùng chung cơ sở dữ liệu không xóa fixture của nhau.
+- Hai bộ test auth được đồng bộ với request, logout, audit và session hiện tại. Chỉ thay đổi fixture và assertion. 51 test liên quan PASS tại local.
+
 ### Sprint 03 — US-030 Tổng quan khu trọ và phòng
 
 **2026-12-10 — PASS** (T-030-03)
