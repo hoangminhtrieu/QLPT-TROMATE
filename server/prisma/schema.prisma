@@ -207,3 +207,23 @@ model Session {
   @@index([expiresAt])
   @@map("sessions")
 }
+
+// Audit Log model (US-020 - Audit Trail)
+// Track sensitive permission changes for security and compliance
+model AuditLog {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @map("user_id")
+  action        String   @db.VarChar(50) // e.g., ROLE_ASSIGNED, ROLE_REMOVED, COLLABORATOR_ADDED, PASSWORD_RESET
+  resource      String   @db.VarChar(100) // e.g., user, house, collaborator
+  resourceId    Int?     @map("resource_id")
+  changes       String?  @db.Text // JSON object: { oldValue: {...}, newValue: {...} }
+  ipAddress     String?  @map("ip_address") @db.VarChar(45)
+  userAgent     String?  @map("user_agent") @db.VarChar(500)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([resource])
+  @@map("audit_logs")
+}

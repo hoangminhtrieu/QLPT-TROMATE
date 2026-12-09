@@ -2,8 +2,8 @@ import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import crypto from 'crypto'
+import { prisma } from '../index.js'
 
-const prisma = new PrismaClient()
 const SALT_ROUNDS = 10
 const RESET_TOKEN_EXPIRY_HOURS = 1
 const RESET_TOKEN_RATE_LIMIT_MINUTES = 15

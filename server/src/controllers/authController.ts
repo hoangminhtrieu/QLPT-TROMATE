@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client'
 import * as authService from '../services/authService.js'
 import { generateResetPasswordEmail, getEmailAdapter } from '../utils/emailAdapter.js'
 import { rateLimitMiddleware, clearRateLimitStore, getRateLimitStatus } from '../middleware/rateLimitMiddleware.js'
+import { logAuditEvent } from '../services/auditService.js'
 
 const prisma = new PrismaClient()
 
@@ -389,7 +390,26 @@ export async function updateUserRoles(req: Request, res: Response, next: NextFun
     }
 
     const requester = (req as any).user
+
+    // Get old roles before update
+    const oldUser = await prisma.user.findUnique({ where: { id: targetUserId } })
+    const oldRoles = oldUser?.roles?.split(',') || []
+
     const updated = await authService.updateUserRoles(targetUserId, roles, requester.roles)
+
+    // Log the audit event
+    await logAuditEvent({
+      userId: requester.id,
+      action: 'ROLE_ASSIGNED',
+      resource: 'user',
+      resourceId: targetUserId,
+      changes: {
+        oldValue: oldRoles,
+        newValue: roles,
+      },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    })
 
     res.json({
       success: true,

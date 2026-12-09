@@ -7,12 +7,13 @@ import cookieParser from 'cookie-parser'
 import authRoutes from './routes/authRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 import collaboratorRoutes from './routes/collaboratorRoutes.js'
+import auditRoutes from './routes/auditRoutes.js'
 
 // Load environment variables
 dotenv.config()
 
 const app = express()
-const prisma = new PrismaClient()
+export const prisma = new PrismaClient()
 const PORT = process.env.PORT || 3001
 
 // Middleware
@@ -55,6 +56,9 @@ app.use('/api/v1/users', userRoutes)
 // Collaborator routes (US-017: CTV house access)
 app.use('/api/v1/collaborator', collaboratorRoutes)
 
+// Audit routes (US-020: Audit trail)
+app.use('/api/v1/audit-logs', auditRoutes)
+
 // 404 handler
 app.use((_req: Request, res: Response) => {
   res.status(404).json({
@@ -80,7 +84,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   })
 })
 
-// Start server
+// Start server (only if this is the main module, not when imported for testing)
 async function startServer() {
   try {
     // Test database connection
@@ -97,19 +101,9 @@ async function startServer() {
   }
 }
 
-// Graceful shutdown
-process.on('SIGINT', async () => {
-  console.log('\n🛑 Shutting down gracefully...')
-  await prisma.$disconnect()
-  process.exit(0)
-})
-
-process.on('SIGTERM', async () => {
-  console.log('\n🛑 Shutting down gracefully...')
-  await prisma.$disconnect()
-  process.exit(0)
-})
-
-startServer()
+// Only start server if this file is run directly (not imported)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  startServer()
+}
 
 export default app
