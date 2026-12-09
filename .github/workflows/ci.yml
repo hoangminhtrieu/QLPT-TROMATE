@@ -29,9 +29,6 @@ jobs:
           --health-timeout=3s
           --health-retries=20
 
-    env:
-      TEST_DATABASE_URL: mysql://root@127.0.0.1:${{ job.services.mysql.ports[3306] }}/tromate_ci
-
     steps:
       - uses: actions/checkout@v4
 
@@ -57,7 +54,11 @@ jobs:
         run: npm run build
 
       - name: Migrate isolated test database
-        run: DATABASE_URL="$TEST_DATABASE_URL" npm exec --workspace=server -- prisma migrate deploy
+        env:
+          DATABASE_URL: mysql://root@127.0.0.1:${{ job.services.mysql.ports[3306] }}/tromate_ci
+        run: |
+          npm exec --workspace=server -- prisma migrate deploy
+          echo "TEST_DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
 
       - name: Test server
         run: npm test --workspace=server -- --no-file-parallelism
