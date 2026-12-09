@@ -53,3 +53,118 @@ model ResetPasswordToken {
   @@unique([userId])
   @@map("reset_password_tokens")
 }
+
+// House model (Sprint 02 - Resource Ownership)
+// Owned by LANDLORD users
+model House {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(255)
+  address       String   @db.VarChar(500)
+  latitude      Float?   @map("latitude")
+  longitude     Float?   @map("longitude")
+  ownerId       Int      @map("owner_id")
+  bankAccountNo String?  @map("bank_account_no") @db.VarChar(50)
+  status        String   @default("ACTIVE") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  rooms         Room[]
+
+  @@map("house")
+}
+
+// Room model (Sprint 02 - Resource Ownership)
+model Room {
+  id          Int      @id @default(autoincrement())
+  houseId     Int      @map("house_id")
+  roomNumber  String   @map("room_number") @db.VarChar(50)
+  monthlyRent Float    @map("monthly_rent")
+  area        Float?   @db.Float
+  status      String   @default("AVAILABLE") @db.VarChar(20)
+  isHidden    Boolean  @default(false) @map("is_hidden")
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  house       House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  contracts   Contract[]
+
+  @@map("room")
+}
+
+// Contract model (Sprint 03 - Leasing)
+model Contract {
+  id          Int      @id @default(autoincrement())
+  roomId      Int      @map("room_id")
+  landlordId  Int      @map("landlord_id")
+  tenantId    Int?     @map("tenant_id")
+  startDate   DateTime @map("start_date")
+  endDate     DateTime? @map("end_date")
+  monthlyRent Float    @map("monthly_rent")
+  deposit     Float    @default(0)
+  billingDay  Int      @map("billing_day") @default(1)
+  status      String   @default("DRAFT") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  invoices    Invoice[]
+
+  @@map("contract")
+}
+
+// Invoice model (Sprint 03 - Billing)
+model Invoice {
+  id          Int      @id @default(autoincrement())
+  contractId  Int      @map("contract_id")
+  periodStart DateTime @map("period_start")
+  periodEnd   DateTime @map("period_end")
+  totalAmount Float    @map("total_amount")
+  paidAmount  Float    @default(0) @map("paid_amount")
+  status      String   @default("DRAFT") @db.VarChar(20)
+  snapshot    String?  @db.Text
+  issuedAt    DateTime? @map("issued_at")
+  voidReason  String?  @map("void_reason") @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  payments    Payment[]
+
+  @@unique([contractId, periodStart, periodEnd])
+  @@map("invoices")
+}
+
+// Invoice Item model
+model InvoiceItem {
+  id          Int      @id @default(autoincrement())
+  invoiceId   Int      @map("invoice_id")
+  description String   @db.VarChar(255)
+  quantity    Float    @db.Float
+  unitPrice   Float    @map("unit_price")
+  amount      Float    @db.Float
+
+  @@map("invoice_items")
+}
+
+// Payment model (Sprint 08 - VietQR)
+model Payment {
+  id              Int      @id @default(autoincrement())
+  invoiceId       Int      @map("invoice_id")
+  amount          Float    @db.Float
+  paymentMethod   String   @map("payment_method") @db.VarChar(50)
+  paymentDate     DateTime? @map("payment_date")
+  qrPayload       String?  @map("qr_payload") @db.Text
+  qrGeneratedAt   DateTime? @map("qr_generated_at")
+  confirmed       Boolean  @default(false)
+  confirmedBy     Int?     @map("confirmed_by")
+  confirmedAt     DateTime? @map("confirmed_at")
+  bankReference   String?  @map("bank_reference") @db.VarChar(100)
+  status          String   @default("PENDING_VERIFICATION") @db.VarChar(50)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
