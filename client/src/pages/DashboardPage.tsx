@@ -65,9 +65,10 @@ export default function DashboardPage() {
                 Đăng xuất
               </Button>
               {isLandlord && (
-                <Button className="ml-3" onClick={() => navigate('/houses')}>
-                  Quản lý khu trọ
-                </Button>
+                <>
+                  <Button className="ml-3" onClick={() => navigate('/houses')}>Quản lý khu trọ</Button>
+                  <Button className="ml-3" onClick={() => navigate('/houses/overview')}>Tổng quan khu trọ</Button>
+                </>
               )}
               {user?.roles.includes('COLLABORATOR') && (
                 <Button className="ml-3" onClick={() => navigate('/rooms')}>Nguồn phòng được giao</Button>

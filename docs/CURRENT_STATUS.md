@@ -1,22 +1,22 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (US-029 nghiệm thu PASS trên Chrome và MySQL local)
-**Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - IN PROGRESS
+**Last Updated**: 2026-12-10 (US-030 nghiệm thu PASS trên Chrome và MySQL local)
+**Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - DONE
 
 ---
 
 ## Project Overview
 
-**Status**: Sprint 02 Complete - Backend (10/10 US) + Frontend Integration ✅
+**Status**: Sprint 03 Complete (10/10 US) trên Chrome và MySQL local ✅
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 29 US (US-001 to US-029) ✅ + Frontend
+**Completed**: 30 US (US-001 to US-030) ✅ + Frontend
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 96 US
-**Next Sprint 03 story**: US-030 (tổng quan khu trọ và trạng thái phòng).
+**Not Started**: 95 US
+**Next Sprint**: Sprint 04 (Phòng & tài sản, US-031 đến US-040).
 
-**Progress**: 23.2% (29/125 US) + Frontend auth flow integrated
+**Progress**: 24.0% (30/125 US) + Frontend auth flow integrated
 
 ---
 
@@ -33,6 +33,7 @@
 - **US-027 — DONE** (T-027-01 đến T-027-03). Chủ sở hữu đặt giá nước theo đồng hồ hoặc theo người. Mỗi ngày hiệu lực lưu một bản giá và cách tính riêng. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-027-giá-nước-theo-ngày-và-cách-tính).
 - **US-028 — DONE** (T-028-01 đến T-028-03). Chủ sở hữu thêm phí theo khu trọ, phòng hoặc người, đặt kỳ hiệu lực và xem số tiền dự kiến theo ngày và số lượng. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-028-phí-dịch-vụ-theo-kỳ).
 - **US-029 — DONE** (T-029-01 đến T-029-03). Chủ sở hữu cấp và thu hồi quyền đọc nguồn phòng cho tài khoản cộng tác viên. Phiên hiện tại mất truy cập khu trọ đã thu hồi ngay ở request tiếp theo. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-029-phân-quyền-cộng-tác-viên-theo-khu-trọ).
+- **US-030 — DONE** (T-030-01 đến T-030-03). Dashboard tổng hợp số phòng trống, đang thuê, bảo trì và trạng thái từng khu trọ thuộc chủ đăng nhập. Số liệu lấy từ Room trong MySQL. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-030-tổng-quan-khu-trọ-và-phòng).
 - Giao diện tìm kiếm công khai thuộc Sprint 11.
 
 ---

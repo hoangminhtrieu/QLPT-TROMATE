@@ -7,6 +7,16 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-030 Tổng quan khu trọ và phòng
+
+**2026-12-10 — PASS** (T-030-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Xem số liệu từng khu trọ. Thay đổi fixture phòng được phản ánh khi cập nhật. Thử lại sau khi mất mạng và trạng thái chủ trọ rỗng đều đúng. |
+| API và MySQL local | Tổng khớp trạng thái thật. Phòng ẩn vẫn tính trong quản lý, phòng đã xóa loại trừ. Khu trọ khác và dữ liệu của chủ khác không vào tổng. API kiểm tra phiên và vai trò. |
+| Chất lượng mã | 56 targeted tests PASS, 0 FAIL. Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
 ### Sprint 03 — US-029 Phân quyền cộng tác viên theo khu trọ
 
 **2026-12-10 — PASS** (T-029-03)

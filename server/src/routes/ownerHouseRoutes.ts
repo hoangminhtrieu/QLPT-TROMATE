@@ -9,6 +9,7 @@ import { validate } from '../utils/validation.js'
 import houseRateRoutes from './houseRateRoutes.js'
 import houseFeeRoutes from './houseFeeRoutes.js'
 import houseStaffRoutes from './houseStaffRoutes.js'
+import { getHouseOverview } from '../services/houseOverview.js'
 
 const router = Router()
 const createHouseSchema = z.object({
@@ -86,6 +87,15 @@ router.get('/search', async (req: AuthRequest, res, next) => {
   try {
     const result = await searchOwnedHouses(req.user!.id, query.data)
     res.json({ success: true, data: result })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/overview', async (req: AuthRequest, res, next) => {
+  try {
+    const overview = await getHouseOverview(req.user!.id)
+    res.json({ success: true, data: overview })
   } catch (error) {
     next(error)
   }
