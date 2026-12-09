@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-014 Completed)
+**Last Updated**: 2026-12-09 (US-015 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 14 US (US-001 to US-014) ✅
+**Completed**: 15 US (US-001 to US-015) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
 **Not Started**: 120 US
 **Ready to Start**: Sprint 02 (US-015 to US-020, depends on US-006 ✅)
 
-**Progress**: 10.5% (14/133 US)
+**Progress**: 11.3% (15/133 US)
 
 ---
 
@@ -55,6 +55,26 @@ None.
 - **Files Modified**: schema.prisma, authService.ts, authMiddleware.ts, authController.ts, authRoutes.ts + tests
 - **Git Commits**: ee46ba5
 - **Test Results**: 47/47 tests PASS
+
+### US-015: Gán một tài khoản nhiều vai trò ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 3
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ ADMIN có thể gán nhiều roles cho bất kỳ user nào
+  - ✅ Roles hợp lệ: LANDLORD, TENANT, COLLABORATOR, SEEKER, ADMIN
+  - ✅ Chỉ ADMIN mới được gán role ADMIN
+  - ✅ Phải có ít nhất 1 role
+  - ✅ 400 nếu roles rỗng hoặc không hợp lệ
+  - ✅ 404 nếu user không tồn tại
+  - ✅ 401/403 nếu không có quyền ADMIN
+- **Files Modified**: authService.ts, authController.ts, authController.test.ts, authService.test.ts, index.ts
+- **Files Created**: server/src/routes/userRoutes.ts
+- **Endpoint**: PATCH /api/v1/users/:id/roles
+- **Test Results**: 77/77 tests PASS (11 new tests for US-015)
 
 ### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
 - **Status**: HOÀN THÀNH

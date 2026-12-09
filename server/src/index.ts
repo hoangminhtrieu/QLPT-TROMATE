@@ -5,6 +5,7 @@ import dotenv from 'dotenv'
 import { PrismaClient } from '@prisma/client'
 import cookieParser from 'cookie-parser'
 import authRoutes from './routes/authRoutes.js'
+import userRoutes from './routes/userRoutes.js'
 
 // Load environment variables
 dotenv.config()
@@ -46,6 +47,9 @@ app.get('/api/health', async (_req: Request, res: Response) => {
 
 // Auth routes
 app.use('/api/v1/auth', authRoutes)
+
+// User routes (US-015: role management)
+app.use('/api/v1/users', userRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

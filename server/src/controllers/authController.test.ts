@@ -15,6 +15,7 @@ vi.mock('../services/authService', () => ({
   validateResetToken: vi.fn(),
   completePasswordReset: vi.fn(),
   updateUserProfile: vi.fn(),
+  updateUserRoles: vi.fn(),
 }))
 vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
@@ -584,6 +585,99 @@ describe('Auth Controller', () => {
       await authController.updateProfile(req, res, next)
 
       expect(res.status).toHaveBeenCalledWith(400)
+    })
+  })
+
+  describe('updateUserRoles', () => {
+    it('should update roles successfully', async () => {
+      const req = {
+        params: { id: '2' },
+        body: { roles: ['LANDLORD', 'SEEKER'] },
+        user: { id: 1, roles: ['ADMIN'] },
+      } as any
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.updateUserRoles as any).mockResolvedValue({
+        id: 2,
+        email: 'user@example.com',
+        roles: ['LANDLORD', 'SEEKER'],
+      })
+
+      await authController.updateUserRoles(req, res, next)
+
+      expect(authService.updateUserRoles).toHaveBeenCalledWith(2, ['LANDLORD', 'SEEKER'], ['ADMIN'])
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        data: { id: 2, email: 'user@example.com', roles: ['LANDLORD', 'SEEKER'] },
+        message: 'Roles updated successfully',
+      })
+    })
+
+    it('should return 400 for invalid user id', async () => {
+      const req = {
+        params: { id: 'abc' },
+        body: { roles: ['LANDLORD'] },
+        user: { id: 1, roles: ['ADMIN'] },
+      } as any
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response
+      const next = vi.fn()
+
+      await authController.updateUserRoles(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 400 for empty roles array', async () => {
+      const req = {
+        params: { id: '2' },
+        body: { roles: [] },
+        user: { id: 1, roles: ['ADMIN'] },
+      } as any
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response
+      const next = vi.fn()
+
+      await authController.updateUserRoles(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 400 for invalid role names from service', async () => {
+      const req = {
+        params: { id: '2' },
+        body: { roles: ['INVALID_ROLE'] },
+        user: { id: 1, roles: ['ADMIN'] },
+      } as any
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.updateUserRoles as any).mockRejectedValue(
+        new Error('Invalid roles: INVALID_ROLE')
+      )
+
+      await authController.updateUserRoles(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 404 when user not found', async () => {
+      const req = {
+        params: { id: '999' },
+        body: { roles: ['TENANT'] },
+        user: { id: 1, roles: ['ADMIN'] },
+      } as any
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response
+      const next = vi.fn()
+
+      ;(authService.updateUserRoles as any).mockRejectedValue(new Error('User not found'))
+
+      await authController.updateUserRoles(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(404)
     })
   })
 })

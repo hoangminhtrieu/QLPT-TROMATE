@@ -302,3 +302,51 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     next(error)
   }
 }
+
+/**
+ * US-015: Update roles for a user account (ADMIN only)
+ */
+export async function updateUserRoles(req: Request, res: Response, next: NextFunction) {
+  try {
+    const targetUserId = parseInt(req.params.id, 10)
+    if (Number.isNaN(targetUserId) || targetUserId <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid user id' },
+      })
+    }
+
+    const { roles } = req.body as { roles: string[] }
+    if (!Array.isArray(roles) || roles.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'roles must be a non-empty array' },
+      })
+    }
+
+    const requester = (req as any).user
+    const updated = await authService.updateUserRoles(targetUserId, roles, requester.roles)
+
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Roles updated successfully',
+    })
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === 'User not found') {
+        return res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'User not found' },
+        })
+      }
+      if (error.message.startsWith('Invalid roles') || error.message === 'At least one role is required' || error.message.startsWith('Only ADMIN')) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: error.message },
+        })
+      }
+    }
+    next(error)
+  }
+}

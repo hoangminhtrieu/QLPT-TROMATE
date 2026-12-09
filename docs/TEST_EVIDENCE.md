@@ -7,6 +7,33 @@
 
 ## Test Evidence Log
 
+### US-015: Gán một tài khoản nhiều vai trò
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Sonnet 5.5 (Automated)
+**Sprint**: Sprint 02
+**Status**: PASS ✅
+
+**Tests Run**: 11 new tests (77 total — all PASS)
+
+| Test | Result |
+|------|--------|
+| updateUserRoles — assign multiple roles | ✅ PASS |
+| updateUserRoles — reject empty roles array | ✅ PASS |
+| updateUserRoles — reject invalid role names | ✅ PASS |
+| updateUserRoles — reject non-ADMIN assigning ADMIN | ✅ PASS |
+| updateUserRoles — allow ADMIN to assign ADMIN | ✅ PASS |
+| updateUserRoles — 404 when user not found | ✅ PASS |
+| Controller: 400 for invalid userId param | ✅ PASS |
+| Controller: 400 for empty roles body | ✅ PASS |
+| Controller: 400 for invalid role names (service error) | ✅ PASS |
+| Controller: 404 when service throws user not found | ✅ PASS |
+| Controller: 200 success path | ✅ PASS |
+
+**Build/Lint/Typecheck**: PASS (tsc --noEmit 0 errors)
+
+---
+
 ### US-005: Khởi tạo monorepo client/server bằng TypeScript
 
 **Test Date**: 2024-12-08

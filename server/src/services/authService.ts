@@ -9,6 +9,8 @@ const RESET_TOKEN_EXPIRY_HOURS = 1
 const RESET_TOKEN_RATE_LIMIT_MINUTES = 15
 const RESET_TOKEN_RATE_LIMIT_MAX = 3
 
+export const VALID_ROLES = ['LANDLORD', 'TENANT', 'COLLABORATOR', 'SEEKER', 'ADMIN'] as const
+
 export interface RegisterInput {
   email: string
   password: string
@@ -299,4 +301,38 @@ function generateJwtToken(userId: number, email: string, roles: string[], tokenV
     jwtSecret,
     { expiresIn: 7 * 24 * 60 * 60 }
   )
+}
+
+/** US-015: Update roles for a user account (ADMIN only via controller) */
+export async function updateUserRoles(
+  targetUserId: number,
+  roles: string[],
+  requesterRoles: string[]
+): Promise<{ id: number; email: string; roles: string[] }> {
+  if (!roles || roles.length === 0) {
+    throw new Error('At least one role is required')
+  }
+
+  const invalidRoles = roles.filter((r) => !(VALID_ROLES as readonly string[]).includes(r))
+  if (invalidRoles.length > 0) {
+    throw new Error(`Invalid roles: ${invalidRoles.join(', ')}`)
+  }
+
+  // Only ADMIN can grant the ADMIN role
+  if (roles.includes('ADMIN') && !requesterRoles.includes('ADMIN')) {
+    throw new Error('Only ADMIN can assign the ADMIN role')
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: targetUserId } })
+  if (!user) {
+    throw new Error('User not found')
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: targetUserId },
+    data: { roles: roles.join(',') },
+    select: { id: true, email: true, roles: true },
+  })
+
+  return { ...updated, roles: updated.roles.split(',') }
 }

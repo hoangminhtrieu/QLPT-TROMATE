@@ -281,4 +281,58 @@ describe('AuthService', () => {
       })
     })
   })
+
+  describe('updateUserRoles', () => {
+    it('should assign multiple roles to a user', async () => {
+      mockFindUnique.mockResolvedValue({ id: 2, roles: 'LANDLORD' })
+      mockUpdate.mockResolvedValue({ id: 2, email: 'u@example.com', roles: 'LANDLORD,TENANT' })
+
+      const result = await authService.updateUserRoles(2, ['LANDLORD', 'TENANT'], ['ADMIN'])
+
+      expect(result).toEqual({
+        id: 2,
+        email: 'u@example.com',
+        roles: ['LANDLORD', 'TENANT'],
+      })
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: 2 },
+        data: { roles: 'LANDLORD,TENANT' },
+        select: { id: true, email: true, roles: true },
+      })
+    })
+
+    it('should reject empty roles', async () => {
+      await expect(authService.updateUserRoles(2, [], ['ADMIN'])).rejects.toThrow(
+        'At least one role is required'
+      )
+    })
+
+    it('should reject invalid role names', async () => {
+      await expect(
+        authService.updateUserRoles(2, ['LANDLORD', 'SUPERUSER'], ['ADMIN'])
+      ).rejects.toThrow('Invalid roles: SUPERUSER')
+    })
+
+    it('should reject ADMIN assignment by non-ADMIN requester', async () => {
+      await expect(
+        authService.updateUserRoles(2, ['ADMIN'], ['LANDLORD'])
+      ).rejects.toThrow('Only ADMIN can assign the ADMIN role')
+    })
+
+    it('should allow ADMIN assignment by ADMIN requester', async () => {
+      mockFindUnique.mockResolvedValue({ id: 2, roles: 'LANDLORD' })
+      mockUpdate.mockResolvedValue({ id: 2, email: 'u@example.com', roles: 'ADMIN' })
+
+      const result = await authService.updateUserRoles(2, ['ADMIN'], ['ADMIN'])
+      expect(result.roles).toEqual(['ADMIN'])
+    })
+
+    it('should throw when target user not found', async () => {
+      mockFindUnique.mockResolvedValue(null)
+
+      await expect(
+        authService.updateUserRoles(999, ['TENANT'], ['ADMIN'])
+      ).rejects.toThrow('User not found')
+    })
+  })
 })
