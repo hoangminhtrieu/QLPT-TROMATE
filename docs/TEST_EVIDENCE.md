@@ -34,6 +34,42 @@
 
 ---
 
+### US-017: CTV chỉ xem nguồn phòng được cấp phép
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Haiku 5.5 (Automated)
+**Sprint**: Sprint 02
+**Status**: PASS ✅
+
+**Tests Run**: 10 new tests (10 total — all PASS)
+
+| Test | Result |
+|------|--------|
+| collaboratorMiddleware — skip when user is not COLLABORATOR | ✅ PASS |
+| collaboratorMiddleware — allow when user is collaborator of house | ✅ PASS |
+| collaboratorMiddleware — deny when COLLABORATOR not assigned to house | ✅ PASS |
+| collaboratorMiddleware — return 400 for invalid house id | ✅ PASS |
+| collaboratorMiddleware — return 401 when not authenticated | ✅ PASS |
+| getCollaboratorHouses — return houses with rooms for collaborator | ✅ PASS |
+| getCollaboratorHouses — 401 when not authenticated | ✅ PASS |
+| getCollaboratorRooms — return rooms from houses user is collaborator of | ✅ PASS |
+| getCollaboratorRooms — 401 when not authenticated | ✅ PASS |
+| Controller integration test | ✅ PASS |
+
+**Build/Lint/Typecheck**: PASS (tsc --noEmit 0 errors, npm run build passed)
+
+**Migration**: `20261209120111_add_house_collaborator`
+- Created table: `house_collaborators`
+- Fields: `id`, `user_id`, `house_id`, `created_at`
+- Unique constraint: `(user_id, house_id)`
+- Foreign keys: CASCADE on delete
+
+**API Endpoints**:
+- `GET /api/v1/collaborator/houses` — Get houses and rooms user is collaborator of
+- `GET /api/v1/collaborator/rooms` — Get rooms from houses user is collaborator of
+
+---
+
 ### US-005: Khởi tạo monorepo client/server bằng TypeScript
 
 **Test Date**: 2024-12-08

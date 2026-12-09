@@ -35,6 +35,7 @@ model User {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   resetTokens  ResetPasswordToken[]
+  collaborators HouseCollaborator[]
 
   @@map("user")
 }
@@ -69,6 +70,7 @@ model House {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   rooms         Room[]
+  collaborators HouseCollaborator[]
 
   @@map("house")
 }
@@ -167,4 +169,19 @@ model Payment {
   invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+}
+
+// House Collaborator model (US-017 - CTV access control)
+// CTV (Collaborators) can be assigned to houses by LANDLORD/ADMIN
+model HouseCollaborator {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  houseId     Int      @map("house_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  house House @relation(fields: [houseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, houseId])
+  @@map("house_collaborators")
 }

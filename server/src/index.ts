@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client'
 import cookieParser from 'cookie-parser'
 import authRoutes from './routes/authRoutes.js'
 import userRoutes from './routes/userRoutes.js'
+import collaboratorRoutes from './routes/collaboratorRoutes.js'
 
 // Load environment variables
 dotenv.config()
@@ -50,6 +51,9 @@ app.use('/api/v1/auth', authRoutes)
 
 // User routes (US-015: role management)
 app.use('/api/v1/users', userRoutes)
+
+// Collaborator routes (US-017: CTV house access)
+app.use('/api/v1/collaborator', collaboratorRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

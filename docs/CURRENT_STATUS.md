@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-015 Completed)
+**Last Updated**: 2026-12-09 (US-017 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -9,24 +9,24 @@
 ## Project Overview
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
-**Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 15 US (US-001 to US-015) ✅
+**Total User Stories**: 125 (US-001 to US-125)
+**Completed**: 16 US (US-001 to US-017) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 120 US
-**Ready to Start**: Sprint 02 (US-015 to US-020, depends on US-006 ✅)
+**Not Started**: 109 US
+**Ready to Start**: Sprint 02 (US-016 to US-020, depends on US-006 ✅)
 
-**Progress**: 11.3% (15/133 US)
+**Progress**: 12.8% (16/125 US)
 
 ---
 
 ## Sprint Status
 
 ### Current Sprint: Sprint 02 (Auth & Authorization)
-US-013 HOÀN THÀNH. Sẵn sàng tiếp tục US-014.
+US-017 HOÀN THÀNH. Sẵn sàng tiếp tục US-018.
 
 ### Completed Sprints: Sprint 01 (all 10 US done)
-### Current Sprint: Sprint 02 (US-011 to US-014 complete)
+### Current Sprint: Sprint 02 (US-011 to US-017 complete)
 
 ---
 
@@ -75,6 +75,30 @@ None.
 - **Files Created**: server/src/routes/userRoutes.ts
 - **Endpoint**: PATCH /api/v1/users/:id/roles
 - **Test Results**: 77/77 tests PASS (11 new tests for US-015)
+
+### US-017: CTV chỉ xem nguồn phòng được cấp phép ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ CTV chỉ xem houses được cấp phép qua house_collaborator table
+  - ✅ GET /api/v1/collaborator/houses trả về houses + rooms của CTV
+  - ✅ GET /api/v1/collaborator/rooms trả về rooms từ houses được cấp phép
+  - ✅ 403 nếu CTV truy cập house không được cấp phép
+  - ✅ Middleware collaboratorMiddleware verify permission
+- **Files Modified**: schema.prisma, index.ts
+- **Files Created**: 
+  - server/src/middleware/collaboratorMiddleware.ts
+  - server/src/middleware/collaboratorMiddleware.test.ts
+  - server/src/controllers/collaboratorController.ts
+  - server/src/controllers/collaboratorController.test.ts
+  - server/src/routes/collaboratorRoutes.ts
+- **Migration**: 20261209120111_add_house_collaborator
+- **Test Results**: 10/10 tests PASS (6 middleware + 4 controller)
+- **Lint/Typecheck/Build**: PASS
 
 ### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
 - **Status**: HOÀN THÀNH
