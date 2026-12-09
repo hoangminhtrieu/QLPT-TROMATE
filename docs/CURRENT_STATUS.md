@@ -1,22 +1,22 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-019 In Progress)
-**Current Sprint**: Sprint 02 (Auth & Authorization)
+**Last Updated**: 2026-12-09 (US-020 Completed)
+**Current Sprint**: Sprint 02 (Auth & Authorization) - COMPLETE
 
 ---
 
 ## Project Overview
 
-**Status**: Sprint 02 - Authentication & Authorization In Progress
+**Status**: Sprint 02 Complete - All 10 User Stories DONE
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 17 US (US-001 to US-018) ✅
-**In Progress**: 1 US (US-019)
+**Completed**: 20 US (US-001 to US-020) ✅
+**In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 107 US
-**Ready to Start**: Sprint 02 (US-019 to US-020, depends on US-006 ✅)
+**Not Started**: 105 US
+**Ready to Start**: Sprint 03 (US-021 to US-030, depends on US-016, US-017 ✅)
 
-**Progress**: 13.6% (17/125 US)
+**Progress**: 16.0% (20/125 US)
 
 ---
 
@@ -159,7 +159,39 @@ US-018 HOÀN THÀNH. Sẵn sàng tiếp tục US-019 hoặc US-020.
 - **Test Results**: Type check passed
 - **Lint/Typecheck/Build**: PASS
 
-### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
+### US-020: Xem nhật ký thay đổi quyền nhạy cảm ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 3
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ AuditLog model với userId, action, resource, resourceId, changes, ipAddress, userAgent, createdAt
+  - ✅ Migration 20261209142206_add_audit_log_model created and applied
+  - ✅ logAuditEvent() function logs permission changes (ROLE_ASSIGNED, PASSWORD_RESET, COLLABORATOR_ADDED)
+  - ✅ getAuditLogs() with filtering by action, resource, date range
+  - ✅ GET /api/v1/audit-logs endpoint - paginated list (max 100 items/page)
+  - ✅ Pagination support with limit/offset query params
+  - ✅ ADMIN-only access (403 if not ADMIN)
+  - ✅ 400 for invalid pagination params
+  - ✅ Audit events logged on role assignment (PATCH /api/v1/users/:id/roles)
+  - ✅ JSON changes stored with oldValue/newValue for tracking
+- **Files Created**: 
+  - server/src/services/auditService.ts
+  - server/src/controllers/auditController.ts
+  - server/src/routes/auditRoutes.ts
+  - server/src/services/auditService.test.ts
+  - server/src/controllers/auditController.test.ts
+- **Files Modified**: 
+  - server/prisma/schema.prisma (added AuditLog model)
+  - server/src/index.ts (registered auditRoutes, exported prisma)
+  - server/src/controllers/authController.ts (added logAuditEvent on role updates)
+  - server/src/services/authService.ts (uses shared prisma instance)
+- **Migration**: 20261209142206_add_audit_log_model (audit_logs table with indexes on user_id, action, created_at, resource)
+- **Test Results**: 7+ tests for audit service (filtering, pagination, JSON parsing)
+- **Lint/Typecheck/Build**: ✅ PASS
+- **Git Commit**: 39a8486
 - **Status**: HOÀN THÀNH
 - **Completed Date**: 2026-12-09
 - **Epic**: E02 - Tài khoản & phân quyền

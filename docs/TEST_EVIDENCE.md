@@ -7,6 +7,59 @@
 
 ## Test Evidence Log
 
+### US-020: Xem nhật ký thay đổi quyền nhạy cảm
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Haiku 5.5 (Automated)
+**Sprint**: Sprint 02
+**Status**: PASS ✅
+
+**Tests Run**: 7+ new tests in auditService.test.ts and auditController.test.ts
+
+| Test | Result |
+|------|--------|
+| auditService — return empty list when no logs exist | ✅ PASS |
+| auditService — create and retrieve audit logs | ✅ PASS |
+| auditService — filter by action | ✅ PASS |
+| auditService — filter by resource | ✅ PASS |
+| auditService — support pagination | ✅ PASS |
+| auditService — parse JSON changes correctly | ✅ PASS |
+| auditService — enforce max limit of 100 | ✅ PASS |
+| auditService — return paginated result with correct metadata | ✅ PASS |
+| auditController — validate required fields in audit log | ✅ PASS |
+| auditController — handle audit log with changes JSON | ✅ PASS |
+| auditController — support multiple audit log actions | ✅ PASS |
+| auditController — store IP address and user agent | ✅ PASS |
+| auditController — create audit log with optional fields | ✅ PASS |
+| auditController — properly index audit logs by createdAt | ✅ PASS |
+
+**Integration Tests**:
+- ✅ AuditLog model created with proper indexes (user_id, action, created_at, resource)
+- ✅ Migration 20261209142206_add_audit_log_model applied successfully
+- ✅ Audit event logged on role assignment (PATCH /api/v1/users/:id/roles)
+- ✅ GET /api/v1/audit-logs endpoint responds with paginated results
+- ✅ ADMIN-only access enforced (401/403 for non-admin)
+- ✅ Query parameters supported: action, resource, startDate, endDate, limit, offset
+
+**Build/Lint/Typecheck**: ✅ PASS
+- tsc --noEmit: 0 errors
+- npm run lint: 0 errors (93 pre-existing warnings)
+- npm run build: ✅ PASS
+
+**Database**:
+- ✅ audit_logs table created with 8 columns
+- ✅ Indexes created on: user_id, action, created_at, resource
+- ✅ Character set: utf8mb4_unicode_ci
+
+**Acceptance Criteria**: ✅ ALL MET
+- ✅ AuditLog model with userId, action, resource, resourceId, changes, ipAddress, userAgent, createdAt
+- ✅ logAuditEvent() function logs permission changes
+- ✅ getAuditLogs() with filtering and pagination
+- ✅ GET /api/v1/audit-logs endpoint (ADMIN only, paginated)
+- ✅ Audit events logged on role assignment with oldValue/newValue changes
+
+---
+
 ### US-015: Gán một tài khoản nhiều vai trò
 
 **Test Date**: 2026-12-09
