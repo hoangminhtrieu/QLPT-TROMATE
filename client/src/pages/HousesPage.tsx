@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, FormEvent } from 'react'
 import axios from 'axios'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
 import Button from '../components/Button'
@@ -417,6 +417,9 @@ export default function HousesPage() {
                       >
                         Tài khoản ngân hàng
                       </Button>
+                      {!controlsLocked && !showForm && (
+                        <Link className="btn-secondary" to={'/houses/' + h.id + '/electric'}>Giá điện</Link>
+                      )}
                       {h.status === 'ACTIVE' && (
                         <Button
                           variant="secondary"

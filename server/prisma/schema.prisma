@@ -73,8 +73,21 @@ model House {
 
   rooms         Room[]
   collaborators HouseCollaborator[]
+  utilityRates  UtilityRate[]
 
   @@map("house")
+}
+
+model UtilityRate {
+  id            Int      @id @default(autoincrement())
+  houseId       Int      @map("house_id")
+  type          String   @db.VarChar(10)
+  price         Decimal  @db.Decimal(10, 2)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  house         House    @relation(fields: [houseId], references: [id], onDelete: Restrict)
+
+  @@unique([houseId, type, effectiveFrom])
+  @@map("utility_rate")
 }
 
 // Room model (Sprint 02 - Resource Ownership)

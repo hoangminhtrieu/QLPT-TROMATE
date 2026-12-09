@@ -7,6 +7,16 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-026 Giá điện theo ngày hiệu lực
+
+**2026-12-10 — PASS** (T-026-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Lưu giá điện có ngày hiệu lực và tải lại vẫn thấy giá mới cùng lịch sử. |
+| API và MySQL local | 201 khi tạo mới. 400 cho đơn giá/ngày sai, 401/403/404 theo quyền, 409 khi trùng ngày. Hai request đồng thời chỉ tạo một bản giá. Giá cũ giữ nguyên và MySQL lưu đúng số thập phân. |
+| Chất lượng mã | 54 targeted tests PASS, 0 FAIL. Lint PASS với cảnh báo cũ. Typecheck, build và migration MySQL PASS. |
+
 ### Sprint 03 — US-025 Tài khoản ngân hàng theo khu trọ
 
 **2026-12-10 — PASS** (T-025-03)
