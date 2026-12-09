@@ -7,6 +7,18 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-021 Thêm khu trọ
+
+**2026-12-09 — PASS** (T-021-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome | Đăng nhập bằng tài khoản chủ trọ → Dashboard → Quản lý khu trọ → Thêm → Lưu. Tên, địa chỉ và tọa độ xuất hiện trong danh sách và vẫn còn sau khi tải lại. |
+| API và MySQL local | POST trả 201. Prisma đọc lại bản ghi đã lưu với tên, địa chỉ đã trim, tọa độ hợp lệ hoặc bỏ trống và đúng owner. API trả 400 với trường bắt buộc thiếu, giá trị sai kiểu, quá dài hoặc tọa độ vượt giới hạn. |
+| Quyền truy cập | API trả 401 khi thiếu phiên, 403 với khách thuê. Tài khoản chủ trọ thứ hai chỉ đọc được khu trọ của mình kể cả khi truyền `ownerId`. PUT/PATCH trả 404 vì các thao tác sửa và ngưng hoạt động chưa mở. |
+| Targeted tests | Backend 27/27 (auth, ownership, validation), frontend 6/6. Bộ test dịch vụ từ bản nháp dùng cơ sở dữ liệu test riêng và lần chạy ban đầu bị MySQL từ chối. Kiểm tra persistence bằng API và MySQL local đã PASS. |
+| Chất lượng mã | `npm run lint` PASS với cảnh báo hiện có. `npm run typecheck` và `npm run build` PASS. Dùng bảng House đã có. |
+
 ### Sprint 02 Frontend Integration Checkpoint
 
 **Test Date**: 2026-12-09

@@ -78,6 +78,7 @@ describe('Auth Middleware', () => {
         id: 1,
         email: 'test@example.com',
         roles: ['LANDLORD'],
+        token: 'valid-token',
       })
       expect(next).toHaveBeenCalled()
     })

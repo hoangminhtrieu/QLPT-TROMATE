@@ -7,7 +7,6 @@ import Spinner from '../components/Spinner'
 import { useAuth } from '../services/authContext'
 
 const COMING_SOON_FEATURES = [
-  { icon: '🏠', label: 'Quản lý khu trọ', href: '/houses' },
   { icon: '📄', label: 'Hợp đồng', href: '/contracts' },
   { icon: '💰', label: 'Hóa đơn', href: '/invoices' },
   { icon: '📊', label: 'Báo cáo', href: '/reports' },
@@ -36,7 +35,8 @@ export default function DashboardPage() {
     )
   }
 
-  const role = user?.roles?.[0]?.toLowerCase() || 'guest'
+  const isLandlord = user?.roles.includes('LANDLORD')
+  const role = isLandlord ? 'landlord' : user?.roles?.[0]?.toLowerCase() || 'guest'
 
   return (
     <Layout role={role as any}>
@@ -64,6 +64,11 @@ export default function DashboardPage() {
               <Button onClick={handleLogout}>
                 Đăng xuất
               </Button>
+              {isLandlord && (
+                <Button className="ml-3" onClick={() => navigate('/houses')}>
+                  Quản lý khu trọ
+                </Button>
+              )}
             </Card>
 
             <Card className="text-center">
@@ -85,26 +90,13 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-xl font-bold mb-4">Các tính năng sắp tới</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {COMING_SOON_FEATURES.map((feature) => {
-                const isReady = feature.href === '/houses'
-                return (
-                  <Card
-                    key={feature.href}
-                    onClick={isReady ? () => navigate(feature.href) : undefined}
-                    className={`text-center ${
-                      isReady
-                        ? 'cursor-pointer hover:shadow-md transition-shadow border-teal-500'
-                        : 'cursor-not-allowed opacity-60 hover:opacity-70'
-                    }`}
-                  >
-                    <div className="text-3xl mb-2">{feature.icon}</div>
-                    <h3 className="font-medium mb-2">{feature.label}</h3>
-                    <p className="text-xs text-gray-500">
-                      {isReady ? 'Sẵn sàng sử dụng →' : 'Đang phát triển'}
-                    </p>
-                  </Card>
-                )
-              })}
+              {COMING_SOON_FEATURES.map((feature) => (
+                <Card key={feature.href} className="text-center opacity-60">
+                  <div className="text-3xl mb-2">{feature.icon}</div>
+                  <h3 className="font-medium mb-2">{feature.label}</h3>
+                  <p className="text-xs text-gray-500">Đang phát triển</p>
+                </Card>
+              ))}
             </div>
           </div>
         </div>

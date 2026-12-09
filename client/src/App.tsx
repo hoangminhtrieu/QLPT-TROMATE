@@ -27,7 +27,7 @@ function App() {
           <Route
             path="/houses"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requiredRole="LANDLORD">
                 <HousesPage />
               </ProtectedRoute>
             }

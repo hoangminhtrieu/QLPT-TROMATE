@@ -1,4 +1,5 @@
 import { useEffect, useState, FormEvent } from 'react'
+import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
@@ -6,7 +7,6 @@ import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
 import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
-import { useAuth } from '../services/authContext'
 
 interface House {
   id: number
@@ -18,15 +18,22 @@ interface House {
   createdAt: string
 }
 
-const API_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3000/api'
+const HOUSES_URL = '/api/v1/houses'
+
+interface HouseInput {
+  name: string
+  address: string
+  latitude?: number
+  longitude?: number
+}
 
 export default function HousesPage() {
-  const { user } = useAuth()
   const navigate = useNavigate()
   const [houses, setHouses] = useState<House[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [listError, setListError] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
 
   const [name, setName] = useState('')
@@ -34,41 +41,30 @@ export default function HousesPage() {
   const [latitude, setLatitude] = useState('')
   const [longitude, setLongitude] = useState('')
 
-  const getToken = () => localStorage.getItem('accessToken') || localStorage.getItem('token')
-
-  const fetchHouses = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`${API_URL}/houses`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
-      })
-      const json = await res.json()
-      if (!res.ok || !json.success) {
-        throw new Error(json.error?.message || 'Không thể tải danh sách khu trọ')
-      }
-      setHouses(json.data || [])
-    } catch (err: any) {
-      setError(err.message || 'Lỗi kết nối máy chủ')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    fetchHouses()
+    const controller = new AbortController()
+    void axios.get<{ data: House[] }>(HOUSES_URL, { signal: controller.signal })
+      .then(({ data }) => setHouses(data.data))
+      .catch(() => {
+        if (!controller.signal.aborted) setListError(true)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
   }, [])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setError(null)
+    if (submitting) return
+    setFormError(null)
 
     if (!name.trim() || !address.trim()) {
-      setError('Vui lòng nhập đầy đủ tên khu trọ và địa chỉ')
+      setFormError('Vui lòng nhập đầy đủ tên khu trọ và địa chỉ')
       return
     }
 
-    const payload: Record<string, any> = {
+    const payload: HouseInput = {
       name: name.trim(),
       address: address.trim(),
     }
@@ -76,7 +72,7 @@ export default function HousesPage() {
     if (latitude.trim() !== '') {
       const lat = Number(latitude)
       if (Number.isNaN(lat) || lat < -90 || lat > 90) {
-        setError('Vĩ độ (latitude) phải nằm trong khoảng -90 đến 90')
+        setFormError('Vĩ độ phải nằm trong khoảng -90 đến 90')
         return
       }
       payload.latitude = lat
@@ -85,7 +81,7 @@ export default function HousesPage() {
     if (longitude.trim() !== '') {
       const lng = Number(longitude)
       if (Number.isNaN(lng) || lng < -180 || lng > 180) {
-        setError('Kinh độ (longitude) phải nằm trong khoảng -180 đến 180')
+        setFormError('Kinh độ phải nằm trong khoảng -180 đến 180')
         return
       }
       payload.longitude = lng
@@ -93,35 +89,22 @@ export default function HousesPage() {
 
     setSubmitting(true)
     try {
-      const res = await fetch(`${API_URL}/houses`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
-        },
-        body: JSON.stringify(payload),
-      })
-      const json = await res.json()
-      if (!res.ok || !json.success) {
-        throw new Error(json.error?.message || json.message || 'Không thể tạo khu trọ')
-      }
-      setHouses((prev) => [json.data, ...prev])
+      const { data } = await axios.post<{ data: House }>(HOUSES_URL, payload)
+      setHouses((prev) => [data.data, ...prev])
       setName('')
       setAddress('')
       setLatitude('')
       setLongitude('')
       setShowForm(false)
-    } catch (err: any) {
-      setError(err.message || 'Lỗi khi tạo khu trọ')
+    } catch {
+      setFormError('Không thể lưu khu trọ. Vui lòng thử lại.')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const role = user?.roles?.[0]?.toLowerCase() || 'landlord'
-
   return (
-    <Layout role={role as any}>
+    <Layout role="landlord">
       <section className="section">
         <div className="page-container">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -133,22 +116,31 @@ export default function HousesPage() {
               <Button variant="secondary" onClick={() => navigate('/dashboard')}>
                 ← Dashboard
               </Button>
-              <Button onClick={() => setShowForm((v) => !v)}>
+              <Button
+                disabled={loading || submitting}
+                onClick={() => {
+                  setFormError(null)
+                  setShowForm((open) => !open)
+                }}
+              >
                 {showForm ? 'Đóng form' : '+ Thêm khu trọ'}
               </Button>
             </div>
           </div>
 
-          {error && <ErrorMessage message={error} />}
+          {listError && <ErrorMessage message="Không thể tải danh sách khu trọ." />}
 
           {showForm && (
             <Card className="mb-6">
               <h2 className="text-lg font-semibold mb-4">Thêm khu trọ mới</h2>
+              {formError && <ErrorMessage message={formError} />}
               <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Tên khu trọ *</label>
+                  <label htmlFor="house-name" className="block text-sm font-medium mb-1">Tên khu trọ *</label>
                   <input
+                    id="house-name"
                     type="text"
+                    maxLength={255}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="VD: Nhà trọ Bình An"
@@ -157,9 +149,11 @@ export default function HousesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Địa chỉ *</label>
+                  <label htmlFor="house-address" className="block text-sm font-medium mb-1">Địa chỉ *</label>
                   <input
+                    id="house-address"
                     type="text"
+                    maxLength={500}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="VD: 123 Nguyễn Văn Linh, Quận 7, TP.HCM"
@@ -168,8 +162,9 @@ export default function HousesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Vĩ độ (Latitude)</label>
+                  <label htmlFor="house-latitude" className="block text-sm font-medium mb-1">Vĩ độ (Latitude)</label>
                   <input
+                    id="house-latitude"
                     type="number"
                     step="any"
                     value={latitude}
@@ -179,8 +174,9 @@ export default function HousesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Kinh độ (Longitude)</label>
+                  <label htmlFor="house-longitude" className="block text-sm font-medium mb-1">Kinh độ (Longitude)</label>
                   <input
+                    id="house-longitude"
                     type="number"
                     step="any"
                     value={longitude}
@@ -190,7 +186,7 @@ export default function HousesPage() {
                   />
                 </div>
                 <div className="md:col-span-2 flex justify-end gap-3 mt-2">
-                  <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>
+                  <Button type="button" variant="secondary" disabled={submitting} onClick={() => setShowForm(false)}>
                     Hủy
                   </Button>
                   <Button type="submit" disabled={submitting}>
@@ -206,7 +202,7 @@ export default function HousesPage() {
               <Spinner />
             </div>
           ) : houses.length === 0 ? (
-            <EmptyState
+            !listError && <EmptyState
               title="Chưa có khu trọ nào"
               description="Nhấn '+ Thêm khu trọ' để tạo cơ sở đầu tiên của bạn."
             />

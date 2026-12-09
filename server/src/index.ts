@@ -4,13 +4,16 @@ import helmet from 'helmet'
 import dotenv from 'dotenv'
 import { PrismaClient } from '@prisma/client'
 import cookieParser from 'cookie-parser'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import authRoutes from './routes/authRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 import collaboratorRoutes from './routes/collaboratorRoutes.js'
 import auditRoutes from './routes/auditRoutes.js'
+import ownerHouseRoutes from './routes/ownerHouseRoutes.js'
 
 // Load environment variables
-dotenv.config()
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
+dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })
 
 const app = express()
 export const prisma = new PrismaClient()
@@ -59,6 +62,9 @@ app.use('/api/v1/collaborator', collaboratorRoutes)
 // Audit routes (US-020: Audit trail)
 app.use('/api/v1/audit-logs', auditRoutes)
 
+// US-021 with the owner list needed by the creation flow.
+app.use('/api/v1/houses', ownerHouseRoutes)
+
 // 404 handler
 app.use((_req: Request, res: Response) => {
   res.status(404).json({
@@ -102,8 +108,8 @@ async function startServer() {
 }
 
 // Only start server if this file is run directly (not imported)
-if (import.meta.url === `file://${process.argv[1]}`) {
-  startServer()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void startServer()
 }
 
 export default app

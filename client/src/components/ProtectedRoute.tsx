@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../services/authContext'
 import Spinner from '../components/Spinner'
 
-export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+export function ProtectedRoute({ children, requiredRole }: { children: React.ReactNode; requiredRole?: string }) {
   const { user, loading } = useAuth()
 
   if (loading) {
@@ -14,5 +14,6 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return <Navigate to="/login" replace />
+  if (requiredRole && !user.roles.includes(requiredRole)) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
