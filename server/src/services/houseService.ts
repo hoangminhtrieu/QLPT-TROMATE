@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { prisma } from '../index.js'
 
 export interface HouseInput {
@@ -19,6 +20,30 @@ export interface House {
   status: string
   createdAt: Date
   updatedAt: Date
+}
+
+type HouseEdit = Pick<HouseInput, 'name' | 'address'> & {
+  latitude?: number | null
+  longitude?: number | null
+}
+
+/** Update only the house belonging to the authenticated owner. */
+export async function updateOwnedHouse(id: number, ownerId: number, data: HouseEdit): Promise<House | null> {
+  try {
+    const house = await prisma.house.update({
+      where: { id, ownerId },
+      data,
+    })
+    return {
+      ...house,
+      latitude: house.latitude ?? undefined,
+      longitude: house.longitude ?? undefined,
+      bankAccountNo: house.bankAccountNo ?? undefined,
+    }
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') return null
+    throw error
+  }
 }
 
 /** Create a new house owned by userId */

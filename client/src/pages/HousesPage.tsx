@@ -1,4 +1,4 @@
-import { useEffect, useState, FormEvent } from 'react'
+import { useEffect, useRef, useState, FormEvent } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
@@ -27,6 +27,8 @@ interface HouseInput {
   longitude?: number
 }
 
+type FieldErrors = Partial<Record<keyof HouseInput, string[]>>
+
 export default function HousesPage() {
   const navigate = useNavigate()
   const [houses, setHouses] = useState<House[]>([])
@@ -34,7 +36,12 @@ export default function HousesPage() {
   const [submitting, setSubmitting] = useState(false)
   const [listError, setListError] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const latitudeInput = useRef<HTMLInputElement>(null)
+  const longitudeInput = useRef<HTMLInputElement>(null)
 
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')
@@ -54,50 +61,82 @@ export default function HousesPage() {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    if (showForm) nameInput.current?.focus()
+  }, [showForm, editingId])
+
+  const openForm = (house?: House) => {
+    setName(house?.name ?? '')
+    setAddress(house?.address ?? '')
+    setLatitude(house?.latitude?.toString() ?? '')
+    setLongitude(house?.longitude?.toString() ?? '')
+    setEditingId(house?.id ?? null)
+    setFieldErrors({})
+    setFormError(null)
+    setShowForm(true)
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
     setFormError(null)
 
-    if (!name.trim() || !address.trim()) {
-      setFormError('Vui lòng nhập đầy đủ tên khu trọ và địa chỉ')
-      return
-    }
-
+    const errors: FieldErrors = {}
     const payload: HouseInput = {
       name: name.trim(),
       address: address.trim(),
     }
+    if (!payload.name) errors.name = ['Vui lòng nhập tên khu trọ']
+    if (!payload.address) errors.address = ['Vui lòng nhập địa chỉ']
 
-    if (latitude.trim() !== '') {
+    if (latitudeInput.current?.validity.badInput) {
+      errors.latitude = ['Vĩ độ phải là số']
+    } else if (latitude.trim() !== '') {
       const lat = Number(latitude)
       if (Number.isNaN(lat) || lat < -90 || lat > 90) {
-        setFormError('Vĩ độ phải nằm trong khoảng -90 đến 90')
-        return
+        errors.latitude = ['Vĩ độ phải nằm trong khoảng -90 đến 90']
+      } else {
+        payload.latitude = lat
       }
-      payload.latitude = lat
     }
 
-    if (longitude.trim() !== '') {
+    if (longitudeInput.current?.validity.badInput) {
+      errors.longitude = ['Kinh độ phải là số']
+    } else if (longitude.trim() !== '') {
       const lng = Number(longitude)
       if (Number.isNaN(lng) || lng < -180 || lng > 180) {
-        setFormError('Kinh độ phải nằm trong khoảng -180 đến 180')
-        return
+        errors.longitude = ['Kinh độ phải nằm trong khoảng -180 đến 180']
+      } else {
+        payload.longitude = lng
       }
-      payload.longitude = lng
     }
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) return
 
     setSubmitting(true)
     try {
-      const { data } = await axios.post<{ data: House }>(HOUSES_URL, payload)
-      setHouses((prev) => [data.data, ...prev])
-      setName('')
-      setAddress('')
-      setLatitude('')
-      setLongitude('')
+      if (editingId === null) {
+        const { data } = await axios.post<{ data: House }>(HOUSES_URL, payload)
+        setHouses((previous) => [data.data, ...previous])
+      } else {
+        const { data } = await axios.put<{ data: House }>(`${HOUSES_URL}/${editingId}`, {
+          ...payload,
+          latitude: payload.latitude ?? null,
+          longitude: payload.longitude ?? null,
+        })
+        setHouses((previous) => previous.map((house) => house.id === editingId ? data.data : house))
+      }
       setShowForm(false)
-    } catch {
-      setFormError('Không thể lưu khu trọ. Vui lòng thử lại.')
+    } catch (error) {
+      const apiError = axios.isAxiosError<{ error?: { details?: FieldErrors } }>(error) ? error.response : undefined
+      const details = editingId !== null && apiError?.status === 400 ? apiError.data.error?.details : undefined
+      if (details && Object.keys(details).length) {
+        setFieldErrors(details)
+      } else {
+        setFormError(apiError?.status === 404
+          ? 'Không tìm thấy khu trọ. Vui lòng tải lại danh sách.'
+          : 'Không thể lưu khu trọ. Vui lòng thử lại.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -119,11 +158,11 @@ export default function HousesPage() {
               <Button
                 disabled={loading || submitting}
                 onClick={() => {
-                  setFormError(null)
-                  setShowForm((open) => !open)
+                  if (showForm && editingId === null) setShowForm(false)
+                  else openForm()
                 }}
               >
-                {showForm ? 'Đóng form' : '+ Thêm khu trọ'}
+                {showForm && editingId === null ? 'Đóng form' : '+ Thêm khu trọ'}
               </Button>
             </div>
           </div>
@@ -132,13 +171,16 @@ export default function HousesPage() {
 
           {showForm && (
             <Card className="mb-6">
-              <h2 className="text-lg font-semibold mb-4">Thêm khu trọ mới</h2>
+              <h2 className="text-lg font-semibold mb-4">{editingId === null ? 'Thêm khu trọ mới' : 'Sửa thông tin khu trọ'}</h2>
               {formError && <ErrorMessage message={formError} />}
-              <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="house-name" className="block text-sm font-medium mb-1">Tên khu trọ *</label>
                   <input
                     id="house-name"
+                    ref={nameInput}
+                    aria-invalid={!!fieldErrors.name}
+                    aria-describedby={fieldErrors.name && 'house-name-error'}
                     type="text"
                     maxLength={255}
                     value={name}
@@ -147,11 +189,14 @@ export default function HousesPage() {
                     className="w-full px-3 py-2 border rounded-lg"
                     required
                   />
+                  {fieldErrors.name && <p id="house-name-error" className="text-sm text-red-700" role="alert">{fieldErrors.name[0]}</p>}
                 </div>
                 <div>
                   <label htmlFor="house-address" className="block text-sm font-medium mb-1">Địa chỉ *</label>
                   <input
                     id="house-address"
+                    aria-invalid={!!fieldErrors.address}
+                    aria-describedby={fieldErrors.address && 'house-address-error'}
                     type="text"
                     maxLength={500}
                     value={address}
@@ -160,11 +205,15 @@ export default function HousesPage() {
                     className="w-full px-3 py-2 border rounded-lg"
                     required
                   />
+                  {fieldErrors.address && <p id="house-address-error" className="text-sm text-red-700" role="alert">{fieldErrors.address[0]}</p>}
                 </div>
                 <div>
                   <label htmlFor="house-latitude" className="block text-sm font-medium mb-1">Vĩ độ (Latitude)</label>
                   <input
                     id="house-latitude"
+                    ref={latitudeInput}
+                    aria-invalid={!!fieldErrors.latitude}
+                    aria-describedby={fieldErrors.latitude && 'house-latitude-error'}
                     type="number"
                     step="any"
                     value={latitude}
@@ -172,11 +221,15 @@ export default function HousesPage() {
                     placeholder="VD: 10.7285"
                     className="w-full px-3 py-2 border rounded-lg"
                   />
+                  {fieldErrors.latitude && <p id="house-latitude-error" className="text-sm text-red-700" role="alert">{fieldErrors.latitude[0]}</p>}
                 </div>
                 <div>
                   <label htmlFor="house-longitude" className="block text-sm font-medium mb-1">Kinh độ (Longitude)</label>
                   <input
                     id="house-longitude"
+                    ref={longitudeInput}
+                    aria-invalid={!!fieldErrors.longitude}
+                    aria-describedby={fieldErrors.longitude && 'house-longitude-error'}
                     type="number"
                     step="any"
                     value={longitude}
@@ -184,13 +237,14 @@ export default function HousesPage() {
                     placeholder="VD: 106.7192"
                     className="w-full px-3 py-2 border rounded-lg"
                   />
+                  {fieldErrors.longitude && <p id="house-longitude-error" className="text-sm text-red-700" role="alert">{fieldErrors.longitude[0]}</p>}
                 </div>
                 <div className="md:col-span-2 flex justify-end gap-3 mt-2">
                   <Button type="button" variant="secondary" disabled={submitting} onClick={() => setShowForm(false)}>
                     Hủy
                   </Button>
                   <Button type="submit" disabled={submitting}>
-                    {submitting ? 'Đang lưu...' : 'Lưu khu trọ'}
+                    {submitting ? 'Đang lưu...' : editingId === null ? 'Lưu khu trọ' : 'Lưu thay đổi'}
                   </Button>
                 </div>
               </form>
@@ -220,6 +274,15 @@ export default function HousesPage() {
                       Tọa độ: {h.latitude}, {h.longitude}
                     </p>
                   )}
+                  <Button
+                    variant="secondary"
+                    className="mt-3"
+                    disabled={submitting}
+                    aria-label={`Sửa khu trọ ${h.name}`}
+                    onClick={() => openForm(h)}
+                  >
+                    Sửa
+                  </Button>
                 </Card>
               ))}
             </div>

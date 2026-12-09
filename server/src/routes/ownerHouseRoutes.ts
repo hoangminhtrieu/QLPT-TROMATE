@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { AuthRequest, authMiddleware, roleMiddleware } from '../middleware/authMiddleware.js'
-import { createHouse, getHousesByOwner } from '../services/houseService.js'
+import { createHouse, getHousesByOwner, updateOwnedHouse } from '../services/houseService.js'
 import { validate } from '../utils/validation.js'
 
 const router = Router()
@@ -10,6 +10,18 @@ const createHouseSchema = z.object({
   address: z.string().trim().min(1).max(500),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+})
+const editHouseSchema = createHouseSchema.extend({
+  name: z.string({ error: 'Vui lòng nhập tên khu trọ' }).trim()
+    .min(1, 'Vui lòng nhập tên khu trọ').max(255, 'Tên khu trọ tối đa 255 ký tự'),
+  address: z.string({ error: 'Vui lòng nhập địa chỉ' }).trim()
+    .min(1, 'Vui lòng nhập địa chỉ').max(500, 'Địa chỉ tối đa 500 ký tự'),
+  latitude: z.number({ error: 'Vĩ độ phải là số' })
+    .min(-90, 'Vĩ độ phải nằm trong khoảng -90 đến 90')
+    .max(90, 'Vĩ độ phải nằm trong khoảng -90 đến 90').nullish(),
+  longitude: z.number({ error: 'Kinh độ phải là số' })
+    .min(-180, 'Kinh độ phải nằm trong khoảng -180 đến 180')
+    .max(180, 'Kinh độ phải nằm trong khoảng -180 đến 180').nullish(),
 })
 
 router.use(authMiddleware, roleMiddleware(['LANDLORD']))
@@ -27,6 +39,29 @@ router.get('/', async (req: AuthRequest, res, next) => {
   try {
     const houses = await getHousesByOwner(req.user!.id)
     res.json({ success: true, data: houses })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.put('/:id', validate(editHouseSchema), async (req: AuthRequest, res, next) => {
+  const id = Number(req.params.id)
+  if (!/^[1-9]\d*$/.test(req.params.id) || id > 2_147_483_647) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Mã khu trọ không hợp lệ' },
+    })
+  }
+
+  try {
+    const house = await updateOwnedHouse(id, req.user!.id, req.body)
+    if (!house) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Không tìm thấy khu trọ' },
+      })
+    }
+    res.json({ success: true, data: house })
   } catch (error) {
     next(error)
   }

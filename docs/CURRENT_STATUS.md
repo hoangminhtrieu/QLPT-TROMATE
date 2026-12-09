@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-021 nghiệm thu PASS trên Chrome và MySQL local)
+**Last Updated**: 2026-12-10 (US-022 nghiệm thu PASS trên Chrome và MySQL local)
 **Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - IN PROGRESS
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 02 Complete - Backend (10/10 US) + Frontend Integration ✅
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 21 US (US-001 to US-021) ✅ + Frontend
+**Completed**: 22 US (US-001 to US-022) ✅ + Frontend
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 104 US
-**Next Sprint 03 story**: US-022 (sửa thông tin khu trọ, phụ thuộc US-016).
+**Not Started**: 103 US
+**Next Sprint 03 story**: US-023 (ngưng hoạt động khu trọ, phụ thuộc US-016).
 
-**Progress**: 16.8% (21/125 US) + Frontend auth flow integrated
+**Progress**: 17.6% (22/125 US) + Frontend auth flow integrated
 
 ---
 
@@ -25,8 +25,8 @@
 ### Sprint 03 — Khu trọ & cấu hình
 
 - **US-021 — DONE** (T-021-01 đến T-021-03). Chủ trọ đăng nhập, vào Dashboard, thêm khu trọ và thấy dữ liệu đã lưu cả sau khi tải lại.
-- API lấy chủ sở hữu từ phiên đăng nhập và xác thực tên, địa chỉ, tọa độ. Danh sách theo chủ trọ phục vụ demo US-021. Phân trang và lọc thuộc US-024. Chỉnh sửa và ngưng hoạt động thuộc US-022 và US-023.
-- Nghiệm thu Chrome, API, MySQL local, 33 targeted tests, lint, typecheck và build PASS. Xem [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-021-thêm-khu-trọ).
+- **US-022 — DONE** (T-022-01 đến T-022-03). Chủ sở hữu sửa tên, địa chỉ và tọa độ ngay trong danh sách. Prisma cập nhật `updatedAt` và form báo lỗi cạnh từng trường. Chrome DevTools MCP, API, MySQL local, 33 targeted tests, lint, typecheck và build PASS. Xem [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-022-sửa-thông-tin-khu-trọ).
+- Ngưng hoạt động thuộc US-023. Phân trang và lọc thuộc US-024.
 
 ---
 

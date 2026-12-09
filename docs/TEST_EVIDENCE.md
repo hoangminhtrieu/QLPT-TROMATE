@@ -7,6 +7,17 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-022 Sửa thông tin khu trọ
+
+**2026-12-10 — PASS** (T-022-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Form Sửa điền tên và địa chỉ hiện tại. Hủy bỏ bản nháp. Tên trống và vĩ độ 91 hiện lỗi cạnh trường. Dữ liệu hợp lệ xuất hiện trên thẻ và vẫn còn sau tải lại. |
+| API và MySQL local | PUT trả 200. Prisma đọc lại tên, địa chỉ và tọa độ, xác nhận `updatedAt` tăng. Xóa tọa độ bằng `null` hoạt động. Trường ngoài phạm vi như `ownerId`, trạng thái và số tài khoản không được ghi từ body. |
+| Validation và quyền | 400 với ID sai hoặc dữ liệu không hợp lệ, kèm lỗi cho bốn trường khi phù hợp. 401 khi thiếu phiên, 403 với khách thuê, 404 với khu trọ của chủ khác hoặc ID không tồn tại. Dữ liệu và timestamp giữ nguyên sau các lần từ chối. |
+| Hồi quy và chất lượng mã | POST/GET US-021 hoạt động. Backend 27/27, frontend 6/6. Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
 ### Sprint 03 — US-021 Thêm khu trọ
 
 **2026-12-09 — PASS** (T-021-03)
