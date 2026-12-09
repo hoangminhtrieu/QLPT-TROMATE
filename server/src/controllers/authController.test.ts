@@ -21,9 +21,11 @@ vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
 }))
 
-describe('Auth Controller', () => {
+describe('authController', () => {
+  // Clear rate limit stores before each test
   beforeEach(() => {
     vi.clearAllMocks()
+    authController.clearFailedLoginStore()
   })
 
   describe('register', () => {
@@ -110,13 +112,17 @@ describe('Auth Controller', () => {
   })
 
   describe('login', () => {
+    const createMockReq = (body: any): Partial<Request> => ({
+      body,
+      ip: '127.0.0.1',
+      socket: { remoteAddress: '127.0.0.1' } as any,
+    })
+
     it('should login user successfully and set cookie', async () => {
-      const req = {
-        body: {
-          email: 'test@example.com',
-          password: 'password123',
-        },
-      } as Request
+      const req = createMockReq({
+        email: 'test@example.com',
+        password: 'password123',
+      }) as Request
 
       const res = {
         cookie: vi.fn().mockReturnThis(),
@@ -161,12 +167,10 @@ describe('Auth Controller', () => {
     })
 
     it('should handle login errors', async () => {
-      const req = {
-        body: {
-          email: 'test@example.com',
-          password: 'wrongpassword',
-        },
-      } as Request
+      const req = createMockReq({
+        email: 'test@example.com',
+        password: 'wrongpassword',
+      }) as Request
 
       const res = {
         status: vi.fn().mockReturnThis(),
@@ -182,6 +186,118 @@ describe('Auth Controller', () => {
       await authController.login(req, res, next)
 
       expect(next).toHaveBeenCalledWith(new Error('Invalid email or password'))
+    })
+
+    it('should handle brute force - return 429 after 5 failed attempts', async () => {
+      const req = createMockReq({
+        email: 'test@example.com',
+        password: 'wrongpassword',
+      }) as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+        set: vi.fn().mockReturnThis(),
+      } as unknown as Response
+
+      const next = vi.fn()
+
+      // Mock all 5 failed attempts
+      for (let i = 0; i < 5; i++) {
+        vi.clearAllMocks()
+        ;(authService.login as any).mockRejectedValue(
+          new Error('Invalid email or password')
+        )
+
+        await authController.login(req, res, next)
+
+        if (i < 4) {
+          // First 4 attempts should call next(error)
+          expect(next).toHaveBeenCalled()
+          next.mockClear()
+        }
+      }
+
+      // 5th attempt should trigger rate limit
+      vi.clearAllMocks()
+      ;(authService.login as any).mockRejectedValue(
+        new Error('Invalid email or password')
+      )
+
+      await authController.login(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(429)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: expect.stringContaining('Too many login attempts'),
+        },
+      })
+      expect(res.set).toHaveBeenCalledWith('Retry-After', expect.any(String))
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    it('should clear rate limit on successful login', async () => {
+      const req = createMockReq({
+        email: 'test@example.com',
+        password: 'wrongpassword',
+      }) as Request
+
+      const statusSpy = vi.fn()
+      const res = {
+        cookie: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+        status: statusSpy.mockReturnThis(),
+        set: vi.fn().mockReturnThis(),
+      } as unknown as Response
+
+      const next = vi.fn()
+
+      // Simulate 5 failed attempts (still within limit, next gets called)
+      for (let i = 0; i < 5; i++) {
+        vi.clearAllMocks()
+        ;(authService.login as any).mockRejectedValue(
+          new Error('Invalid email or password')
+        )
+        await authController.login(req, res, next)
+        next.mockClear()
+      }
+
+      // 6th attempt - rate limited (count=6, which is > 5)
+      vi.clearAllMocks()
+      ;(authService.login as any).mockRejectedValue(
+        new Error('Invalid email or password')
+      )
+      await authController.login(req, res, next)
+
+      expect(statusSpy).toHaveBeenCalledWith(429)
+
+      // Now successful login - should clear rate limit
+      vi.clearAllMocks()
+      ;(authService.login as any).mockResolvedValue({
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          fullName: 'Test User',
+          roles: ['LANDLORD'],
+          status: 'ACTIVE',
+        },
+        token: 'mock-token',
+      })
+
+      const successStatusSpy = vi.fn().mockReturnThis()
+      const successRes = {
+        cookie: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+        status: successStatusSpy,
+      } as unknown as Response
+
+      await authController.login(req as Request, successRes, next)
+
+      // Should succeed without rate limit (clearFailedLoginStore clears the IP)
+      expect(successStatusSpy).not.toHaveBeenCalledWith(429)
+      expect(successRes.cookie).toHaveBeenCalled()
     })
   })
 

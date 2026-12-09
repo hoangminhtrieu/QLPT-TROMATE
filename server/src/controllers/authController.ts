@@ -1,6 +1,24 @@
 import { Request, Response, NextFunction } from 'express'
 import * as authService from '../services/authService.js'
 import { generateResetPasswordEmail, getEmailAdapter } from '../utils/emailAdapter.js'
+import { rateLimitMiddleware, clearRateLimitStore, getRateLimitStatus } from '../middleware/rateLimitMiddleware.js'
+
+// Track failed login attempts per IP (in-memory, for US-018 brute force protection)
+// Key: IP address, Value: { count, resetTime }
+interface FailedLoginRecord {
+  count: number
+  resetTime: number
+}
+const failedLoginStore = new Map<string, FailedLoginRecord>()
+
+// Configuration
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
+const RATE_LIMIT_MAX_ATTEMPTS = 5 // 5 failed attempts per window
+
+// Export clear function for testing
+export function clearFailedLoginStore(): void {
+  failedLoginStore.clear()
+}
 
 export interface RegisterRequest {
   body: {
@@ -61,13 +79,31 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 }
 
 /**
- * Login user
+ * Login user with brute force protection (US-018)
  */
 export async function login(req: Request, res: Response, next: NextFunction) {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown'
+  const now = Date.now()
+  let record = failedLoginStore.get(ip)
+
+  // Check and reset expired record
+  if (record && now > record.resetTime) {
+    failedLoginStore.delete(ip)
+    record = undefined
+  }
+
+  // Get current count or initialize
+  if (!record) {
+    record = { count: 0, resetTime: now + RATE_LIMIT_WINDOW_MS }
+  }
+
   try {
     const input = req.body as authService.LoginInput
 
     const result = await authService.login(input)
+
+    // Successful login - clear all failed attempts
+    failedLoginStore.delete(ip)
 
     // Set httpOnly cookie with token
     res.cookie('tromate_token', result.token, {
@@ -82,6 +118,22 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       data: result.user,
     })
   } catch (error) {
+    // Failed login - increment counter
+    record.count++
+    failedLoginStore.set(ip, record)
+
+    if (record.count > RATE_LIMIT_MAX_ATTEMPTS) {
+      const retryAfter = Math.ceil((record.resetTime - now) / 1000)
+      res.set('Retry-After', retryAfter.toString())
+      return res.status(429).json({
+        success: false,
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: `Too many login attempts. Please try again in ${retryAfter} seconds.`,
+        },
+      })
+    }
+
     next(error)
   }
 }

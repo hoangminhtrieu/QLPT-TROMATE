@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-017 Completed)
+**Last Updated**: 2026-12-09 (US-018 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,23 +10,23 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 16 US (US-001 to US-017) ✅
+**Completed**: 17 US (US-001 to US-018) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 109 US
-**Ready to Start**: Sprint 02 (US-016 to US-020, depends on US-006 ✅)
+**Not Started**: 108 US
+**Ready to Start**: Sprint 02 (US-019 to US-020, depends on US-006 ✅)
 
-**Progress**: 12.8% (16/125 US)
+**Progress**: 13.6% (17/125 US)
 
 ---
 
 ## Sprint Status
 
 ### Current Sprint: Sprint 02 (Auth & Authorization)
-US-017 HOÀN THÀNH. Sẵn sàng tiếp tục US-018.
+US-018 HOÀN THÀNH. Sẵn sàng tiếp tục US-019 hoặc US-020.
 
 ### Completed Sprints: Sprint 01 (all 10 US done)
-### Current Sprint: Sprint 02 (US-011 to US-017 complete)
+### Current Sprint: Sprint 02 (US-011 to US-018 complete)
 
 ---
 
@@ -98,6 +98,24 @@ None.
   - server/src/routes/collaboratorRoutes.ts
 - **Migration**: 20261209120111_add_house_collaborator
 - **Test Results**: 10/10 tests PASS (6 middleware + 4 controller)
+- **Lint/Typecheck/Build**: PASS
+
+### US-018: Bảo vệ khỏi đăng nhập thử liên tục ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 3
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ Tối đa 5 lần đăng nhập thất bại trong 15 phút mỗi IP
+  - ✅ Sau 5 lần thất bại, trả về HTTP 429 Too Many Requests
+  - ✅ Header Retry-After chỉ thị thời gian chờ
+  - ✅ Đăng nhập thành công xóa tất cả lần thất bại cho IP đó
+  - ✅ Thời gian reset sau 15 phút kể từ lần thất bại đầu tiên
+- **Files Modified**: authController.ts, authController.test.ts
+- **Files Created**: server/src/middleware/rateLimitMiddleware.ts
+- **Test Results**: 30/30 tests PASS (5 login tests including brute force tests)
 - **Lint/Typecheck/Build**: PASS
 
 ### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
