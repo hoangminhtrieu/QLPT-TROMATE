@@ -7,6 +7,18 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-023 Ngưng hoạt động khu trọ
+
+**2026-12-10 — PASS** (T-023-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Hủy giữ nút Ngưng hoạt động. Xác nhận hiển thị Đã ngưng hoạt động và ẩn nút. Tải lại vẫn hiển thị trạng thái đã lưu. |
+| API và MySQL local | PATCH lưu `INACTIVE`. Đối chiếu phòng, hợp đồng đang hiệu lực và hóa đơn đã phát hành trước và sau, cả ba bản ghi giữ nguyên. Chủ trọ vẫn thấy khu trọ trong danh sách quản lý. |
+| Ẩn khỏi tìm kiếm | Truy vấn tìm kiếm theo tên và tổng số kết quả loại khu trọ đã ngưng. Hai API nguồn khu trọ/phòng của cộng tác viên chỉ trả khu trọ còn hoạt động. Tìm kiếm công khai thuộc Sprint 11. |
+| Quyền và lỗi | 400 với ID sai, 401 khi thiếu phiên, 403 với khách thuê, 404 với chủ khác và ID không tồn tại, 409 khi gửi lại. Hai yêu cầu đồng thời cho cùng khu trọ trả một 200 và một 409. |
+| Hồi quy và chất lượng mã | POST/GET US-021 và PUT US-022 hoạt động. Targeted tests 41 PASS, 0 FAIL (backend 35, frontend 6). Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
 ### Sprint 03 — US-022 Sửa thông tin khu trọ
 
 **2026-12-10 — PASS** (T-022-03)

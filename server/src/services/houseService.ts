@@ -196,6 +196,19 @@ export async function deactivateHouse(houseId: number): Promise<boolean> {
   return result.count > 0
 }
 
+/** Deactivate an owned house without modifying its related records. */
+export async function deactivateOwnedHouse(id: number, ownerId: number) {
+  const ownedHouse = { id, ownerId }
+  const result = await prisma.house.updateMany({
+    where: { ...ownedHouse, status: 'ACTIVE' },
+    data: { status: 'INACTIVE' },
+  })
+  if (result.count === 1) return 'deactivated'
+
+  const house = await prisma.house.findUnique({ where: ownedHouse, select: { id: true } })
+  return house ? 'already-inactive' : 'not-found'
+}
+
 /** Activate a house */
 export async function activateHouse(houseId: number): Promise<boolean> {
   const result = await prisma.house.updateMany({
@@ -216,18 +229,19 @@ export async function searchHouses(filter: {
 }): Promise<{ houses: House[]; totalCount: number }> {
   const { ownerId, name, address, status, limit = 10, offset = 0 } = filter
 
-  const where: any = {}
+  // Discovery always excludes inactive houses. Owners use getHousesByOwner for management.
+  const where: Prisma.HouseWhereInput = { status: 'ACTIVE' }
   if (ownerId !== undefined) {
     where.ownerId = ownerId
   }
   if (name) {
-    where.name = { contains: name, mode: 'insensitive' }
+    where.name = { contains: name }
   }
   if (address) {
-    where.address = { contains: address, mode: 'insensitive' }
+    where.address = { contains: address }
   }
   if (status) {
-    where.status = status
+    where.AND = { status }
   }
 
   const [houses, totalCount] = await prisma.$transaction([

@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { AuthRequest, authMiddleware, roleMiddleware } from '../middleware/authMiddleware.js'
-import { createHouse, getHousesByOwner, updateOwnedHouse } from '../services/houseService.js'
+import { createHouse, deactivateOwnedHouse, getHousesByOwner, updateOwnedHouse } from '../services/houseService.js'
 import { validate } from '../utils/validation.js'
 
 const router = Router()
@@ -26,6 +26,16 @@ const editHouseSchema = createHouseSchema.extend({
 
 router.use(authMiddleware, roleMiddleware(['LANDLORD']))
 
+router.param('id', (_req, res, next, value: string) => {
+  if (!/^[1-9]\d*$/.test(value) || Number(value) > 2_147_483_647) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Mã khu trọ không hợp lệ' },
+    })
+  }
+  next()
+})
+
 router.post('/', validate(createHouseSchema), async (req: AuthRequest, res, next) => {
   try {
     const house = await createHouse(req.user!.id, req.body)
@@ -45,16 +55,8 @@ router.get('/', async (req: AuthRequest, res, next) => {
 })
 
 router.put('/:id', validate(editHouseSchema), async (req: AuthRequest, res, next) => {
-  const id = Number(req.params.id)
-  if (!/^[1-9]\d*$/.test(req.params.id) || id > 2_147_483_647) {
-    return res.status(400).json({
-      success: false,
-      error: { code: 'VALIDATION_ERROR', message: 'Mã khu trọ không hợp lệ' },
-    })
-  }
-
   try {
-    const house = await updateOwnedHouse(id, req.user!.id, req.body)
+    const house = await updateOwnedHouse(Number(req.params.id), req.user!.id, req.body)
     if (!house) {
       return res.status(404).json({
         success: false,
@@ -62,6 +64,29 @@ router.put('/:id', validate(editHouseSchema), async (req: AuthRequest, res, next
       })
     }
     res.json({ success: true, data: house })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/:id/deactivate', async (req: AuthRequest, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    const result = await deactivateOwnedHouse(id, req.user!.id)
+
+    if (result === 'not-found') {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Không tìm thấy khu trọ' },
+      })
+    }
+    if (result === 'already-inactive') {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'HOUSE_ALREADY_INACTIVE', message: 'Khu trọ đã ngưng hoạt động' },
+      })
+    }
+    res.json({ success: true, data: { id, status: 'INACTIVE' } })
   } catch (error) {
     next(error)
   }

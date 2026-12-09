@@ -39,6 +39,9 @@ export default function HousesPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [confirmationId, setConfirmationId] = useState<number | null>(null)
+  const [deactivating, setDeactivating] = useState(false)
+  const [deactivationError, setDeactivationError] = useState<string | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const latitudeInput = useRef<HTMLInputElement>(null)
   const longitudeInput = useRef<HTMLInputElement>(null)
@@ -142,6 +145,35 @@ export default function HousesPage() {
     }
   }
 
+  const deactivate = async (id: number) => {
+    if (deactivating) return
+    setDeactivating(true)
+    setDeactivationError(null)
+
+    const markInactive = (status: string) => {
+      setHouses((previous) => previous.map((house) => house.id === id ? { ...house, status } : house))
+      setConfirmationId(null)
+    }
+
+    try {
+      const { data } = await axios.patch<{ data: Pick<House, 'id' | 'status'> }>(
+        `${HOUSES_URL}/${id}/deactivate`,
+      )
+      markInactive(data.data.status)
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      if (status === 409) {
+        markInactive('INACTIVE')
+      } else {
+        setDeactivationError(status === 404
+          ? 'Không tìm thấy khu trọ. Vui lòng tải lại danh sách.'
+          : 'Không thể ngưng hoạt động. Vui lòng thử lại.')
+      }
+    } finally {
+      setDeactivating(false)
+    }
+  }
+
   return (
     <Layout role="landlord">
       <section className="section">
@@ -156,7 +188,7 @@ export default function HousesPage() {
                 ← Dashboard
               </Button>
               <Button
-                disabled={loading || submitting}
+                disabled={loading || submitting || confirmationId !== null}
                 onClick={() => {
                   if (showForm && editingId === null) setShowForm(false)
                   else openForm()
@@ -266,7 +298,9 @@ export default function HousesPage() {
                 <Card key={h.id}>
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="font-semibold text-lg">{h.name}</h3>
-                    <span className="badge-success text-xs">{h.status}</span>
+                    {h.status === 'INACTIVE'
+                      ? <span className="badge-neutral text-xs">Đã ngưng hoạt động</span>
+                      : <span className="badge-success text-xs">{h.status === 'ACTIVE' ? 'Đang hoạt động' : h.status}</span>}
                   </div>
                   <p className="text-sm text-gray-600 mb-2">📍 {h.address}</p>
                   {h.latitude !== undefined && h.longitude !== undefined && (
@@ -274,15 +308,44 @@ export default function HousesPage() {
                       Tọa độ: {h.latitude}, {h.longitude}
                     </p>
                   )}
-                  <Button
-                    variant="secondary"
-                    className="mt-3"
-                    disabled={submitting}
-                    aria-label={`Sửa khu trọ ${h.name}`}
-                    onClick={() => openForm(h)}
-                  >
-                    Sửa
-                  </Button>
+                  {confirmationId === h.id ? (
+                    <div className="mt-3 border-t pt-3" role="group" aria-label={`Xác nhận ngưng hoạt động ${h.name}`}>
+                      <p className="text-sm">Ẩn khu trọ khỏi tìm kiếm. Hợp đồng và hóa đơn vẫn được giữ.</p>
+                      {deactivationError && <ErrorMessage message={deactivationError} />}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button variant="secondary" disabled={deactivating} onClick={() => setConfirmationId(null)}>
+                          Hủy
+                        </Button>
+                        <Button variant="danger" loading={deactivating} onClick={() => void deactivate(h.id)}>
+                          Xác nhận ngưng hoạt động
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        disabled={submitting || confirmationId !== null}
+                        aria-label={`Sửa khu trọ ${h.name}`}
+                        onClick={() => openForm(h)}
+                      >
+                        Sửa
+                      </Button>
+                      {h.status === 'ACTIVE' && (
+                        <Button
+                          variant="secondary"
+                          disabled={showForm || confirmationId !== null}
+                          aria-label={`Ngưng hoạt động khu trọ ${h.name}`}
+                          onClick={() => {
+                            setDeactivationError(null)
+                            setConfirmationId(h.id)
+                          }}
+                        >
+                          Ngưng hoạt động
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </Card>
               ))}
             </div>

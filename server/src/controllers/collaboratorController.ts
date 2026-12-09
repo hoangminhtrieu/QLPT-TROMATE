@@ -31,7 +31,7 @@ export async function getCollaboratorHouses(req: Request, res: Response, next: N
 
     // Get all houses user is collaborator of
     const houses = await prisma.houseCollaborator.findMany({
-      where: { userId },
+      where: { userId, house: { status: 'ACTIVE' } },
       include: {
         house: {
           include: {
@@ -95,6 +95,7 @@ export async function getCollaboratorRooms(req: Request, res: Response, next: Ne
     const rooms = await prisma.room.findMany({
       where: {
         house: {
+          status: 'ACTIVE',
           collaborators: {
             some: { userId },
           },
