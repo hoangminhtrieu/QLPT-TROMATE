@@ -2,7 +2,8 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { AuthRequest, authMiddleware, roleMiddleware } from '../middleware/authMiddleware.js'
 import {
-  createHouse, deactivateOwnedHouse, getHousesByOwner, searchOwnedHouses, updateOwnedHouse,
+  createHouse, deactivateOwnedHouse, getHousesByOwner, getOwnedHouseBankAccount,
+  saveOwnedHouseBankAccount, searchOwnedHouses, updateOwnedHouse,
 } from '../services/houseService.js'
 import { validate } from '../utils/validation.js'
 
@@ -30,6 +31,10 @@ const houseSearchSchema = z.object({
   status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
   page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(2_147_483_647)).default(1),
   pageSize: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(50)).default(10),
+})
+const bankAccountSchema = z.object({
+  bankCode: z.string().trim().regex(/^\d{6}$/, 'Mã BIN phải gồm 6 chữ số'),
+  bankAccountNo: z.string().trim().regex(/^\d{6,19}$/, 'Số tài khoản phải gồm 6 đến 19 chữ số'),
 })
 
 router.use(authMiddleware, roleMiddleware(['LANDLORD']))
@@ -82,6 +87,40 @@ router.get('/search', async (req: AuthRequest, res, next) => {
     next(error)
   }
 })
+
+router.route('/:id/bank-account')
+  .all((_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+  .get(async (req: AuthRequest, res, next) => {
+    try {
+      const account = await getOwnedHouseBankAccount(Number(req.params.id), req.user!.id)
+      if (!account) {
+        return res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Không tìm thấy khu trọ' },
+        })
+      }
+      res.json({ success: true, data: account })
+    } catch (error) {
+      next(error)
+    }
+  })
+  .put(validate(bankAccountSchema), async (req: AuthRequest, res, next) => {
+    try {
+      const account = await saveOwnedHouseBankAccount(Number(req.params.id), req.user!.id, req.body)
+      if (!account) {
+        return res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Không tìm thấy khu trọ' },
+        })
+      }
+      res.json({ success: true, data: account })
+    } catch (error) {
+      next(error)
+    }
+  })
 
 router.put('/:id', validate(editHouseSchema), async (req: AuthRequest, res, next) => {
   try {

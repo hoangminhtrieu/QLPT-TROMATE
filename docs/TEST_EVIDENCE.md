@@ -7,6 +7,19 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-025 Tài khoản ngân hàng theo khu trọ
+
+**2026-12-10 — PASS** (T-025-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Định dạng sai hiện lỗi bên cạnh cả hai trường. Màn hình xác nhận hiển thị giá trị đã nhập. Quay lại rồi đóng giữ giá trị cũ. Mô phỏng mất mạng hiển thị lỗi và có thể xác nhận lại. Tải lại thấy mã BIN và số tài khoản giữ số 0 ở đầu. |
+| API và MySQL local | Migration thêm cột `bank_code` nullable. Bản ghi có số tài khoản cũ vẫn đọc được. PUT lưu hai trường cùng lúc. Các trường ngoài phạm vi bị bỏ qua và API sửa thông tin khu trọ không cập nhật tài khoản. |
+| Quyền, validation và dữ liệu | 400 với body hoặc ID sai, 401 khi thiếu phiên, 403 với cộng tác viên, 404 với chủ khác và ID không tồn tại. Phản hồi tài khoản dùng `no-store`. Kết quả khám phá che số tài khoản, danh sách cộng tác viên không chứa số tài khoản. |
+| Chất lượng mã | Targeted tests 48 PASS, 0 FAIL (backend 42, frontend 6). Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
+Đối chiếu định dạng BIN 6 chữ số và số tài khoản 6–19 chữ số với [tài liệu VietQR](https://www.vietqr.io/generate).
+
 ### Sprint 03 — US-024 Xem danh sách và lọc khu trọ
 
 **2026-12-10 — PASS** (T-024-03)

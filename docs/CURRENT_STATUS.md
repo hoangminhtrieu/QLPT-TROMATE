@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (US-024 nghiệm thu PASS trên Chrome và MySQL local)
+**Last Updated**: 2026-12-10 (US-025 nghiệm thu PASS trên Chrome và MySQL local)
 **Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - IN PROGRESS
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 02 Complete - Backend (10/10 US) + Frontend Integration ✅
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 24 US (US-001 to US-024) ✅ + Frontend
+**Completed**: 25 US (US-001 to US-025) ✅ + Frontend
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 101 US
-**Next Sprint 03 story**: US-025 (tài khoản ngân hàng theo khu trọ, phụ thuộc US-016).
+**Not Started**: 100 US
+**Next Sprint 03 story**: US-026 (cài giá điện theo ngày hiệu lực, phụ thuộc US-016).
 
-**Progress**: 19.2% (24/125 US) + Frontend auth flow integrated
+**Progress**: 20.0% (25/125 US) + Frontend auth flow integrated
 
 ---
 
@@ -28,6 +28,7 @@
 - **US-022 — DONE** (T-022-01 đến T-022-03). Chủ sở hữu sửa tên, địa chỉ và tọa độ ngay trong danh sách. Prisma cập nhật `updatedAt` và form báo lỗi cạnh từng trường. Chrome DevTools MCP, API, MySQL local, 33 targeted tests, lint, typecheck và build PASS. Xem [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-022-sửa-thông-tin-khu-trọ).
 - **US-023 — DONE** (T-023-01 đến T-023-03). Chủ sở hữu xác nhận ngưng hoạt động từ trang quản lý. MySQL lưu `INACTIVE`, chủ trọ vẫn thấy bản ghi, còn truy vấn tìm kiếm và nguồn phòng cộng tác viên loại khu trọ đã ngưng. Hợp đồng và hóa đơn được giữ. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-023-ngưng-hoạt-động-khu-trọ).
 - **US-024 — DONE** (T-024-01 đến T-024-03). Chủ trọ tìm theo tên, lọc theo trạng thái và duyệt 10 khu trọ mỗi trang. API lọc theo chủ sở hữu trước khi đếm và phân trang. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-024-xem-danh-sách-và-lọc-khu-trọ).
+- **US-025 — DONE** (T-025-01 đến T-025-03). Chủ sở hữu nhập mã BIN và số tài khoản ngân hàng theo khu trọ, kiểm tra dữ liệu trên màn hình xác nhận rồi lưu vào MySQL. Kiểm tra định dạng tại form và API. Tra cứu người thụ hưởng và tạo QR thuộc luồng thanh toán. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-025-tài-khoản-ngân-hàng-theo-khu-trọ).
 - Giao diện tìm kiếm công khai thuộc Sprint 11.
 
 ---

@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
 import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
+import HouseBankAccountForm from '../components/HouseBankAccountForm'
 
 interface House {
   id: number
@@ -49,6 +50,7 @@ export default function HousesPage() {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [confirmationId, setConfirmationId] = useState<number | null>(null)
+  const [bankAccountHouseId, setBankAccountHouseId] = useState<number | null>(null)
   const [deactivating, setDeactivating] = useState(false)
   const [deactivationError, setDeactivationError] = useState<string | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -84,7 +86,7 @@ export default function HousesPage() {
     if (showForm) nameInput.current?.focus()
   }, [showForm, editingId])
 
-  const controlsLocked = submitting || confirmationId !== null
+  const controlsLocked = submitting || confirmationId !== null || bankAccountHouseId !== null
   const hasFilters = Boolean(query.name || query.status)
   const pagination = list?.pagination
   const refreshList = () => setQuery((previous) => ({ ...previous, page: pagination?.page ?? previous.page }))
@@ -212,7 +214,7 @@ export default function HousesPage() {
                 ← Dashboard
               </Button>
               <Button
-                disabled={loading || submitting || confirmationId !== null}
+                disabled={loading || controlsLocked}
                 onClick={() => {
                   if (showForm && editingId === null) setShowForm(false)
                   else openForm()
@@ -382,7 +384,9 @@ export default function HousesPage() {
                       Tọa độ: {h.latitude}, {h.longitude}
                     </p>
                   )}
-                  {confirmationId === h.id ? (
+                  {bankAccountHouseId === h.id ? (
+                    <HouseBankAccountForm houseId={h.id} houseName={h.name} onClose={() => setBankAccountHouseId(null)} />
+                  ) : confirmationId === h.id ? (
                     <div className="mt-3 border-t pt-3" role="group" aria-label={`Xác nhận ngưng hoạt động ${h.name}`}>
                       <p className="text-sm">Ẩn khu trọ khỏi tìm kiếm. Hợp đồng và hóa đơn vẫn được giữ.</p>
                       {deactivationError && <ErrorMessage message={deactivationError} />}
@@ -399,16 +403,24 @@ export default function HousesPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         variant="secondary"
-                        disabled={submitting || confirmationId !== null}
+                        disabled={controlsLocked}
                         aria-label={`Sửa khu trọ ${h.name}`}
                         onClick={() => openForm(h)}
                       >
                         Sửa
                       </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={showForm || controlsLocked}
+                        aria-label={'Tài khoản ngân hàng của ' + h.name}
+                        onClick={() => setBankAccountHouseId(h.id)}
+                      >
+                        Tài khoản ngân hàng
+                      </Button>
                       {h.status === 'ACTIVE' && (
                         <Button
                           variant="secondary"
-                          disabled={showForm || confirmationId !== null}
+                          disabled={showForm || controlsLocked}
                           aria-label={`Ngưng hoạt động khu trọ ${h.name}`}
                           onClick={() => {
                             setDeactivationError(null)

@@ -27,6 +27,26 @@ type HouseEdit = Pick<HouseInput, 'name' | 'address'> & {
   longitude?: number | null
 }
 
+type BankAccount = { bankCode: string; bankAccountNo: string }
+const bankAccountFields = { bankCode: true, bankAccountNo: true } as const
+
+export function getOwnedHouseBankAccount(id: number, ownerId: number) {
+  return prisma.house.findUnique({ where: { id, ownerId }, select: bankAccountFields })
+}
+
+export async function saveOwnedHouseBankAccount(id: number, ownerId: number, account: BankAccount) {
+  try {
+    return await prisma.house.update({
+      where: { id, ownerId },
+      data: { bankCode: account.bankCode, bankAccountNo: account.bankAccountNo },
+      select: bankAccountFields,
+    })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') return null
+    throw error
+  }
+}
+
 /** Update only the house belonging to the authenticated owner. */
 export async function updateOwnedHouse(id: number, ownerId: number, data: HouseEdit): Promise<House | null> {
   try {
@@ -34,12 +54,7 @@ export async function updateOwnedHouse(id: number, ownerId: number, data: HouseE
       where: { id, ownerId },
       data,
     })
-    return {
-      ...house,
-      latitude: house.latitude ?? undefined,
-      longitude: house.longitude ?? undefined,
-      bankAccountNo: house.bankAccountNo ?? undefined,
-    }
+    return toHouse(house)
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') return null
     throw error
@@ -299,7 +314,9 @@ export async function searchHouses(filter: {
       latitude: h.latitude ?? undefined,
       longitude: h.longitude ?? undefined,
       ownerId: h.ownerId,
-      bankAccountNo: h.bankAccountNo ?? undefined,
+      bankAccountNo: h.bankAccountNo
+        ? '****' + (h.bankAccountNo.length > 4 ? h.bankAccountNo.slice(-4) : '')
+        : undefined,
       status: h.status,
       createdAt: h.createdAt,
       updatedAt: h.updatedAt,

@@ -1,0 +1,1 @@
+ALTER TABLE house ADD COLUMN bank_code VARCHAR(20) NULL;
