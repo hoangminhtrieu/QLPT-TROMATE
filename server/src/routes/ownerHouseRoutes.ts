@@ -7,6 +7,7 @@ import {
 } from '../services/houseService.js'
 import { validate } from '../utils/validation.js'
 import houseRateRoutes from './houseRateRoutes.js'
+import houseFeeRoutes from './houseFeeRoutes.js'
 
 const router = Router()
 const createHouseSchema = z.object({
@@ -162,5 +163,6 @@ router.patch('/:id/deactivate', async (req: AuthRequest, res, next) => {
 })
 
 router.use('/:id/utility-rates', houseRateRoutes)
+router.use('/:id/service-fees', houseFeeRoutes)
 
 export default router

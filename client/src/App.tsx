@@ -7,6 +7,7 @@ import SignUpPage from './pages/SignUpPage'
 import DashboardPage from './pages/DashboardPage'
 import HousesPage from './pages/HousesPage'
 import UtilityRatePage from './pages/UtilityRatePage'
+import HouseFeesPage from './pages/HouseFeesPage'
 import './App.css'
 
 function App() {
@@ -40,6 +41,10 @@ function App() {
           <Route
             path="/houses/:id/water"
             element={<ProtectedRoute requiredRole="LANDLORD"><UtilityRatePage key="water" kind="water" /></ProtectedRoute>}
+          />
+          <Route
+            path="/houses/:id/service-fees"
+            element={<ProtectedRoute requiredRole="LANDLORD"><HouseFeesPage /></ProtectedRoute>}
           />
         </Routes>
       </AuthProvider>

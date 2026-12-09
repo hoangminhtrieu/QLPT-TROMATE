@@ -7,6 +7,16 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-028 Phí dịch vụ theo kỳ
+
+**2026-12-10 — PASS** (T-028-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Thêm phí, tải lại, tính thử theo ngày và số lượng. Tổng 15.502,60 đ với 3 khoản và 1.000,25 đ khi phòng/người bằng 0. |
+| API và MySQL local | Tổng DECIMAL đúng, bao gồm ngày đầu/cuối kỳ, loại phí hết hiệu lực. Từ chối kỳ đảo, đơn vị sai, kỳ trùng của phí cùng tên và truy cập ngoài quyền sở hữu. |
+| Chất lượng mã | 54 targeted tests PASS, 0 FAIL. Lint PASS với cảnh báo cũ. Typecheck, build và migration MySQL PASS. |
+
 ### Sprint 03 — US-027 Giá nước theo ngày và cách tính
 
 **2026-12-10 — PASS** (T-027-03)

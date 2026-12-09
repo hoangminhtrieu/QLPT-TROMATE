@@ -74,6 +74,7 @@ model House {
   rooms         Room[]
   collaborators HouseCollaborator[]
   utilityRates  UtilityRate[]
+  serviceFees   ServiceFee[]
 
   @@map("house")
 }
@@ -94,6 +95,26 @@ model UtilityRate {
 enum WaterBillingMode {
   METERED
   PER_PERSON
+}
+
+model ServiceFee {
+  id            Int            @id @default(autoincrement())
+  houseId       Int            @map("house_id")
+  name          String         @db.VarChar(100)
+  unit          ServiceFeeUnit
+  price         Decimal        @db.Decimal(10, 2)
+  effectiveFrom DateTime       @map("effective_from") @db.Date
+  effectiveTo   DateTime       @map("effective_to") @db.Date
+  house         House          @relation(fields: [houseId], references: [id], onDelete: Restrict)
+
+  @@index([houseId, name, effectiveFrom])
+  @@map("service_fee")
+}
+
+enum ServiceFeeUnit {
+  HOUSE
+  ROOM
+  PERSON
 }
 
 // Room model (Sprint 02 - Resource Ownership)

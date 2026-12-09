@@ -421,6 +421,7 @@ export default function HousesPage() {
                         <>
                           <Link className="btn-secondary" to={'/houses/' + h.id + '/electric'}>Giá điện</Link>
                           <Link className="btn-secondary" to={'/houses/' + h.id + '/water'}>Giá nước</Link>
+                          <Link className="btn-secondary" to={'/houses/' + h.id + '/service-fees'}>Phí dịch vụ</Link>
                         </>
                       )}
                       {h.status === 'ACTIVE' && (
