@@ -9,6 +9,7 @@ export interface AuthRequest extends Request {
     id: number
     email: string
     roles: string[]
+    token?: string
   }
 }
 
@@ -77,6 +78,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       id: decoded.id,
       email: decoded.email,
       roles: decoded.roles,
+      token,
     }
 
     next()

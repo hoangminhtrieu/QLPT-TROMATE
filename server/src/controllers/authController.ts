@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from 'express'
+import { PrismaClient } from '@prisma/client'
 import * as authService from '../services/authService.js'
 import { generateResetPasswordEmail, getEmailAdapter } from '../utils/emailAdapter.js'
 import { rateLimitMiddleware, clearRateLimitStore, getRateLimitStatus } from '../middleware/rateLimitMiddleware.js'
+
+const prisma = new PrismaClient()
 
 // Track failed login attempts per IP (in-memory, for US-018 brute force protection)
 // Key: IP address, Value: { count, resetTime }
@@ -34,6 +37,9 @@ export interface LoginRequest {
   body: {
     email: string
     password: string
+  }
+  headers?: {
+    'user-agent'?: string
   }
 }
 
@@ -99,8 +105,12 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
   try {
     const input = req.body as authService.LoginInput
+    const requestInfo = {
+      userAgent: req.headers['user-agent'],
+      ipAddress: req.ip || req.socket.remoteAddress || 'unknown',
+    }
 
-    const result = await authService.login(input)
+    const result = await authService.login(input, requestInfo)
 
     // Successful login - clear all failed attempts
     failedLoginStore.delete(ip)
@@ -182,8 +192,10 @@ export async function me(req: Request, res: Response, next: NextFunction) {
  */
 export async function logout(req: Request, res: Response) {
   const userId = (req as any).user?.id
-  if (userId) {
-    await authService.invalidateTokens(userId)
+  const token = (req as any).user?.token // token from JWT payload
+
+  if (userId && token) {
+    await authService.logout(userId, token)
   }
 
   res.clearCookie('tromate_token', {
@@ -399,6 +411,95 @@ export async function updateUserRoles(req: Request, res: Response, next: NextFun
         })
       }
     }
+    next(error)
+  }
+}
+
+/**
+ * US-019: Get current user's active sessions
+ */
+export async function getSessions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.id
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Not authenticated',
+        },
+      })
+    }
+
+    const sessions = await authService.getUserSessions(userId)
+
+    res.json({
+      success: true,
+      data: sessions,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * US-019: Delete a specific session
+ */
+export async function deleteSession(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.id
+    const sessionId = req.params.sessionId
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      })
+    }
+
+    // Verify session belongs to user
+    const session = await prisma.session.findFirst({
+      where: { id: sessionId, userId },
+    })
+
+    if (!session) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Session not found' },
+      })
+    }
+
+    await authService.deleteSession(sessionId)
+    res.json({
+      success: true,
+      message: 'Session deleted successfully',
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * US-019: Delete all sessions for current user
+ */
+export async function deleteAllSessions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.id
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      })
+    }
+
+    await authService.deleteUserSessions(userId)
+    res.json({
+      success: true,
+      message: 'All sessions deleted successfully',
+    })
+  } catch (error) {
     next(error)
   }
 }

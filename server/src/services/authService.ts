@@ -95,7 +95,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
   }
 }
 
-export async function login(input: LoginInput): Promise<AuthResult> {
+export async function login(input: LoginInput, requestInfo?: { userAgent?: string; ipAddress?: string }): Promise<AuthResult> {
   const { email, password } = input
 
   const user = await prisma.user.findUnique({
@@ -128,6 +128,16 @@ export async function login(input: LoginInput): Promise<AuthResult> {
 
   const token = generateJwtToken(user.id, user.email, user.roles.split(','), user.tokenVersion)
 
+  // Create session record (US-019)
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+  await createSession({
+    userId: user.id,
+    sessionToken: token,
+    userAgent: requestInfo?.userAgent,
+    ipAddress: requestInfo?.ipAddress,
+    expiresAt,
+  })
+
   return {
     user: {
       id: user.id,
@@ -148,6 +158,114 @@ export async function invalidateTokens(userId: number): Promise<void> {
     where: { id: userId },
     data: { tokenVersion: { increment: 1 } },
   })
+}
+
+/** Logout: invalidate session by deleting it and incrementing tokenVersion */
+export async function logout(userId: number, sessionToken: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    // Delete the current session
+    await tx.session.deleteMany({
+      where: { userId, sessionToken },
+    })
+    // Increment tokenVersion to invalidate the JWT
+    await tx.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    })
+  })
+}
+
+/** Session interfaces for US-019 */
+export interface CreateSessionInput {
+  userId: number
+  sessionToken: string
+  userAgent?: string
+  ipAddress?: string
+  deviceInfo?: string
+  expiresAt: Date
+}
+
+export interface Session {
+  id: string
+  userId: number
+  sessionToken: string
+  userAgent?: string
+  ipAddress?: string
+  deviceInfo?: string
+  expiresAt: Date
+  createdAt: Date
+}
+
+/** Create a new session record */
+export async function createSession(input: CreateSessionInput): Promise<Session> {
+  const session = await prisma.session.create({
+    data: {
+      userId: input.userId,
+      sessionToken: input.sessionToken,
+      userAgent: input.userAgent ?? null,
+      ipAddress: input.ipAddress ?? null,
+      deviceInfo: input.deviceInfo ?? null,
+      expiresAt: input.expiresAt,
+    },
+  })
+  return {
+    id: session.id,
+    userId: session.userId,
+    sessionToken: session.sessionToken,
+    userAgent: session.userAgent ?? undefined,
+    ipAddress: session.ipAddress ?? undefined,
+    deviceInfo: session.deviceInfo ?? undefined,
+    expiresAt: session.expiresAt,
+    createdAt: session.createdAt,
+  }
+}
+
+/** Get active sessions for a user */
+export async function getUserSessions(userId: number): Promise<Session[]> {
+  const now = new Date()
+  const sessions = await prisma.session.findMany({
+    where: {
+      userId,
+      expiresAt: { gte: now },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+  return sessions.map((s) => ({
+    id: s.id,
+    userId: s.userId,
+    sessionToken: s.sessionToken,
+    userAgent: s.userAgent ?? undefined,
+    ipAddress: s.ipAddress ?? undefined,
+    deviceInfo: s.deviceInfo ?? undefined,
+    expiresAt: s.expiresAt,
+    createdAt: s.createdAt,
+  }))
+}
+
+/** Delete a specific session */
+export async function deleteSession(sessionId: string): Promise<void> {
+  await prisma.session.delete({
+    where: { id: sessionId },
+  })
+}
+
+/** Delete all sessions for a user */
+export async function deleteUserSessions(userId: number): Promise<void> {
+  await prisma.session.deleteMany({
+    where: { userId },
+  })
+}
+
+/** Validate if a session token is still active */
+export async function validateSession(sessionToken: string): Promise<boolean> {
+  const now = new Date()
+  const count = await prisma.session.count({
+    where: {
+      sessionToken,
+      expiresAt: { gte: now },
+    },
+  })
+  return count > 0
 }
 
 export async function getUserById(userId: number) {

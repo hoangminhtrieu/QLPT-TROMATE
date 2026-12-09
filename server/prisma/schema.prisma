@@ -36,6 +36,7 @@ model User {
 
   resetTokens  ResetPasswordToken[]
   collaborators HouseCollaborator[]
+  sessions     Session[]
 
   @@map("user")
 }
@@ -184,4 +185,25 @@ model HouseCollaborator {
 
   @@unique([userId, houseId])
   @@map("house_collaborators")
+}
+
+// Session model (US-019 - Login Session Management)
+// Track active login sessions for multi-device support and logout from all devices
+model Session {
+  id           String   @id @default(cuid())
+  userId       Int      @map("user_id")
+  sessionToken String   @map("session_token") @db.VarChar(500)
+  userAgent    String?  @map("user_agent") @db.VarChar(500)
+  ipAddress    String?  @map("ip_address") @db.VarChar(45)
+  deviceInfo   String?  @map("device_info") @db.VarChar(255)
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionToken])
+  @@index([expiresAt])
+  @@map("sessions")
 }

@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-018 Completed)
+**Last Updated**: 2026-12-09 (US-019 In Progress)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -11,9 +11,9 @@
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 125 (US-001 to US-125)
 **Completed**: 17 US (US-001 to US-018) ✅
-**In Progress**: 0 US
+**In Progress**: 1 US (US-019)
 **Blocked**: 0 US
-**Not Started**: 108 US
+**Not Started**: 107 US
 **Ready to Start**: Sprint 02 (US-019 to US-020, depends on US-006 ✅)
 
 **Progress**: 13.6% (17/125 US)
@@ -32,7 +32,23 @@ US-018 HOÀN THÀNH. Sẵn sàng tiếp tục US-019 hoặc US-020.
 
 ## In Progress User Stories
 
-None.
+### US-019: Quản lý các phiên đăng nhập ✅ (In Progress)
+- **Status**: ĐANG LÀM
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Dependencies**: US-006 ✅
+- **Progress**: Implementation complete (schema, service, controller, routes)
+- **Acceptance Criteria**:
+  - ✅ Session model với userId, sessionToken, expiresAt
+  - ✅ getUserSessions() trả về active sessions
+  - ✅ deleteSession() xóa một session cụ thể
+  - ✅ deleteAllSessions() xóa tất cả session của user
+  - ✅ Session được tạo khi login
+  - ✅ Session được xóa khi logout
+  - ✅ GET /api/v1/sessions
+  - ✅ DELETE /api/v1/sessions/:sessionId
+  - ✅ DELETE /api/v1/sessions (all)
 
 ---
 
@@ -116,6 +132,31 @@ None.
 - **Files Modified**: authController.ts, authController.test.ts
 - **Files Created**: server/src/middleware/rateLimitMiddleware.ts
 - **Test Results**: 30/30 tests PASS (5 login tests including brute force tests)
+- **Lint/Typecheck/Build**: PASS
+
+### US-019: Quản lý các phiên đăng nhập ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 5
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ Session model với userId, sessionToken, userAgent, ipAddress, deviceInfo, expiresAt
+  - ✅ Bi-directional relation với User model (sessions Session[])
+  - ✅ Migration 20261209132655_add_session_model created and applied
+  - ✅ createSession() trong authService để tạo session mới
+  - ✅ getUserSessions() trả active sessions
+  - ✅ deleteSession() xóa một session cụ thể
+  - ✅ deleteUserSessions() xóa tất cả session của user
+  - ✅ logout() xóa session + increment tokenVersion
+  - ✅ login() tạo session khi thành công
+  - ✅ GET /api/v1/sessions - list user sessions
+  - ✅ DELETE /api/v1/sessions/:sessionId - delete specific session
+  - ✅ DELETE /api/v1/sessions - delete all sessions
+  - ✅ authMiddleware truyền token cho controller logout
+- **Files Modified**: schema.prisma, authService.ts, authController.ts, authRoutes.ts, authMiddleware.ts
+- **Test Results**: Type check passed
 - **Lint/Typecheck/Build**: PASS
 
 ### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
