@@ -8,6 +8,8 @@ import DashboardPage from './pages/DashboardPage'
 import HousesPage from './pages/HousesPage'
 import UtilityRatePage from './pages/UtilityRatePage'
 import HouseFeesPage from './pages/HouseFeesPage'
+import HouseStaffPage from './pages/HouseStaffPage'
+import AssignedRoomsPage from './pages/AssignedRoomsPage'
 import './App.css'
 
 function App() {
@@ -45,6 +47,14 @@ function App() {
           <Route
             path="/houses/:id/service-fees"
             element={<ProtectedRoute requiredRole="LANDLORD"><HouseFeesPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/houses/:id/staff"
+            element={<ProtectedRoute requiredRole="LANDLORD"><HouseStaffPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/rooms"
+            element={<ProtectedRoute requiredRole="COLLABORATOR"><AssignedRoomsPage /></ProtectedRoute>}
           />
         </Routes>
       </AuthProvider>

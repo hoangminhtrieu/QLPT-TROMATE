@@ -39,7 +39,7 @@ const NAV_ITEMS: Record<string, (onLogout?: () => void) => NavItem[]> = {
     { label: 'Đăng xuất', onClick: onLogout, icon: '🚪' },
   ],
   collaborator: (onLogout) => [
-    { label: 'Phòng trống', href: '/rooms', icon: '🏠' },
+    { label: 'Nguồn phòng được giao', href: '/rooms', icon: '🏠' },
     { label: 'Bài đăng', href: '/posts', icon: '📝' },
     { label: 'Đăng xuất', onClick: onLogout, icon: '🚪' },
   ],

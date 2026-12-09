@@ -7,6 +7,16 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-029 Phân quyền cộng tác viên theo khu trọ
+
+**2026-12-10 — PASS** (T-029-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Chủ trọ cấp rồi thu hồi. Trình duyệt cộng tác viên đang đăng nhập tải lại và chỉ còn thấy khu trọ khác vẫn được giao. |
+| API và MySQL local | MySQL lưu liên kết theo house. Sai email, sai vai trò, trùng và chủ khác bị từ chối. Hai API cộng tác viên cập nhật theo quyền hiện tại. Có audit cấp/thu hồi. |
+| Chất lượng mã | 54 targeted tests PASS, 0 FAIL. Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
 ### Sprint 03 — US-028 Phí dịch vụ theo kỳ
 
 **2026-12-10 — PASS** (T-028-03)

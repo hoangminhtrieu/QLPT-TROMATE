@@ -69,6 +69,9 @@ export default function DashboardPage() {
                   Quản lý khu trọ
                 </Button>
               )}
+              {user?.roles.includes('COLLABORATOR') && (
+                <Button className="ml-3" onClick={() => navigate('/rooms')}>Nguồn phòng được giao</Button>
+              )}
             </Card>
 
             <Card className="text-center">
