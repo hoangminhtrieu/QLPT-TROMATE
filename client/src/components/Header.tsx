@@ -3,9 +3,10 @@ import Navigation from './Navigation'
 
 interface HeaderProps {
   role?: 'guest' | 'landlord' | 'tenant' | 'seeker' | 'collaborator' | 'admin'
+  onLogout?: () => void
 }
 
-export default function Header({ role = 'guest' }: HeaderProps) {
+export default function Header({ role = 'guest', onLogout }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
@@ -23,7 +24,7 @@ export default function Header({ role = 'guest' }: HeaderProps) {
           </a>
 
           {/* Desktop Navigation */}
-          <Navigation role={role} className="hidden md:flex" />
+          <Navigation role={role} className="hidden md:flex" onLogout={onLogout} />
 
           {/* Mobile Menu Button */}
           <button
@@ -44,7 +45,7 @@ export default function Header({ role = 'guest' }: HeaderProps) {
         {/* Mobile Navigation */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-gray-100 py-4">
-            <Navigation role={role} mobile onNavigate={() => setMobileMenuOpen(false)} />
+            <Navigation role={role} mobile onNavigate={() => setMobileMenuOpen(false)} onLogout={onLogout} />
           </div>
         )}
       </div>
