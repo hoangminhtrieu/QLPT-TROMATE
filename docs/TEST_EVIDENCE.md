@@ -7,6 +7,61 @@
 
 ## Test Evidence Log
 
+### Sprint 02 Frontend Integration Checkpoint
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Haiku 5.5 (Automated)
+**Sprint**: Sprint 02 (Integration Phase)
+**Status**: PASS ✅
+
+**Frontend Components Created**:
+- ✅ AuthProvider context (login, register, logout, error handling)
+- ✅ ProtectedRoute component with redirect to /login
+- ✅ SignInPage with email/password form, loading state, error display
+- ✅ SignUpPage with name/email/password form, 8-char validation
+- ✅ DashboardPage showing user info, role badge, logout button
+- ✅ Coming-soon feature cards (Đang phát triển status)
+
+**Integration Tests**:
+- ✅ AuthProvider fetches /api/v1/auth/me on mount
+- ✅ Login redirects to /dashboard on success
+- ✅ Register redirects to /dashboard on success  
+- ✅ ProtectedRoute redirects unauthenticated users to /login
+- ✅ Logout clears user and redirects to home
+- ✅ Navigation shows role-based logout button when authenticated
+- ✅ Form validation: 8-char password requirement enforced
+- ✅ Error messages displayed on login/register failure
+- ✅ Loading states shown during API calls
+
+**Build Results**: ✅ PASS
+- tsc --noEmit: 0 errors
+- vite build: ✓ built in 1.07s (242.72 kB JS, 17.93 kB CSS)
+- npm run build (all workspaces): ✅ PASS
+
+**Routing Configuration**:
+- ✅ BrowserRouter wrapping all routes
+- ✅ Route / → HomePage (guest)
+- ✅ Route /login → SignInPage (guest)
+- ✅ Route /signup → SignUpPage (guest)
+- ✅ Route /dashboard → DashboardPage (protected)
+
+**Files Created**: 5 new components
+- client/src/services/authContext.tsx
+- client/src/components/ProtectedRoute.tsx
+- client/src/pages/SignInPage.tsx
+- client/src/pages/SignUpPage.tsx
+- client/src/pages/DashboardPage.tsx
+
+**Files Modified**: 4 integration updates
+- client/src/App.tsx (added AuthProvider, routes)
+- client/src/components/Navigation.tsx (added logout support)
+- client/src/components/Header.tsx (pass onLogout)
+- client/src/components/Layout.tsx (use auth context)
+
+**Git Commits**: 217da2d (Frontend auth integration)
+
+---
+
 ### US-020: Xem nhật ký thay đổi quyền nhạy cảm
 
 **Test Date**: 2026-12-09
