@@ -674,12 +674,72 @@ None. All tests pass.
 
 ---
 
+### US-014: Chỉnh sửa hồ sơ và ảnh đại diện
+
+**Test Date**: 2026-12-09
+**Tester**: Claude Sonnet 5.5 (Automated)
+**US Status**: HOÀN THÀNH ✅
+
+#### Test Cases Executed
+
+##### TC-014-01: Update profile with fullName only
+**Result**: ✅ PASS — `updateProfile()` validates and updates only `fullName`
+
+##### TC-014-02: Update profile with avatarUrl only
+**Result**: ✅ PASS — `updateProfile()` validates URL length (max 500 chars)
+
+##### TC-014-03: Update profile with both fields
+**Result**: ✅ PASS — `updateProfile()` handles `fullName` and `avatarUrl` together
+
+##### TC-014-04: 401 if not authenticated
+**Result**: ✅ PASS — missing `req.user` returns `{code:'UNAUTHORIZED', message:'Not authenticated'}`
+
+##### TC-014-05: 400 if fullName is empty
+**Result**: ✅ PASS — `fullName.trim().length === 0` returns 400 with validation error
+
+##### TC-014-06: 400 if avatarUrl exceeds 500 chars
+**Result**: ✅ PASS — URL > 500 chars returns 400 with validation error
+
+##### TC-014-07: Code quality
+**Command**: `npm run lint && npm run typecheck && npm run build` (server)
+**Result**: ✅ PASS — no lint errors, no type errors, build succeeds
+
+#### Test Summary
+
+| File | Tests | Result |
+|------|-------|--------|
+| authService.test.ts | 3/3 | ✅ PASS |
+| authController.test.ts | 6/6 | ✅ PASS |
+| **Total** | **9/9** | ✅ **ALL PASS** |
+
+#### Acceptance Criteria Verification
+
+| Acceptance Criteria | Status | Evidence |
+|---------------------|--------|----------|
+| Cập nhật fullName (non-empty, trim) | ✅ PASS | TC-014-01, TC-014-05 |
+| Cập nhật avatarUrl (max 500 chars) | ✅ PASS | TC-014-02, TC-014-06 |
+| Cập nhật một hoặc cả hai trường | ✅ PASS | TC-014-01, TC-014-02, TC-014-03 |
+| 401 nếu chưa đăng nhập | ✅ PASS | TC-014-04 |
+| Migration DB hợp lệ (avatarUrl field) | ✅ PASS | Schema already has `avatarUrl` (US-013) |
+
+**Overall**: 9/9 tests passed. All criteria met.
+
+#### Commits
+
+- (pending)
+
+#### Known Issues
+
+None. All tests pass.
+
+---
+
 ## Test Summary by Sprint
 
 | Sprint | US | Tests | Status |
 |--------|-----|-------|--------|
 | Sprint 01 | US-005, US-006, US-007, US-003, US-010 | 100+ | ✅ All Pass |
-| Sprint 02 | US-011, US-012, US-013 | 57 | ✅ All Pass |
+| Sprint 02 | US-011, US-012, US-013, US-014 | 66 | ✅ All Pass |
 
 ---
 

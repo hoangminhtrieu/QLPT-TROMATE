@@ -14,6 +14,7 @@ export interface RegisterInput {
   password: string
   fullName: string
   phone?: string
+  avatarUrl?: string
   roles?: string[]
 }
 
@@ -28,6 +29,7 @@ export interface AuthResult {
     email: string
     fullName: string
     phone?: string
+    avatarUrl?: string
     roles: string[]
     status: string
   }
@@ -35,7 +37,7 @@ export interface AuthResult {
 }
 
 export async function register(input: RegisterInput): Promise<AuthResult> {
-  const { email, password, fullName, phone, roles = ['LANDLORD'] } = input
+  const { email, password, fullName, phone, avatarUrl, roles = ['LANDLORD'] } = input
 
   if (!email || !password || !fullName) {
     throw new Error('Missing required fields: email, password, fullName')
@@ -58,6 +60,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
       passwordHash,
       fullName,
       phone: phone ?? null,
+      avatarUrl: avatarUrl ?? null,
       roles: roles.join(','),
       status: 'ACTIVE',
     },
@@ -66,6 +69,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
       email: true,
       fullName: true,
       phone: true,
+      avatarUrl: true,
       roles: true,
       status: true,
       tokenVersion: true,
@@ -81,6 +85,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
       email: user.email,
       fullName: user.fullName,
       phone: user.phone ?? undefined,
+      avatarUrl: user.avatarUrl ?? undefined,
       roles: user.roles.split(','),
       status: user.status,
     },
@@ -99,6 +104,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
       passwordHash: true,
       fullName: true,
       phone: true,
+      avatarUrl: true,
       roles: true,
       status: true,
       tokenVersion: true,
@@ -126,6 +132,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
       email: user.email,
       fullName: user.fullName,
       phone: user.phone ?? undefined,
+      avatarUrl: user.avatarUrl ?? undefined,
       roles: user.roles.split(','),
       status: user.status,
     },
@@ -149,6 +156,7 @@ export async function getUserById(userId: number) {
       email: true,
       fullName: true,
       phone: true,
+      avatarUrl: true,
       roles: true,
       status: true,
       createdAt: true,
@@ -164,6 +172,7 @@ export async function getUserByEmail(email: string) {
       id: true,
       email: true,
       fullName: true,
+      avatarUrl: true,
     },
   })
 }
@@ -261,6 +270,21 @@ export async function completePasswordReset(
       where: { id: userId },
       data: { tokenVersion: { increment: 1 } },
     })
+  })
+}
+
+/** Update user profile (fullName, avatarUrl) */
+export async function updateUserProfile(userId: number, input: {
+  fullName?: string
+  avatarUrl?: string
+}): Promise<void> {
+  const { fullName, avatarUrl } = input
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      fullName,
+      avatarUrl,
+    },
   })
 }
 

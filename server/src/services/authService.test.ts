@@ -236,4 +236,49 @@ describe('AuthService', () => {
       expect(result).toBeNull()
     })
   })
+
+  describe('updateUserProfile', () => {
+    it('should update fullName and avatarUrl', async () => {
+      mockUpdate.mockResolvedValue({
+        id: 1,
+        fullName: 'Updated Name',
+        avatarUrl: 'https://example.com/new-avatar.jpg',
+      })
+
+      await authService.updateUserProfile(1, {
+        fullName: 'Updated Name',
+        avatarUrl: 'https://example.com/new-avatar.jpg',
+      })
+
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          fullName: 'Updated Name',
+          avatarUrl: 'https://example.com/new-avatar.jpg',
+        },
+      })
+    })
+
+    it('should update only fullName', async () => {
+      mockUpdate.mockResolvedValue({ id: 1, fullName: 'New Name' })
+
+      await authService.updateUserProfile(1, { fullName: 'New Name' })
+
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { fullName: 'New Name' },
+      })
+    })
+
+    it('should update only avatarUrl', async () => {
+      mockUpdate.mockResolvedValue({ id: 1, avatarUrl: 'https://example.com/avatar.jpg' })
+
+      await authService.updateUserProfile(1, { avatarUrl: 'https://example.com/avatar.jpg' })
+
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { avatarUrl: 'https://example.com/avatar.jpg' },
+      })
+    })
+  })
 })

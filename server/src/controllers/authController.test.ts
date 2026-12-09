@@ -14,6 +14,7 @@ vi.mock('../services/authService', () => ({
   checkResetRateLimit: vi.fn(),
   validateResetToken: vi.fn(),
   completePasswordReset: vi.fn(),
+  updateUserProfile: vi.fn(),
 }))
 vi.mock('jsonwebtoken', () => ({
   sign: vi.fn(() => 'mock-token'),
@@ -462,6 +463,127 @@ describe('Auth Controller', () => {
         success: true,
         message: 'Password reset successfully. You can now log in with your new password.',
       })
+    })
+  })
+
+  describe('updateProfile', () => {
+    it('should update profile successfully with fullName only', async () => {
+      const req = {
+        user: { id: 1 },
+        body: { fullName: 'Updated Name' },
+      } as any as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(authService.updateUserProfile).toHaveBeenCalledWith(1, {
+        fullName: 'Updated Name',
+        avatarUrl: undefined,
+      })
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Profile updated successfully',
+      })
+    })
+
+    it('should update profile successfully with avatarUrl only', async () => {
+      const req = {
+        user: { id: 1 },
+        body: { avatarUrl: 'https://example.com/avatar.jpg' },
+      } as any as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(authService.updateUserProfile).toHaveBeenCalledWith(1, {
+        fullName: undefined,
+        avatarUrl: 'https://example.com/avatar.jpg',
+      })
+    })
+
+    it('should update profile successfully with both fields', async () => {
+      const req = {
+        user: { id: 1 },
+        body: { fullName: 'New Name', avatarUrl: 'https://example.com/avatar.jpg' },
+      } as any as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(authService.updateUserProfile).toHaveBeenCalledWith(1, {
+        fullName: 'New Name',
+        avatarUrl: 'https://example.com/avatar.jpg',
+      })
+    })
+
+    it('should return 401 if not authenticated', async () => {
+      const req = {} as Request
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(401)
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      })
+    })
+
+    it('should return 400 if fullName is empty string', async () => {
+      const req = {
+        user: { id: 1 },
+        body: { fullName: '' },
+      } as any as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
+    })
+
+    it('should return 400 if avatarUrl exceeds 500 characters', async () => {
+      const longUrl = 'a'.repeat(501)
+      const req = {
+        user: { id: 1 },
+        body: { avatarUrl: longUrl },
+      } as any as Request
+
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response
+      const next = vi.fn()
+
+      await authController.updateProfile(req, res, next)
+
+      expect(res.status).toHaveBeenCalledWith(400)
     })
   })
 })

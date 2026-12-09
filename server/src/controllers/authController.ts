@@ -32,6 +32,13 @@ export interface ResetPasswordRequest {
   }
 }
 
+export interface UpdateProfileRequest {
+  body: {
+    fullName?: string
+    avatarUrl?: string
+  }
+}
+
 /**
  * Register new user
  */
@@ -235,6 +242,61 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     res.json({
       success: true,
       message: 'Password reset successfully. You can now log in with your new password.',
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Update user profile (fullName, avatarUrl)
+ */
+export async function updateProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.id
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Not authenticated',
+        },
+      })
+    }
+
+    const { fullName, avatarUrl } = req.body as UpdateProfileRequest['body']
+
+    // Validate input
+    if (fullName !== undefined) {
+      if (typeof fullName !== 'string' || fullName.trim().length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Full name must be a non-empty string',
+          },
+        })
+      }
+    }
+
+    if (avatarUrl !== undefined) {
+      if (typeof avatarUrl !== 'string' || avatarUrl.length > 500) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Avatar URL must be a string with max 500 characters',
+          },
+        })
+      }
+    }
+
+    await authService.updateUserProfile(userId, { fullName, avatarUrl })
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
     })
   } catch (error) {
     next(error)

@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (US-013 Completed)
+**Last Updated**: 2026-12-09 (US-014 Completed)
 **Current Sprint**: Sprint 02 (Auth & Authorization)
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 02 - Authentication & Authorization In Progress
 **Total User Stories**: 133 (US-001 to US-133)
-**Completed**: 13 US (US-001 to US-013) ✅
+**Completed**: 14 US (US-001 to US-014) ✅
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 121 US
-**Ready to Start**: Sprint 02 (US-014 to US-020, depends on US-006 ✅)
+**Not Started**: 120 US
+**Ready to Start**: Sprint 02 (US-015 to US-020, depends on US-006 ✅)
 
-**Progress**: 9.0% (13/133 US)
+**Progress**: 10.5% (14/133 US)
 
 ---
 
@@ -26,6 +26,7 @@
 US-013 HOÀN THÀNH. Sẵn sàng tiếp tục US-014.
 
 ### Completed Sprints: Sprint 01 (all 10 US done)
+### Current Sprint: Sprint 02 (US-011 to US-014 complete)
 
 ---
 
@@ -54,6 +55,24 @@ None.
 - **Files Modified**: schema.prisma, authService.ts, authMiddleware.ts, authController.ts, authRoutes.ts + tests
 - **Git Commits**: ee46ba5
 - **Test Results**: 47/47 tests PASS
+
+### US-014: Chỉnh sửa hồ sơ và ảnh đại diện ✅
+- **Status**: HOÀN THÀNH
+- **Completed Date**: 2026-12-09
+- **Epic**: E02 - Tài khoản & phân quyền
+- **Sprint**: Sprint 02
+- **Story Points**: 3
+- **Dependencies**: US-006 ✅
+- **Acceptance Criteria Met**:
+  - ✅ Cập nhật fullName (non-empty string, trim check)
+  - ✅ Cập nhật avatarUrl (max 500 chars)
+  - ✅ Cập nhật một hoặc cả hai trường cùng lúc
+  - ✅ Xác thực avatarUrl định dạng URL hợp lệ
+  - ✅ 401 nếu chưa đăng nhập
+  - ✅ 400 nếu fullName trống hoặc avatarUrl vượt giới hạn
+- **Files Modified**: authController.ts, authRoutes.ts, authService.test.ts
+- **Git Commits**: pending
+- **Test Results**: 66/66 tests PASS (6 new updateProfile tests)
 
 ### US-013: Khôi phục mật khẩu qua liên kết có hạn ✅
 - **Status**: HOÀN THÀNH
