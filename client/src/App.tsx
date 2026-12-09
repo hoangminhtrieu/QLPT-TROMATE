@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import DashboardPage from './pages/DashboardPage'
+import HousesPage from './pages/HousesPage'
 import './App.css'
 
 function App() {
@@ -20,6 +21,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/houses"
+            element={
+              <ProtectedRoute>
+                <HousesPage />
               </ProtectedRoute>
             }
           />

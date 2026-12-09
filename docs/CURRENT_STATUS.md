@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-09 (Sprint 02 Frontend Integration Complete)
-**Current Sprint**: Sprint 02 (Auth & Authorization) - FRONTEND COMPLETE ✅
+**Last Updated**: 2026-12-09 (US-021 Frontend + Coordinate Validation Implemented — Pending DB & Browser QA)
+**Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - IN PROGRESS
 
 ---
 
