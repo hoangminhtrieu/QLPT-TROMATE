@@ -1,7 +1,9 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { AuthRequest, authMiddleware, roleMiddleware } from '../middleware/authMiddleware.js'
-import { createHouse, deactivateOwnedHouse, getHousesByOwner, updateOwnedHouse } from '../services/houseService.js'
+import {
+  createHouse, deactivateOwnedHouse, getHousesByOwner, searchOwnedHouses, updateOwnedHouse,
+} from '../services/houseService.js'
 import { validate } from '../utils/validation.js'
 
 const router = Router()
@@ -22,6 +24,12 @@ const editHouseSchema = createHouseSchema.extend({
   longitude: z.number({ error: 'Kinh độ phải là số' })
     .min(-180, 'Kinh độ phải nằm trong khoảng -180 đến 180')
     .max(180, 'Kinh độ phải nằm trong khoảng -180 đến 180').nullish(),
+})
+const houseSearchSchema = z.object({
+  name: z.string().trim().max(255).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+  page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(2_147_483_647)).default(1),
+  pageSize: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(50)).default(10),
 })
 
 router.use(authMiddleware, roleMiddleware(['LANDLORD']))
@@ -49,6 +57,27 @@ router.get('/', async (req: AuthRequest, res, next) => {
   try {
     const houses = await getHousesByOwner(req.user!.id)
     res.json({ success: true, data: houses })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/search', async (req: AuthRequest, res, next) => {
+  const query = houseSearchSchema.safeParse(req.query)
+  if (!query.success) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Bộ lọc hoặc thông tin phân trang không hợp lệ',
+        details: query.error.flatten().fieldErrors,
+      },
+    })
+  }
+
+  try {
+    const result = await searchOwnedHouses(req.user!.id, query.data)
+    res.json({ success: true, data: result })
   } catch (error) {
     next(error)
   }

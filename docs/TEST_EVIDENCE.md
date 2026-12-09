@@ -7,6 +7,18 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-024 Xem danh sách và lọc khu trọ
+
+**2026-12-10 — PASS** (T-024-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Tài khoản có 13 khu trọ đi qua hai trang bằng nút Trang trước/Trang sau. Đổi bộ lọc đưa về trang 1. Lọc kết hợp tên và trạng thái, xóa bộ lọc, tài khoản rỗng và bộ lọc không khớp đều đúng. |
+| Lỗi và cập nhật từ giao diện | Mô phỏng mất mạng hiển thị lỗi tải. Nút Thử lại lấy đúng bộ lọc sau khi nối lại. Ngưng khu trọ cuối ở trang 2 đưa về trang 1 của danh sách đang hoạt động và hiện khu trọ khi đổi sang Đã ngưng. |
+| API và MySQL local | Cả bản ghi và tổng số chỉ tính khu trọ thuộc phiên đăng nhập, kể cả khi truyền `ownerId` khác. Thứ tự ổn định khi trùng thời điểm tạo. Trang vượt giới hạn trả trang hợp lệ cuối. Tên chứa `_` và `%` được tìm theo ký tự thực. |
+| Phân quyền, validation và hồi quy | API trả 401 khi thiếu phiên, 403 với khách thuê và 400 với 10 truy vấn sai kiểu hoặc ngoài giới hạn. GET danh sách cũ giữ hợp đồng phản hồi và truy vấn khám phá vẫn loại khu trọ đã ngưng. |
+| Chất lượng mã | Targeted tests 44 PASS, 0 FAIL (backend 38, frontend 6). Lint PASS với cảnh báo cũ, typecheck và build PASS. |
+
 ### Sprint 03 — US-023 Ngưng hoạt động khu trọ
 
 **2026-12-10 — PASS** (T-023-03)

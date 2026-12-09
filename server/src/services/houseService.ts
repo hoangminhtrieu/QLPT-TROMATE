@@ -121,7 +121,11 @@ export async function getHousesByOwner(userId: number): Promise<House[]> {
     where: { ownerId: userId },
     orderBy: { createdAt: 'desc' },
   })
-  return houses.map((h) => ({
+  return houses.map(toHouse)
+}
+
+function toHouse(h: Prisma.HouseGetPayload<object>): House {
+  return {
     id: h.id,
     name: h.name,
     address: h.address,
@@ -132,7 +136,40 @@ export async function getHousesByOwner(userId: number): Promise<House[]> {
     status: h.status,
     createdAt: h.createdAt,
     updatedAt: h.updatedAt,
-  }))
+  }
+}
+
+/** Search the owner's management list, including inactive houses when requested. */
+export async function searchOwnedHouses(ownerId: number, filters: {
+  name?: string
+  status?: 'ACTIVE' | 'INACTIVE'
+  page: number
+  pageSize: number
+}) {
+  const { name, status, page, pageSize } = filters
+  const literalName = name?.replace(/[\\%_]/g, '\\$&')
+  const where: Prisma.HouseWhereInput = {
+    ownerId,
+    status,
+    name: literalName ? { contains: literalName } : undefined,
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const totalCount = await tx.house.count({ where })
+    const totalPages = Math.ceil(totalCount / pageSize)
+    const currentPage = Math.min(page, Math.max(totalPages, 1))
+    const houses = totalCount === 0 ? [] : await tx.house.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    })
+
+    return {
+      houses: houses.map(toHouse),
+      pagination: { page: currentPage, pageSize, totalCount, totalPages },
+    }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
 }
 
 /** Update house info */

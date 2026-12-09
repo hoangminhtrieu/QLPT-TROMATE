@@ -19,6 +19,13 @@ interface House {
 }
 
 const HOUSES_URL = '/api/v1/houses'
+type HouseStatusFilter = '' | 'ACTIVE' | 'INACTIVE'
+const firstPage = { name: '', status: '' as HouseStatusFilter, page: 1 }
+
+interface HousePage {
+  houses: House[]
+  pagination: { page: number; pageSize: number; totalCount: number; totalPages: number }
+}
 
 interface HouseInput {
   name: string
@@ -31,7 +38,9 @@ type FieldErrors = Partial<Record<keyof HouseInput, string[]>>
 
 export default function HousesPage() {
   const navigate = useNavigate()
-  const [houses, setHouses] = useState<House[]>([])
+  const [list, setList] = useState<HousePage | null>(null)
+  const [query, setQuery] = useState(firstPage)
+  const [searchName, setSearchName] = useState('')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [listError, setListError] = useState(false)
@@ -53,8 +62,15 @@ export default function HousesPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void axios.get<{ data: House[] }>(HOUSES_URL, { signal: controller.signal })
-      .then(({ data }) => setHouses(data.data))
+    setLoading(true)
+    setListError(false)
+    void axios.get<{ data: HousePage }>(`${HOUSES_URL}/search`, {
+      params: { ...query, status: query.status || undefined },
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setList(data.data)
+      })
       .catch(() => {
         if (!controller.signal.aborted) setListError(true)
       })
@@ -62,11 +78,21 @@ export default function HousesPage() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [query])
 
   useEffect(() => {
     if (showForm) nameInput.current?.focus()
   }, [showForm, editingId])
+
+  const controlsLocked = submitting || confirmationId !== null
+  const hasFilters = Boolean(query.name || query.status)
+  const pagination = list?.pagination
+  const refreshList = () => setQuery((previous) => ({ ...previous, page: pagination?.page ?? previous.page }))
+
+  const clearFilters = () => {
+    setSearchName('')
+    setQuery({ ...firstPage })
+  }
 
   const openForm = (house?: House) => {
     setName(house?.name ?? '')
@@ -119,15 +145,15 @@ export default function HousesPage() {
     setSubmitting(true)
     try {
       if (editingId === null) {
-        const { data } = await axios.post<{ data: House }>(HOUSES_URL, payload)
-        setHouses((previous) => [data.data, ...previous])
+        await axios.post(HOUSES_URL, payload)
+        clearFilters()
       } else {
-        const { data } = await axios.put<{ data: House }>(`${HOUSES_URL}/${editingId}`, {
+        await axios.put(`${HOUSES_URL}/${editingId}`, {
           ...payload,
           latitude: payload.latitude ?? null,
           longitude: payload.longitude ?? null,
         })
-        setHouses((previous) => previous.map((house) => house.id === editingId ? data.data : house))
+        refreshList()
       }
       setShowForm(false)
     } catch (error) {
@@ -150,20 +176,18 @@ export default function HousesPage() {
     setDeactivating(true)
     setDeactivationError(null)
 
-    const markInactive = (status: string) => {
-      setHouses((previous) => previous.map((house) => house.id === id ? { ...house, status } : house))
+    const refreshAfterDeactivation = () => {
       setConfirmationId(null)
+      refreshList()
     }
 
     try {
-      const { data } = await axios.patch<{ data: Pick<House, 'id' | 'status'> }>(
-        `${HOUSES_URL}/${id}/deactivate`,
-      )
-      markInactive(data.data.status)
+      await axios.patch(`${HOUSES_URL}/${id}/deactivate`)
+      refreshAfterDeactivation()
     } catch (error) {
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
       if (status === 409) {
-        markInactive('INACTIVE')
+        refreshAfterDeactivation()
       } else {
         setDeactivationError(status === 404
           ? 'Không tìm thấy khu trọ. Vui lòng tải lại danh sách.'
@@ -198,8 +222,6 @@ export default function HousesPage() {
               </Button>
             </div>
           </div>
-
-          {listError && <ErrorMessage message="Không thể tải danh sách khu trọ." />}
 
           {showForm && (
             <Card className="mb-6">
@@ -283,18 +305,70 @@ export default function HousesPage() {
             </Card>
           )}
 
+          <form
+            role="search"
+            aria-label="Tìm khu trọ của bạn"
+            className="mb-5 flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setQuery({ ...query, name: searchName.trim(), page: 1 })
+            }}
+          >
+            <label className="min-w-[12rem] flex-1 text-sm font-medium">
+              Tìm theo tên khu trọ
+              <input
+                type="search"
+                value={searchName}
+                maxLength={255}
+                disabled={controlsLocked}
+                onChange={(event) => setSearchName(event.target.value)}
+                className="mt-1 block w-full rounded-lg border px-3 py-2"
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Trạng thái
+              <select
+                value={query.status}
+                disabled={controlsLocked}
+                onChange={(event) => setQuery({
+                  name: searchName.trim(),
+                  status: event.target.value as HouseStatusFilter,
+                  page: 1,
+                })}
+                className="mt-1 block rounded-lg border bg-white px-3 py-2"
+              >
+                <option value="">Tất cả</option>
+                <option value="ACTIVE">Đang hoạt động</option>
+                <option value="INACTIVE">Đã ngưng hoạt động</option>
+              </select>
+            </label>
+            <Button type="submit" disabled={controlsLocked}>Tìm kiếm</Button>
+            {(hasFilters || searchName) && (
+              <Button type="button" variant="secondary" disabled={controlsLocked} onClick={clearFilters}>
+                Xóa bộ lọc
+              </Button>
+            )}
+          </form>
+
           {loading ? (
             <div className="flex justify-center py-12">
               <Spinner />
             </div>
-          ) : houses.length === 0 ? (
-            !listError && <EmptyState
-              title="Chưa có khu trọ nào"
-              description="Nhấn '+ Thêm khu trọ' để tạo cơ sở đầu tiên của bạn."
+          ) : listError ? (
+            <div className="space-y-3">
+              <ErrorMessage message="Không thể tải danh sách khu trọ." />
+              <Button variant="secondary" onClick={() => setQuery({ ...query })}>Thử lại</Button>
+            </div>
+          ) : !list?.houses.length ? (
+            <EmptyState
+              title={hasFilters ? 'Không tìm thấy khu trọ phù hợp' : 'Chưa có khu trọ nào'}
+              description={hasFilters
+                ? 'Thử đổi tên tìm kiếm hoặc trạng thái.'
+                : "Nhấn '+ Thêm khu trọ' để tạo cơ sở đầu tiên của bạn."}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {houses.map((h) => (
+              {list.houses.map((h) => (
                 <Card key={h.id}>
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="font-semibold text-lg">{h.name}</h3>
@@ -349,6 +423,31 @@ export default function HousesPage() {
                 </Card>
               ))}
             </div>
+          )}
+          {!loading && !listError && pagination && pagination.totalCount > 0 && (
+            <nav aria-label="Phân trang khu trọ" className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-gray-600" aria-live="polite">
+                Trang {pagination.page} / {pagination.totalPages} · {pagination.totalCount} khu trọ
+              </p>
+              {pagination.totalPages > 1 && (
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={controlsLocked || pagination.page <= 1}
+                    onClick={() => setQuery({ ...query, page: pagination.page - 1 })}
+                  >
+                    Trang trước
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={controlsLocked || pagination.page >= pagination.totalPages}
+                    onClick={() => setQuery({ ...query, page: pagination.page + 1 })}
+                  >
+                    Trang sau
+                  </Button>
+                </div>
+              )}
+            </nav>
           )}
         </div>
       </section>
