@@ -35,7 +35,11 @@ function App() {
           />
           <Route
             path="/houses/:id/electric"
-            element={<ProtectedRoute requiredRole="LANDLORD"><UtilityRatePage /></ProtectedRoute>}
+            element={<ProtectedRoute requiredRole="LANDLORD"><UtilityRatePage key="electric" /></ProtectedRoute>}
+          />
+          <Route
+            path="/houses/:id/water"
+            element={<ProtectedRoute requiredRole="LANDLORD"><UtilityRatePage key="water" kind="water" /></ProtectedRoute>}
           />
         </Routes>
       </AuthProvider>

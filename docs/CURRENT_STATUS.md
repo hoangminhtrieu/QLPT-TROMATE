@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (US-026 nghiệm thu PASS trên Chrome và MySQL local)
+**Last Updated**: 2026-12-10 (US-027 nghiệm thu PASS trên Chrome và MySQL local)
 **Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - IN PROGRESS
 
 ---
@@ -10,13 +10,13 @@
 
 **Status**: Sprint 02 Complete - Backend (10/10 US) + Frontend Integration ✅
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 26 US (US-001 to US-026) ✅ + Frontend
+**Completed**: 27 US (US-001 to US-027) ✅ + Frontend
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 99 US
-**Next Sprint 03 story**: US-027 (giá nước theo ngày hiệu lực, dùng chung lịch sử giá).
+**Not Started**: 98 US
+**Next Sprint 03 story**: US-028 (phí dịch vụ theo kỳ hiệu lực).
 
-**Progress**: 20.8% (26/125 US) + Frontend auth flow integrated
+**Progress**: 21.6% (27/125 US) + Frontend auth flow integrated
 
 ---
 
@@ -30,6 +30,7 @@
 - **US-024 — DONE** (T-024-01 đến T-024-03). Chủ trọ tìm theo tên, lọc theo trạng thái và duyệt 10 khu trọ mỗi trang. API lọc theo chủ sở hữu trước khi đếm và phân trang. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-024-xem-danh-sách-và-lọc-khu-trọ).
 - **US-025 — DONE** (T-025-01 đến T-025-03). Chủ sở hữu nhập mã BIN và số tài khoản ngân hàng theo khu trọ, kiểm tra dữ liệu trên màn hình xác nhận rồi lưu vào MySQL. Kiểm tra định dạng tại form và API. Tra cứu người thụ hưởng và tạo QR thuộc luồng thanh toán. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-025-tài-khoản-ngân-hàng-theo-khu-trọ).
 - **US-026 — DONE** (T-026-01 đến T-026-03). Chủ sở hữu thêm đơn giá điện theo ngày và xem lại các bản giá cũ. Ngày trùng bị từ chối. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-026-giá-điện-theo-ngày-hiệu-lực).
+- **US-027 — DONE** (T-027-01 đến T-027-03). Chủ sở hữu đặt giá nước theo đồng hồ hoặc theo người. Mỗi ngày hiệu lực lưu một bản giá và cách tính riêng. [Test Evidence](TEST_EVIDENCE.md#sprint-03--us-027-giá-nước-theo-ngày-và-cách-tính).
 - Giao diện tìm kiếm công khai thuộc Sprint 11.
 
 ---

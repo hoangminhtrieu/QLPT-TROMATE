@@ -84,10 +84,16 @@ model UtilityRate {
   type          String   @db.VarChar(10)
   price         Decimal  @db.Decimal(10, 2)
   effectiveFrom DateTime @map("effective_from") @db.Date
+  billingMode   WaterBillingMode? @map("billing_mode")
   house         House    @relation(fields: [houseId], references: [id], onDelete: Restrict)
 
   @@unique([houseId, type, effectiveFrom])
   @@map("utility_rate")
+}
+
+enum WaterBillingMode {
+  METERED
+  PER_PERSON
 }
 
 // Room model (Sprint 02 - Resource Ownership)

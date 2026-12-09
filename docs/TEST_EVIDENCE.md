@@ -7,6 +7,16 @@
 
 ## Test Evidence Log
 
+### Sprint 03 — US-027 Giá nước theo ngày và cách tính
+
+**2026-12-10 — PASS** (T-027-03)
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Chrome DevTools MCP | Đổi từ theo đồng hồ sang theo người, lưu giá mới và tải lại thấy cả hai mức cùng ngày hiệu lực. |
+| API và MySQL local | Kiểm tra kiểu tính bắt buộc, ngày trùng, quyền sở hữu và giá điện độc lập. MySQL giữ phương thức tính và giá từng kỳ. |
+| Chất lượng mã | 54 targeted tests PASS, 0 FAIL. Lint PASS với cảnh báo cũ. Typecheck, build và migration MySQL PASS. |
+
 ### Sprint 03 — US-026 Giá điện theo ngày hiệu lực
 
 **2026-12-10 — PASS** (T-026-03)

@@ -1,0 +1,1 @@
+ALTER TABLE utility_rate ADD COLUMN billing_mode ENUM('METERED', 'PER_PERSON') NULL;

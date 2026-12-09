@@ -11,6 +11,7 @@ interface Rate {
   id: number
   price: string
   effectiveFrom: string
+  billingMode?: 'METERED' | 'PER_PERSON' | null
 }
 
 interface Rates {
@@ -18,14 +19,23 @@ interface Rates {
   rates: Rate[]
 }
 
-export default function UtilityRatePage() {
+const modes = {
+  METERED: { label: 'Theo đồng hồ', unit: 'đ/m³' },
+  PER_PERSON: { label: 'Theo người', unit: 'đ/người' },
+}
+
+export default function UtilityRatePage({ kind = 'electric' }: { kind?: 'electric' | 'water' }) {
   const { id } = useParams()
-  const url = '/api/v1/houses/' + id + '/utility-rates/electric'
+  const isWater = kind === 'water'
+  const title = isWater ? 'Giá nước' : 'Giá điện'
+  const rateName = title.toLowerCase()
+  const url = '/api/v1/houses/' + id + '/utility-rates/' + kind
   const [data, setData] = useState<Rates | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [retry, setRetry] = useState(0)
   const [price, setPrice] = useState('')
   const [effectiveFrom, setEffectiveFrom] = useState('')
+  const [billingMode, setBillingMode] = useState<keyof typeof modes>('METERED')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -49,7 +59,9 @@ export default function UtilityRatePage() {
     }
     setSaving(true)
     try {
-      const response = await axios.post<{ data: Rate }>(url, { price: amount, effectiveFrom })
+      const response = await axios.post<{ data: Rate }>(url, {
+        price: amount, effectiveFrom, billingMode: isWater ? billingMode : undefined,
+      })
       setData((previous) => previous && ({
         ...previous,
         rates: [response.data.data, ...previous.rates]
@@ -59,9 +71,9 @@ export default function UtilityRatePage() {
       setEffectiveFrom('')
     } catch (cause) {
       const status = axios.isAxiosError(cause) ? cause.response?.status : undefined
-      setError(status === 409 ? 'Ngày này đã có giá điện. Hãy chọn ngày hiệu lực khác.'
+      setError(status === 409 ? 'Ngày này đã có ' + rateName + '. Hãy chọn ngày hiệu lực khác.'
         : status === 400 ? 'Đơn giá hoặc ngày hiệu lực không hợp lệ.'
-          : 'Không thể lưu giá điện. Vui lòng thử lại.')
+          : 'Không thể lưu ' + rateName + '. Vui lòng thử lại.')
     } finally {
       setSaving(false)
     }
@@ -72,14 +84,24 @@ export default function UtilityRatePage() {
       <section className="section">
         <div className="page-container max-w-3xl space-y-4">
           <Link to="/houses" className="text-primary-700">← Quản lý khu trọ</Link>
-          <h1 className="text-2xl font-bold">Giá điện{data && ' · ' + data.houseName}</h1>
-          {loadError ? <ErrorMessage message="Không thể tải giá điện." onRetry={() => setRetry(retry + 1)} />
-            : !data ? <p role="status">Đang tải giá điện…</p> : (
+          <h1 className="text-2xl font-bold">{title}{data && ' · ' + data.houseName}</h1>
+          {loadError ? <ErrorMessage message={'Không thể tải ' + rateName + '.'} onRetry={() => setRetry(retry + 1)} />
+            : !data ? <p role="status">Đang tải {rateName}…</p> : (
               <>
                 <Card>
                   <form onSubmit={save} className="space-y-3">
+                    {isWater && (
+                      <label className="block">
+                        Cách tính giá nước
+                        <select className="mt-1 block w-full rounded border px-3 py-2" value={billingMode}
+                          onChange={(event) => setBillingMode(event.target.value as keyof typeof modes)}>
+                          <option value="METERED">Theo đồng hồ</option>
+                          <option value="PER_PERSON">Theo người</option>
+                        </select>
+                      </label>
+                    )}
                     <label className="block">
-                      Đơn giá (đ/kWh)
+                      Đơn giá ({isWater ? modes[billingMode].unit : 'đ/kWh'})
                       <input className="mt-1 block w-full rounded border px-3 py-2" required inputMode="decimal"
                         value={price} onChange={(event) => setPrice(event.target.value)} />
                     </label>
@@ -90,24 +112,25 @@ export default function UtilityRatePage() {
                         onChange={(event) => setEffectiveFrom(event.target.value)} />
                     </label>
                     {error && <p className="text-danger-700" role="alert">{error}</p>}
-                    <Button type="submit" loading={saving}>Lưu giá điện</Button>
+                    <Button type="submit" loading={saving}>Lưu {rateName}</Button>
                   </form>
                 </Card>
                 <Card>
-                  <h2 className="font-semibold">Lịch sử giá điện</h2>
+                  <h2 className="font-semibold">Lịch sử {rateName}</h2>
                   {data.rates.length ? (
                     <table className="mt-2 w-full text-left">
-                      <thead><tr><th>Hiệu lực từ</th><th>Đơn giá</th></tr></thead>
+                      <thead><tr><th>Hiệu lực từ</th>{isWater && <th>Cách tính</th>}<th>Đơn giá</th></tr></thead>
                       <tbody>
                         {data.rates.map((rate) => (
                           <tr key={rate.id} className="border-t">
                             <td className="py-2">{rate.effectiveFrom.slice(0, 10)}</td>
-                            <td>{Number(rate.price).toLocaleString('vi-VN')} đ/kWh</td>
+                            {isWater && <td>{rate.billingMode ? modes[rate.billingMode].label : '—'}</td>}
+                            <td>{Number(rate.price).toLocaleString('vi-VN')} {rate.billingMode ? modes[rate.billingMode].unit : 'đ/kWh'}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  ) : <p>Chưa có giá điện.</p>}
+                  ) : <p>Chưa có {rateName}.</p>}
                 </Card>
               </>
             )}

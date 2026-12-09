@@ -418,7 +418,10 @@ export default function HousesPage() {
                         Tài khoản ngân hàng
                       </Button>
                       {!controlsLocked && !showForm && (
-                        <Link className="btn-secondary" to={'/houses/' + h.id + '/electric'}>Giá điện</Link>
+                        <>
+                          <Link className="btn-secondary" to={'/houses/' + h.id + '/electric'}>Giá điện</Link>
+                          <Link className="btn-secondary" to={'/houses/' + h.id + '/water'}>Giá nước</Link>
+                        </>
                       )}
                       {h.status === 'ACTIVE' && (
                         <Button
