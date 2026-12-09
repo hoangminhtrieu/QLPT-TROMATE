@@ -11,6 +11,7 @@
 
 - Cấu hình CI sinh Prisma Client trước typecheck và dùng Node 22/24 phù hợp với jsdom. MySQL chạy riêng trong mỗi job. Server test chạy tuần tự để các test audit dùng chung cơ sở dữ liệu không xóa fixture của nhau.
 - Hai bộ test auth được đồng bộ với request, logout, audit và session hiện tại. Chỉ thay đổi fixture và assertion. 51 test liên quan PASS tại local.
+- **US-020, 2026-12-10.** Truy vấn audit và metadata cùng áp dụng giới hạn 100 khi yêu cầu `limit=200`. Bài kiểm thử giới hạn PASS. Toàn bộ test đã theo dõi trên MySQL tạm PASS (125 server, 6 client), typecheck PASS. Checkpoint Sprint 03 giữ nguyên.
 
 ### Sprint 03 — US-030 Tổng quan khu trọ và phòng
 

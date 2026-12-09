@@ -47,6 +47,7 @@ export async function logAuditEvent(input: AuditLogInput): Promise<void> {
  */
 export async function getAuditLogs(filter: AuditLogFilter) {
   const { userId, action, resource, startDate, endDate, limit = 50, offset = 0 } = filter;
+  const pageSize = Math.min(limit, 100);
 
   const where: any = {};
   if (userId) where.userId = userId;
@@ -63,7 +64,7 @@ export async function getAuditLogs(filter: AuditLogFilter) {
     prisma.auditLog.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      take: Math.min(limit, 100), // Max 100 per page
+      take: pageSize,
       skip: offset,
     }),
     prisma.auditLog.count({ where }),
@@ -82,7 +83,7 @@ export async function getAuditLogs(filter: AuditLogFilter) {
       createdAt: log.createdAt,
     })),
     total,
-    limit,
+    limit: pageSize,
     offset,
   };
 }
