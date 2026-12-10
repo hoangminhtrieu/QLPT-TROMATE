@@ -33,11 +33,13 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
     setMobileMenuOpen(false)
     navigate(quickQuery.trim() ? `/?q=${encodeURIComponent(quickQuery.trim())}#featured-rooms` : '/#featured-rooms')
   }
+  const toggleMenu = (menu: 'find' | 'explore') => {
+    setOpenMenu((current) => current === menu ? null : menu)
+  }
 
   return (
     <header
       className="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-50"
-      onMouseLeave={() => setOpenMenu(null)}
     >
       <div className="page-container">
         <div className="flex items-center justify-between h-16 gap-4">
@@ -64,26 +66,39 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
           {/* Quick Search (Desktop) */}
           <form onSubmit={handleQuickSearch} className="hidden lg:flex items-center flex-1 max-w-xs">
             <div className="relative w-full">
-              <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <button type="submit" aria-label="Xem tiêu chí tìm phòng" className="absolute inset-y-0 left-0 grid place-items-center w-9 rounded-full text-teal-700">
+                <SearchIcon className="w-4 h-4" />
+              </button>
               <input
                 type="search"
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Tìm khu vực, loại phòng..."
-                aria-label="Tìm kiếm nhanh"
+                placeholder="Nhập khu vực, loại phòng..."
+                aria-label="Tiêu chí tìm phòng"
                 className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-transparent rounded-full focus:bg-white focus:border-teal-500 focus:outline-none transition-colors"
               />
             </div>
           </form>
 
           {/* Desktop Mega-Menu Navigation */}
-          <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-1">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden md:flex items-center gap-1"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && openMenu) {
+                event.currentTarget.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus()
+                setOpenMenu(null)
+              }
+            }}
+          >
             {/* Mega Menu: Tìm phòng */}
             <div className="relative">
               <button
                 type="button"
-                onMouseEnter={() => setOpenMenu('find')}
-                onClick={() => setOpenMenu(openMenu === 'find' ? null : 'find')}
+                onClick={() => toggleMenu('find')}
                 aria-expanded={openMenu === 'find'}
                 className="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
               >
@@ -97,10 +112,10 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                     </p>
                     <ul className="space-y-1.5">
                       {[
-                        { label: 'Phòng đơn tiêu chuẩn', href: '/#discovery' },
-                        { label: 'Studio khép kín', href: '/#discovery' },
-                        { label: 'Căn hộ mini', href: '/#discovery' },
-                        { label: 'Phòng ở ghép', href: '/#discovery' },
+                        { label: 'Phòng đơn tiêu chuẩn', href: '/#phong-don' },
+                        { label: 'Studio khép kín', href: '/#studio' },
+                        { label: 'Căn hộ mini', href: '/#can-ho-mini' },
+                        { label: 'Phòng ở ghép', href: '/#phong-o-ghep' },
                       ].map((item) => (
                         <li key={item.label}>
                           <a
@@ -118,13 +133,13 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                   <div className="bg-slate-50 rounded-xl p-3.5 flex flex-col justify-between">
                     <div>
                       <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-2">
-                        Sprint 11 · Planned
+                        Đang phát triển
                       </span>
                       <p className="text-sm font-semibold text-slate-900 mb-1">
                         Marketplace tìm phòng
                       </p>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Tìm kiếm theo bản đồ, lọc giá thuê và xem trạng thái phòng trống theo thời gian thực.
+                        Tìm kiếm theo bản đồ và lọc giá thuê thuộc kế hoạch Sprint 11.
                       </p>
                     </div>
                     <a
@@ -143,8 +158,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
             <div className="relative">
               <button
                 type="button"
-                onMouseEnter={() => setOpenMenu('explore')}
-                onClick={() => setOpenMenu(openMenu === 'explore' ? null : 'explore')}
+                onClick={() => toggleMenu('explore')}
                 aria-expanded={openMenu === 'explore'}
                 className="px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
               >
@@ -257,12 +271,15 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
           <div id="mobile-navigation" className="md:hidden border-t border-slate-200 py-4 space-y-2">
             <form onSubmit={handleQuickSearch} className="mb-3">
               <div className="relative">
-                <SearchIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <button type="submit" aria-label="Xem tiêu chí tìm phòng" className="absolute inset-y-0 left-0 grid place-items-center w-9 rounded-lg text-teal-700">
+                  <SearchIcon className="w-4 h-4" />
+                </button>
                 <input
                   type="search"
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
-                  placeholder="Tìm khu vực, loại phòng..."
+                  placeholder="Nhập khu vực, loại phòng..."
+                  aria-label="Tiêu chí tìm phòng"
                   className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>

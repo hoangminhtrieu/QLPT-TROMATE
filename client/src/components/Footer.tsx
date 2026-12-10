@@ -14,7 +14,7 @@ export default function Footer() {
               <span className="text-lg font-bold text-white">TrọMate</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Nền tảng PropTech quản lý khu trọ, cấu hình chi phí minh bạch và kết nối người thuê theo Product Backlog chính thức.
+              Quản lý khu trọ, cấu hình chi phí và phân quyền cộng tác viên.
             </p>
           </div>
 
@@ -23,7 +23,7 @@ export default function Footer() {
               Người tìm trọ
             </h3>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><a href="/#featured-rooms" className="hover:text-teal-300">Phòng trọ nổi bật</a></li>
+              <li><a href="/#featured-rooms" className="hover:text-teal-300">Tìm phòng trọ</a></li>
               <li><a href="/#discovery" className="hover:text-teal-300">Khám phá theo nhu cầu</a></li>
               <li><a href="/#truerent" className="hover:text-teal-300">Tìm hiểu TrueRent</a></li>
             </ul>
@@ -54,7 +54,6 @@ export default function Footer() {
 
         <div className="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span>© {currentYear} TrọMate — Đồ án chuyên ngành PropTech All-in-One.</span>
-          <span>Màu nhận diện: Navy · Teal · Cream</span>
         </div>
       </div>
     </footer>

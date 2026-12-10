@@ -7,6 +7,14 @@
 
 ## Test Evidence Log
 
+### Premium UI — Checkpoint 1 Trang chủ
+
+**2026-12-10 — PASS**
+
+- **Chrome desktop và mobile (360 × 800).** Kiểm tra bố cục, mega-menu dẫn đúng đến mục Studio, menu mobile và ô tìm nhanh, biểu mẫu hero cuộn đến trạng thái Marketplace và hiển thị tiêu chí, logo trở về đầu trang. Liên kết đăng nhập mở `/login`. Truy cập `/houses` khi chưa có phiên chuyển đến `/login`.
+- **Kiểm thử tự động.** 10 test client và 53 test backend mục tiêu cho xác thực, quyền sở hữu, tìm khu trọ và tổng quan khu trọ PASS. Lint PASS với cảnh báo có sẵn. Typecheck và build của cả ba workspace PASS.
+- **Phạm vi nghiệm thu.** Commit nền `594cf4c`. Đối chiếu `ProductBacklog.xlsx` và Acceptance Criteria US-086, US-101 đến US-106 trong `Sprint_Backlog_PropTech_120_US_V4.xlsx`. Trạng thái Marketplace công khai là “Đang phát triển” và các US tìm phòng công khai chưa được nghiệm thu.
+
 ### Sprint 03 — GitHub Actions
 
 - Cấu hình CI sinh Prisma Client trước typecheck và dùng Node 22/24 phù hợp với jsdom. MySQL chạy riêng trong mỗi job. Server test chạy tuần tự để các test audit dùng chung cơ sở dữ liệu không xóa fixture của nhau.

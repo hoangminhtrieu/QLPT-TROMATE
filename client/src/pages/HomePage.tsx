@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { FormEvent, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
 import {
@@ -20,24 +20,28 @@ import { useAuth } from '../services/authContext'
 
 const ROOM_CATEGORIES = [
   {
+    id: 'phong-don',
     title: 'Phòng đơn',
     desc: 'Gọn gàng, tối ưu chi phí cho sinh viên và người đi làm.',
     icon: HomeIcon,
     tag: 'Sprint 11 · Planned',
   },
   {
+    id: 'studio',
     title: 'Studio',
     desc: 'Không gian khép kín hiện đại, đầy đủ tiện nghi cơ bản.',
     icon: KeyIcon,
     tag: 'Sprint 11 · Planned',
   },
   {
+    id: 'can-ho-mini',
     title: 'Căn hộ mini',
     desc: 'Diện tích rộng rãi, tách biệt khu bếp và sinh hoạt.',
     icon: BuildingIcon,
     tag: 'Sprint 11 · Planned',
   },
   {
+    id: 'phong-o-ghep',
     title: 'Phòng ở ghép',
     desc: 'Chia sẻ chi phí thuê và điện nước minh bạch theo đầu người.',
     icon: UsersIcon,
@@ -53,20 +57,32 @@ const TRUE_RENT_ITEMS = [
 
 export default function HomePage() {
   const { user } = useAuth()
+  const pageLocation = useLocation()
+  const navigate = useNavigate()
+  const heroSection = useRef<HTMLElement>(null)
+  const marketplaceHeading = useRef<HTMLHeadingElement>(null)
   const [location, setLocation] = useState('')
   const [priceRange, setPriceRange] = useState('')
   const [roomType, setRoomType] = useState('')
-  const [searchNotice, setSearchNotice] = useState<string | null>(null)
+  const searchParams = new URLSearchParams(pageLocation.search)
+  const criteria = [searchParams.get('q'), searchParams.get('price'), searchParams.get('type')].filter(Boolean)
+
+  useEffect(() => {
+    if (pageLocation.hash === '#featured-rooms') {
+      marketplaceHeading.current?.focus()
+      marketplaceHeading.current?.scrollIntoView?.({ block: 'start' })
+    } else if (!pageLocation.hash) {
+      heroSection.current?.scrollIntoView?.({ block: 'start' })
+    }
+  }, [pageLocation])
 
   const handleHeroSearch = (e: FormEvent) => {
     e.preventDefault()
-    const parts = [location.trim(), priceRange, roomType].filter(Boolean)
-    setSearchNotice(
-      parts.length > 0
-        ? `Đã ghi nhận tiêu chí (${parts.join(' · ')}). Chức năng tìm kiếm Marketplace công khai thuộc Sprint 11 (Đang phát triển).`
-        : 'Chức năng tìm kiếm phòng công khai thuộc Sprint 11 (Đang phát triển). Chủ trọ có thể đăng nhập để quản lý khu trọ thực tế ngay.',
-    )
-    document.getElementById('featured-rooms')?.scrollIntoView({ behavior: 'smooth' })
+    const params = new URLSearchParams()
+    if (location.trim()) params.set('q', location.trim())
+    if (priceRange) params.set('price', priceRange)
+    if (roomType) params.set('type', roomType)
+    navigate({ pathname: '/', search: params.toString(), hash: '#featured-rooms' })
   }
 
   const landlordTarget = user?.roles?.includes('LANDLORD') ? '/houses' : user ? '/dashboard' : '/login'
@@ -74,7 +90,7 @@ export default function HomePage() {
   return (
     <Layout role="guest" showSidebar={false}>
       {/* B. HERO FULL-WIDTH */}
-      <section className="relative bg-[#0B1F33] text-white overflow-hidden">
+      <section ref={heroSection} className="relative scroll-mt-16 bg-[#0B1F33] text-white overflow-hidden">
         <img
           src="/images/hero-residence.jpg"
           alt="Không gian khu căn hộ và nhà trọ hiện đại"
@@ -103,6 +119,8 @@ export default function HomePage() {
           {/* Search Bar */}
           <form
             onSubmit={handleHeroSearch}
+            aria-label="Xem tiêu chí tìm phòng"
+            aria-describedby="hero-search-note"
             className="bg-white rounded-2xl p-3 sm:p-4 shadow-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-slate-900"
           >
             <div className="lg:col-span-4">
@@ -161,60 +179,50 @@ export default function HomePage() {
                 className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-[#0F2942] hover:bg-[#153A5B] text-white text-sm font-semibold transition-colors"
               >
                 <SearchIcon className="w-4 h-4" />
-                <span>Tìm phòng</span>
+                <span>Xem tiêu chí</span>
               </button>
             </div>
+            <p id="hero-search-note" className="text-xs text-slate-600 sm:col-span-2 lg:col-span-12 px-1">
+              Tìm kiếm phòng công khai đang phát triển.
+            </p>
           </form>
         </div>
       </section>
 
       {/* C. PHÒNG TRỌ NỔI BẬT (Honest PLANNED State) */}
-      <section id="featured-rooms" className="py-16 bg-[#FAF9F6] border-b border-slate-200">
+      <section id="featured-rooms" aria-labelledby="marketplace-heading" className="scroll-mt-16 py-16 bg-[#FAF9F6] border-b border-slate-200">
         <div className="page-container">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
               <span className="inline-block text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
                 Marketplace · Sprint 11
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-                Phòng trọ nổi bật
+              <h2 id="marketplace-heading" ref={marketplaceHeading} tabIndex={-1} className="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900">
+                Tìm phòng trọ
               </h2>
             </div>
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-              Đang phát triển (Chưa có API listing công khai)
+              Đang phát triển
             </span>
           </div>
 
-          {searchNotice && (
-            <div className="mb-6 p-4 rounded-xl bg-teal-50 border border-teal-200 text-sm text-teal-900">
-              {searchNotice}
+          <Card className="flex items-start gap-4" role="status">
+            <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
+              <BuildingIcon aria-hidden="true" className="h-6 w-6" />
             </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[1, 2, 3].map((slot) => (
-              <Card key={slot} className="overflow-hidden border-dashed border-slate-300 bg-white">
-                <div className="h-44 bg-slate-100 rounded-lg mb-4 flex flex-col items-center justify-center text-slate-400">
-                  <BuildingIcon className="w-10 h-10 mb-2" />
-                  <span className="text-xs font-medium">Khung hiển thị tin đăng #{slot}</span>
-                </div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                    PLANNED · Sprint 09–11
-                  </span>
-                  <span className="text-xs text-slate-400">Chưa có dữ liệu thật</span>
-                </div>
-                <p className="text-sm text-slate-600">
-                  Danh sách phòng trống thực tế sẽ tự động hiển thị tại đây khi module Đăng tin & Tìm kiếm hoàn thành.
-                </p>
-              </Card>
-            ))}
-          </div>
+            <div className="min-w-0 space-y-1">
+              <h3 className="font-semibold text-slate-900">Tin đăng công khai chưa khả dụng</h3>
+              <p className="text-sm text-slate-600">Tính năng tìm phòng sẽ mở khi Marketplace có dữ liệu tin đăng công khai.</p>
+              {criteria.length > 0 && (
+                <p className="break-words text-sm text-teal-800">Tiêu chí đã nhập · {criteria.join(' · ')}</p>
+              )}
+            </div>
+          </Card>
         </div>
       </section>
 
       {/* D. KHÁM PHÁ THEO NHU CẦU */}
-      <section id="discovery" className="py-16 bg-white border-b border-slate-200">
+      <section id="discovery" className="scroll-mt-16 py-16 bg-white border-b border-slate-200">
         <div className="page-container">
           <div className="max-w-2xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
@@ -228,7 +236,7 @@ export default function HomePage() {
             {ROOM_CATEGORIES.map((cat) => {
               const Icon = cat.icon
               return (
-                <Card key={cat.title} hover className="flex flex-col justify-between">
+                <Card key={cat.id} id={cat.id} className="scroll-mt-20 flex flex-col justify-between">
                   <div>
                     <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-4">
                       <Icon className="w-5 h-5" />
@@ -245,7 +253,7 @@ export default function HomePage() {
       </section>
 
       {/* E. TRỌMATE TRUE RENT */}
-      <section id="truerent" className="py-16 bg-[#FAF9F6] border-b border-slate-200">
+      <section id="truerent" className="scroll-mt-16 py-16 bg-[#FAF9F6] border-b border-slate-200">
         <div className="page-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6">
@@ -319,7 +327,7 @@ export default function HomePage() {
       </section>
 
       {/* F. TIN CẬY VÀ MINH BẠCH */}
-      <section id="trust" className="py-16 bg-white border-b border-slate-200">
+      <section id="trust" className="scroll-mt-16 py-16 bg-white border-b border-slate-200">
         <div className="page-container">
           <div className="max-w-2xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
@@ -356,7 +364,7 @@ export default function HomePage() {
       </section>
 
       {/* G. DÀNH CHO CHỦ TRỌ (Dark Navy Section) */}
-      <section id="landlord-section" className="py-16 bg-[#0F2942] text-white">
+      <section id="landlord-section" className="scroll-mt-16 py-16 bg-[#0F2942] text-white">
         <div className="page-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8">
