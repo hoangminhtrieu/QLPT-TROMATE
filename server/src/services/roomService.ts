@@ -32,7 +32,17 @@ export async function listOwnerRooms(houseId: number, ownerId: number) {
     },
   })
   if (!house) throw new RoomError(404, 'HOUSE_NOT_FOUND', 'Không tìm thấy khu trọ')
-  return house
+
+  return {
+    ...house,
+    rooms: house.rooms.map((room) => {
+      const missingListingFields: Array<'monthlyRent' | 'area' | 'photos'> = []
+      if (room.monthlyRent <= 0) missingListingFields.push('monthlyRent')
+      if (room.area === null || room.area <= 0) missingListingFields.push('area')
+      if (room._count.photos === 0) missingListingFields.push('photos')
+      return { ...room, missingListingFields }
+    }),
+  }
 }
 
 export async function createOwnerRoom(

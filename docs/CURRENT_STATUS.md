@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 04, 8/10 US PASS)
+**Last Updated**: 2026-12-10 (Sprint 04, hậu kiểm US-037 và US-040)
 **Current Sprint**: Sprint 04 (Phòng & tài sản) — 8/10 US PASS, 2 US chờ Marketplace
 
 ---
@@ -29,8 +29,8 @@
 ### Sprint 04 — Phòng & tài sản
 
 - **PASS:** US-031 thêm phòng, US-032 sửa mô tả/giá/sức chứa, US-033 ảnh phòng, US-034 kiểm kê, US-035 sơ đồ trạng thái, US-036 bảo trì, US-038 lịch sử hợp đồng, US-039 biên bản bàn giao.
-- **US-037 — BLOCKED:** Chủ trọ lưu/bỏ cờ ẩn và vẫn xem được phòng trong quản lý. Tiêu chí loại phòng ẩn khỏi danh sách công khai chờ API Marketplace.
-- **US-040 — BLOCKED:** Chủ trọ thấy cảnh báo thiếu giá, diện tích và ảnh. Tiêu chí chặn phát hành bài đồng bộ thiếu trường chờ luồng phát hành Marketplace. [Test Evidence](TEST_EVIDENCE.md#sprint-04--quản-lý-phòng).
+- **US-037 — BLOCKED:** Hậu kiểm PASS lưu/bỏ cờ ẩn trong MySQL, quyền sở hữu và loại phòng ẩn khỏi hai nguồn phòng có xác thực của cộng tác viên. Tiêu chí danh sách công khai chờ US-086 (Sprint 09).
+- **US-040 — BLOCKED:** Hậu kiểm PASS cảnh báo thiếu giá, diện tích và ảnh. API quản lý tính cảnh báo từ dữ liệu MySQL mỗi lần tải. Tiêu chí chặn phát hành tin đồng bộ thiếu trường chờ luồng đăng tin Marketplace (US-081, Sprint 09). Biên bản bàn giao thuộc US-039. [Test Evidence](TEST_EVIDENCE.md#sprint-04--hậu-kiểm-us-037-và-us-040).
 
 ### Sprint 03 — Khu trọ & cấu hình
 

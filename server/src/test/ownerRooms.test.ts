@@ -56,11 +56,13 @@ beforeAll(async () => {
   ownerId = owner.id
   token = owner.token
   otherToken = (await createAccount('LANDLORD', 'other')).token
-  collaboratorToken = (await createAccount('COLLABORATOR', 'collaborator')).token
+  const collaborator = await createAccount('COLLABORATOR', 'collaborator')
+  collaboratorToken = collaborator.token
   const houses = await Promise.all(['A', 'B'].map((letter) => prisma.house.create({
     data: { ownerId, name: `${fixture} ${letter}`, address: 'Khu trọ kiểm thử' },
   })))
   ;[firstHouse, secondHouse] = houses.map((house) => house.id)
+  await prisma.houseCollaborator.create({ data: { houseId: firstHouse, userId: collaborator.id } })
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()
@@ -203,17 +205,71 @@ describe('Owner room API on MySQL', () => {
     })
   })
 
-  it('stores a private visibility flag and photo counts without removing owner room data [US-037, US-040 private scope]', async () => {
-    const room = await createFixtureRoom('QA40')
+  it('persists the visibility flag, retains owner data and filters both assigned feeds [US-037]', async () => {
+    const room = await createFixtureRoom('QA37')
+    const path = `${firstHouse}/rooms/${room.id}/visibility`
+    const ownerRooms = `${firstHouse}/rooms`
+    const assigned = async () => {
+      const headers = { Authorization: `Bearer ${collaboratorToken}` }
+      const responses = await Promise.all(['rooms', 'houses'].map((resource) =>
+        fetch(`${origin}/api/v1/collaborator/${resource}`, { headers })))
+      expect(responses.map((response) => response.status)).toEqual([200, 200])
+      const [flat, byHouse] = await Promise.all(responses.map((response) => response.json())) as [
+        { data: { id: number }[] }, { data: { houseId: number; rooms: { id: number }[] }[] },
+      ]
+      return [flat.data.map(({ id }) => id), byHouse.data.find(({ houseId }) => houseId === firstHouse)?.rooms.map(({ id }) => id)]
+    }
+    expect(await assigned()).toEqual([expect.arrayContaining([room.id]), expect.arrayContaining([room.id])])
+    for (const [auth, status] of [[null, 401], [collaboratorToken, 403], [otherToken, 404]] as const) {
+      expect((await rooms(path, 'PATCH', { isHidden: true }, auth)).status).toBe(status)
+    }
+    expect((await rooms(`${secondHouse}/rooms/${room.id}/visibility`, 'PATCH', { isHidden: true })).status).toBe(404)
+    expect((await rooms(path, 'PATCH', { isHidden: 'true' })).status).toBe(400)
+    expect(await prisma.room.findUnique({ where: { id: room.id } })).toMatchObject({ isHidden: false })
+    expect((await rooms(path, 'PATCH', { isHidden: true })).status).toBe(204)
+    expect(await prisma.room.findUnique({ where: { id: room.id } })).toMatchObject({
+      isHidden: true, roomNumber: room.roomNumber, monthlyRent: room.monthlyRent, area: room.area, status: room.status,
+    })
+    expect(await (await rooms(ownerRooms)).json()).toMatchObject({
+      data: { rooms: expect.arrayContaining([expect.objectContaining({ id: room.id, isHidden: true })]) },
+    })
+    for (const ids of await assigned()) {
+      expect(ids).toBeDefined()
+      expect(ids).not.toContain(room.id)
+    }
+    const anonymous = await Promise.all([
+      rooms(ownerRooms, 'GET', undefined, null),
+      ...['rooms', 'houses'].map((resource) => fetch(`${origin}/api/v1/collaborator/${resource}`)),
+    ])
+    expect(anonymous.map((response) => response.status)).toEqual([401, 401, 401])
+    expect((await rooms(path, 'PATCH', { isHidden: false })).status).toBe(204)
+    expect(await prisma.room.findUnique({ where: { id: room.id } })).toMatchObject({ isHidden: false })
+    expect(await assigned()).toEqual([expect.arrayContaining([room.id]), expect.arrayContaining([room.id])])
+  })
+
+  it('reports missing price, area and actual photos on each fresh owner request [US-040]', async () => {
+    const room = await prisma.room.create({ data: { houseId: firstHouse, roomNumber: 'QA40', monthlyRent: 0 } })
     const path = `${firstHouse}/rooms/${room.id}`
-    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: true }, otherToken)).status).toBe(404)
-    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: true })).status).toBe(204)
-    const empty = await (await rooms(`${firstHouse}/rooms`)).json() as { data: { rooms: unknown[] } }
-    expect(empty.data.rooms).toContainEqual(expect.objectContaining({ id: room.id, isHidden: true, _count: { photos: 0 } }))
-    expect((await uploadPhoto(`${path}/photos`, png)).status).toBe(201)
-    const populated = await (await rooms(`${firstHouse}/rooms`)).json() as { data: { rooms: unknown[] } }
-    expect(populated.data.rooms).toContainEqual(expect.objectContaining({ id: room.id, isHidden: true, _count: { photos: 1 } }))
-    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: false })).status).toBe(204)
-    expect(await prisma.room.findUnique({ where: { id: room.id } })).toMatchObject({ isHidden: false, monthlyRent: room.monthlyRent })
+    const ownerRooms = `${firstHouse}/rooms`
+    const expectMissing = async (...fields: string[]) => {
+      expect(await (await rooms(ownerRooms)).json()).toMatchObject({
+        data: { rooms: expect.arrayContaining([expect.objectContaining({ id: room.id, missingListingFields: fields })]) },
+      })
+    }
+    await expectMissing('monthlyRent', 'area', 'photos')
+    await prisma.room.update({ where: { id: room.id }, data: { area: 0 } })
+    await expectMissing('monthlyRent', 'area', 'photos')
+    expect((await rooms(path, 'PUT', { monthlyRent: -1, capacity: null, description: null })).status).toBe(400)
+    expect((await rooms(path, 'PUT', { monthlyRent: 2_000_000, capacity: null, description: null })).status).toBe(204)
+    await expectMissing('area', 'photos')
+    await prisma.room.update({ where: { id: room.id }, data: { area: 18 } })
+    await expectMissing('photos')
+    const photo = await uploadPhoto(`${path}/photos`, png)
+    expect(photo.status).toBe(201)
+    await expectMissing()
+    const { data: { id: photoId } } = await photo.json() as { data: { id: number } }
+    expect((await rooms(`${path}/photos/${photoId}`, 'DELETE')).status).toBe(204)
+    await expectMissing('photos')
+    expect((await rooms(ownerRooms, 'GET', undefined, otherToken)).status).toBe(404)
   })
 })

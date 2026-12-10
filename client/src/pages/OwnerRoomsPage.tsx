@@ -20,7 +20,7 @@ type Room = {
   status: string
   isHidden: boolean
   description: string | null
-  _count: { photos: number }
+  missingListingFields: ('monthlyRent' | 'area' | 'photos')[]
 }
 type HouseRooms = { id: number; name: string; rooms: Room[] }
 type Lease = { id: number; startDate: string; endDate: string | null; monthlyRent: number; status: string }
@@ -30,6 +30,7 @@ const roomStatuses: Record<string, { text: string; className: string }> = {
   OCCUPIED: { text: 'Đang thuê', className: 'badge-primary' },
   MAINTENANCE: { text: 'Bảo trì', className: 'badge-warning' },
 }
+const listingFieldLabels = { monthlyRent: 'giá thuê', area: 'diện tích', photos: 'ảnh phòng' }
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const date = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC' })
 
@@ -202,11 +203,7 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
                 {house.rooms.map((room) => {
                   const status = roomStatuses[room.status] ?? { text: room.status, className: 'badge-neutral' }
                   const canMaintain = room.status === 'AVAILABLE' || room.status === 'MAINTENANCE'
-                  const missing = [
-                    room.monthlyRent <= 0 && 'giá thuê',
-                    (room.area ?? 0) <= 0 && 'diện tích',
-                    room._count.photos === 0 && 'ảnh phòng',
-                  ].filter(Boolean)
+                  const missing = room.missingListingFields.map((field) => listingFieldLabels[field])
                   return (
                     <Card key={room.id} className="min-w-0 border border-slate-200">
                       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -30,6 +30,14 @@
 - **Kiểm tra cuối.** 18 test backend mục tiêu PASS. Toàn bộ test đã theo dõi PASS (134 backend, 11 client). Migration MySQL, lint, typecheck và build PASS. Windows khóa DLL Prisma đang dùng. Mã Prisma Client đã sinh và DLL hiện có trùng SHA-256 với bản Prisma định ghi.
 - **US-037 và US-040 chưa nghiệm thu.** Đã kiểm tra lưu cờ ẩn và dữ liệu quản trị, cập nhật số ảnh thật và cảnh báo thiếu ảnh. Tiêu chí danh sách công khai và chặn phát hành bài đồng bộ chờ Marketplace.
 
+### Sprint 04 — Hậu kiểm US-037 và US-040
+
+**2026-12-10 — PASS phần quản trị, còn BLOCKED phần Marketplace**
+
+- **US-037.** API thực trên MySQL cách ly lưu và bỏ cờ ẩn, giữ số phòng, giá, diện tích và trạng thái. Từ chối khách (401), cộng tác viên (403), chủ khác và sai khu trọ (404), cờ sai kiểu (400). Phòng ẩn biến mất khỏi cả hai nguồn của cộng tác viên đã được cấp quyền và xuất hiện lại khi bỏ ẩn. Cả hai API từ chối khách. Danh sách tin đăng công khai chờ US-086.
+- **US-040.** Cảnh báo kiểm tra lại theo dữ liệu MySQL mỗi lần tải. Test qua API cho giá 0, diện tích rỗng hoặc 0, thiếu ảnh, bổ sung đủ trường và xóa ảnh sau đó. UI kiểm thử hiển thị đủ ba cảnh báo và trạng thái sau tải lại. Chặn phát hành tin đồng bộ vẫn chờ luồng đăng tin Marketplace. Biên bản bàn giao thuộc US-039.
+- **Kiểm tra chất lượng.** 14 test backend mục tiêu và 12 test client PASS. Lint PASS với cảnh báo có sẵn, typecheck và build PASS. Chrome DevTools MCP không kết nối được và điều khiển cửa sổ Chrome không kích hoạt được.
+
 ### Premium UI — Checkpoint 1 Trang chủ
 
 **2026-12-10 — PASS**
