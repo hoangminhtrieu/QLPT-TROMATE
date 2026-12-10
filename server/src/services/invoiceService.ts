@@ -1,7 +1,8 @@
-import crypto from 'node:crypto'
+﻿import crypto from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../index.js'
-import { tenantScope, withOwnerContract } from './contractService.js'
+import { ContractError, tenantScope, withOwnerContract } from './contractService.js'
+import { allocateEvenly, dec, lineAmount, naturalCompare, plainMoney, roundQuantity, roundVnd, sumMoney } from '../utils/money.js'
 
 export class InvoiceError extends Error {
   constructor(
@@ -13,50 +14,41 @@ export class InvoiceError extends Error {
   }
 }
 
-export interface ComputedInvoiceItem {
-  itemType: 'RENT' | 'ELECTRIC' | 'WATER' | 'SERVICE' | 'ADJUSTMENT' | 'DISCOUNT'
+type D = Prisma.Decimal
+type ItemType = 'RENT' | 'ELECTRIC' | 'WATER' | 'SERVICE' | 'ADJUSTMENT' | 'DISCOUNT'
+interface Line {
+  itemType: ItemType
   description: string
-  quantity: number
-  unitPrice: number
-  amount: number
+  quantity: D
+  unitPrice: D
+  amount: D
 }
 
 export const RECEIVABLE_STATUSES = ['ISSUED', 'PAID'] as const
 export const INVOICE_STATUSES = ['DRAFT', 'ISSUED', 'PAID', 'VOID'] as const
 
-function roundVnd(val: number): number {
-  return Math.round(val)
-}
-
-/**
- * Exact line amount in VND: quantity x unitPrice rounded half-up to a whole dong.
- * Uses integer arithmetic (quantity to 0.001, price to 0.01) so IEEE-754 noise such as
- * 296.0810000000001 x 3500 cannot flip the last dong.
- */
-export function lineAmount(quantity: number, unitPrice: number): number {
-  if (quantity < 0 || unitPrice < 0) return roundVnd(quantity * unitPrice)
-  const milli = BigInt(Math.round(quantity * 1000))
-  const cents = BigInt(Math.round(unitPrice * 100))
-  return Number((milli * cents + 50_000n) / 100_000n)
-}
-
 function periodBounds(periodMonth: string): { periodStart: Date; periodEnd: Date } {
   const [yStr, mStr] = periodMonth.split('-')
   const year = Number(yStr)
   const month = Number(mStr)
-  const periodStart = new Date(Date.UTC(year, month - 1, 1))
-  const periodEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999))
-  return { periodStart, periodEnd }
+  return {
+    periodStart: new Date(Date.UTC(year, month - 1, 1)),
+    periodEnd: new Date(Date.UTC(year, month, 0, 23, 59, 59, 999)),
+  }
 }
 
-function hashToken(raw: string): string {
-  return crypto.createHash('sha256').update(raw).digest('hex')
-}
-
+const hashToken = (raw: string) => crypto.createHash('sha256').update(raw).digest('hex')
 const itemView = { itemType: true, description: true, quantity: true, unitPrice: true, amount: true } as const
 
-// US-062..US-065: Compute invoice line items & total from contract snapshot, readings, rates, fees, adjustments
-export async function computeInvoicePreview(landlordId: number, contractId: number, periodMonth: string) {
+/**
+ * US-062..US-065. Pure computation, all arithmetic in Decimal.
+ * Rules (docs/DECISIONS.md, approved 2026-12-10):
+ *  - every line is rounded to a whole VND, ROUND_HALF_UP; total = exact sum of the rounded lines;
+ *  - HOUSE-unit fees are split evenly over the rooms that have an ACTIVE contract overlapping the period,
+ *    leftover dong go one each to the first rooms in natural room-code order;
+ *  - quantities use 2 decimals (ERD DECIMAL(12,2)) and come from the exact decimal difference of the stored indices.
+ */
+async function computeInvoiceLines(landlordId: number, contractId: number, periodMonth: string) {
   const contract = await prisma.contract.findFirst({
     where: { id: contractId, landlordId },
     include: {
@@ -73,7 +65,7 @@ export async function computeInvoicePreview(landlordId: number, contractId: numb
   const houseId = contract.room.houseId
   const occupantCount = Math.max(1, (contract.tenantId ? 1 : 0) + contract.occupants.length)
 
-  const [readings, rates, serviceFees, adjustments] = await Promise.all([
+  const [readings, rates, serviceFees, adjustments, activeContracts, waterMeters] = await Promise.all([
     prisma.utilityReading.findMany({
       where: { roomId: contract.roomId, periodMonth },
       include: { meter: { select: { type: true, meterCode: true, billingMode: true } } },
@@ -87,114 +79,124 @@ export async function computeInvoicePreview(landlordId: number, contractId: numb
       where: { houseId, effectiveFrom: { lte: periodEnd }, effectiveTo: { gte: periodStart } },
       orderBy: { id: 'asc' },
     }),
-    prisma.utilityAdjustment.findMany({
-      where: { roomId: contract.roomId, periodMonth },
-      orderBy: { id: 'asc' },
+    prisma.utilityAdjustment.findMany({ where: { roomId: contract.roomId, periodMonth }, orderBy: { id: 'asc' } }),
+    prisma.contract.findMany({
+      where: {
+        status: 'ACTIVE',
+        room: { houseId },
+        startDate: { lte: periodEnd },
+        OR: [{ endDate: null }, { endDate: { gte: periodStart } }],
+      },
+      select: { roomId: true, room: { select: { roomNumber: true } } },
+    }),
+    prisma.utilityMeter.findMany({
+      where: { roomId: contract.roomId, type: 'WATER', status: 'ACTIVE' },
+      select: { meterCode: true, billingMode: true },
     }),
   ])
 
   const electricRate = rates.find((r) => r.type === 'ELECTRIC')
   const waterRate = rates.find((r) => r.type === 'WATER')
-
-  const items: ComputedInvoiceItem[] = []
+  const lines: Line[] = []
   const warnings: string[] = []
 
-  // US-062: Rent from the contract snapshot (never room.monthlyRent)
+  // US-062: rent comes from the contract, never from room.monthlyRent
   const rent = roundVnd(contract.monthlyRent)
-  items.push({
-    itemType: 'RENT',
-    description: `Tiền thuê phòng ${contract.room.roomNumber} (${periodMonth})`,
-    quantity: 1,
-    unitPrice: rent,
-    amount: rent,
-  })
+  lines.push({ itemType: 'RENT', description: `Tiền thuê phòng ${contract.room.roomNumber} (${periodMonth})`, quantity: dec(1), unitPrice: rent, amount: rent })
 
-  // US-063: Electric
+  // Quantity from the exact decimal difference of the stored indices (no binary-float noise), rounded to 2 dp.
+  const quantityOf = (r: (typeof readings)[number], label: string) => {
+    const raw = r.isReset ? dec(r.currentIndex) : dec(r.currentIndex).minus(dec(r.previousIndex))
+    const qty = roundQuantity(raw)
+    if (!qty.equals(raw)) warnings.push(`Chỉ số ${label} có hơn 2 chữ số thập phân (${raw.toString()}); đã làm tròn còn ${qty.toString()}`)
+    return qty
+  }
+
+  // US-063: electric
   const electricReadings = readings.filter((r) => r.meter.type === 'ELECTRIC')
   if (electricReadings.length === 0) {
     warnings.push(`Chưa có chỉ số điện kỳ ${periodMonth}; hóa đơn chưa gồm tiền điện`)
   } else {
-    const unitPrice = Number(electricRate?.price ?? 0)
+    const unitPrice = dec(electricRate?.price ?? 0)
     if (!electricRate) warnings.push('Chưa cấu hình đơn giá điện; tiền điện đang bằng 0')
     for (const r of electricReadings) {
-      items.push({
+      const quantity = quantityOf(r, `điện ${r.meter.meterCode}`)
+      lines.push({
         itemType: 'ELECTRIC',
-        description: r.isReset
-          ? `Tiền điện ${r.meter.meterCode} (reset: ${r.currentIndex} kWh)`
-          : `Tiền điện ${r.meter.meterCode} (${r.previousIndex} → ${r.currentIndex} kWh)`,
-        quantity: r.consumption,
+        description: r.isReset ? `Tiền điện ${r.meter.meterCode} (reset: ${r.currentIndex} kWh)` : `Tiền điện ${r.meter.meterCode} (${r.previousIndex} → ${r.currentIndex} kWh)`,
+        quantity,
         unitPrice,
-        amount: lineAmount(r.consumption, unitPrice),
+        amount: lineAmount(quantity, unitPrice),
       })
-      if (r.anomalyFlag) {
-        warnings.push(`Cảnh báo bất thường điện (${r.meter.meterCode}): ${r.anomalyDetail}`)
-      }
+      if (r.anomalyFlag) warnings.push(`Cảnh báo bất thường điện (${r.meter.meterCode}): ${r.anomalyDetail}`)
     }
   }
 
-  // US-064: Water (METERED or PER_PERSON)
+  // US-064: water (METERED or PER_PERSON). The effective-dated house rate decides the method; a conflicting meter setting is reported, never guessed.
   const waterReadings = readings.filter((r) => r.meter.type === 'WATER')
-  const wPrice = Number(waterRate?.price ?? 0)
-  if (waterRate?.billingMode === 'PER_PERSON') {
-    items.push({
-      itemType: 'WATER',
-      description: `Tiền nước theo đầu người (${occupantCount} người)`,
-      quantity: occupantCount,
-      unitPrice: wPrice,
-      amount: lineAmount(occupantCount, wPrice),
-    })
+  const waterPrice = dec(waterRate?.price ?? 0)
+  const waterMode = waterRate?.billingMode ?? 'METERED'
+  for (const m of waterMeters.filter((x) => x.billingMode !== waterMode)) {
+    warnings.push(`Kiểu tính nước trên đồng hồ ${m.meterCode} (${m.billingMode}) khác cấu hình đơn giá của khu trọ (${waterMode}); hóa đơn dùng cấu hình đơn giá của khu trọ`)
+  }
+  if (waterMode === 'PER_PERSON') {
+    lines.push({ itemType: 'WATER', description: `Tiền nước theo đầu người (${occupantCount} người)`, quantity: dec(occupantCount), unitPrice: waterPrice, amount: lineAmount(occupantCount, waterPrice) })
   } else if (waterReadings.length === 0) {
     warnings.push(`Chưa có chỉ số nước kỳ ${periodMonth}; hóa đơn chưa gồm tiền nước`)
   } else {
     if (!waterRate) warnings.push('Chưa cấu hình đơn giá nước; tiền nước đang bằng 0')
     for (const r of waterReadings) {
-      items.push({
-        itemType: 'WATER',
-        description: `Tiền nước ${r.meter.meterCode} (${r.previousIndex} → ${r.currentIndex} m³)`,
-        quantity: r.consumption,
-        unitPrice: wPrice,
-        amount: lineAmount(r.consumption, wPrice),
-      })
+      const quantity = quantityOf(r, `nước ${r.meter.meterCode}`)
+      lines.push({ itemType: 'WATER', description: `Tiền nước ${r.meter.meterCode} (${r.previousIndex} → ${r.currentIndex} m³)`, quantity, unitPrice: waterPrice, amount: lineAmount(quantity, waterPrice) })
     }
   }
 
-  // US-064: Service fees (one line each). HOUSE-unit fees have no official per-room allocation rule,
-  // so they are NOT billed automatically (billing the full amount to every room would over-charge).
+  // US-064: service fees, one line per fee
+  const eligibleRooms = [...new Map(activeContracts.map((c) => [c.roomId, c.room.roomNumber])).entries()]
+    .map(([roomId, roomNumber]) => ({ roomId, roomNumber }))
+    .sort((a, b) => naturalCompare(a.roomNumber, b.roomNumber) || a.roomId - b.roomId)
+  const houseFeeAllocations: { name: string; total: string; rooms: number; share: string }[] = []
+
   for (const fee of serviceFees) {
+    const price = dec(fee.price)
     if (fee.unit === 'HOUSE') {
-      warnings.push(
-        `Phí "${fee.name}" tính theo khu trọ nhưng chưa có quy tắc phân bổ cho từng phòng nên chưa được tính; thêm khoản điều chỉnh thủ công nếu cần`,
-      )
+      const index = eligibleRooms.findIndex((r) => r.roomId === contract.roomId)
+      if (index < 0) {
+        warnings.push(`Phí "${fee.name}" tính theo khu trọ không áp dụng cho phòng ${contract.room.roomNumber} vì phòng không có hợp đồng ACTIVE trong kỳ ${periodMonth}`)
+        continue
+      }
+      const total = roundVnd(price)
+      if (!total.equals(price)) warnings.push(`Phí "${fee.name}" (${price.toString()}) không phải số đồng nguyên; đã làm tròn còn ${total.toString()} trước khi chia`)
+      const share = allocateEvenly(total, eligibleRooms.length)[index]
+      houseFeeAllocations.push({ name: fee.name, total: total.toString(), rooms: eligibleRooms.length, share: share.toString() })
+      lines.push({
+        itemType: 'SERVICE',
+        description: `Phí ${fee.name} (chia ${eligibleRooms.length} phòng có hợp đồng, phần phòng ${contract.room.roomNumber})`,
+        quantity: dec(1),
+        unitPrice: share,
+        amount: share,
+      })
       continue
     }
-    const unitPrice = Number(fee.price)
-    const qty = fee.unit === 'PERSON' ? occupantCount : 1
-    items.push({
+    const quantity = fee.unit === 'PERSON' ? occupantCount : 1
+    lines.push({
       itemType: 'SERVICE',
-      description: `Phí ${fee.name} (${fee.unit === 'PERSON' ? `${qty} người` : 'phòng'})`,
-      quantity: qty,
-      unitPrice,
-      amount: lineAmount(qty, unitPrice),
+      description: `Phí ${fee.name} (${fee.unit === 'PERSON' ? `${quantity} người` : 'phòng'})`,
+      quantity: dec(quantity),
+      unitPrice: price,
+      amount: lineAmount(quantity, price),
     })
   }
 
-  // Adjustments / Discounts (US-058)
+  // US-058: manual surcharges / discounts
   for (const adj of adjustments) {
-    const rounded = roundVnd(adj.amount)
-    items.push({
-      itemType: rounded >= 0 ? 'ADJUSTMENT' : 'DISCOUNT',
-      description: adj.description,
-      quantity: 1,
-      unitPrice: rounded,
-      amount: rounded,
-    })
+    const amount = roundVnd(adj.amount)
+    lines.push({ itemType: amount.isNegative() ? 'DISCOUNT' : 'ADJUSTMENT', description: adj.description, quantity: dec(1), unitPrice: amount, amount })
   }
 
-  // US-065: total is exactly the sum of the lines (discounts are negative lines). Never clamped.
-  const totalAmount = items.reduce((sum, i) => sum + i.amount, 0)
-  if (totalAmount < 0) {
-    warnings.push('Tổng hóa đơn âm do giảm trừ lớn hơn các khoản thu; cần kiểm tra lại trước khi lập hóa đơn')
-  }
+  // US-065: the total is exactly the sum of the rounded lines. It is never clamped.
+  const totalAmount = sumMoney(lines.map((l) => l.amount))
+  if (totalAmount.isNegative()) warnings.push('Tổng hóa đơn âm do giảm trừ lớn hơn các khoản thu; cần kiểm tra lại trước khi lập hóa đơn')
 
   return {
     contractId: contract.id,
@@ -204,69 +206,90 @@ export async function computeInvoicePreview(landlordId: number, contractId: numb
     periodStart,
     periodEnd,
     occupantCount,
-    items,
+    items: lines,
     totalAmount,
     warnings,
     snapshotData: {
+      rule: 'ROUND_HALF_UP to whole VND per line; total = sum of rounded lines',
       contractMonthlyRent: contract.monthlyRent,
-      electricRate: electricRate ? Number(electricRate.price) : null,
-      waterRate: waterRate ? Number(waterRate.price) : null,
+      electricRate: electricRate ? electricRate.price.toString() : null,
+      waterRate: waterRate ? waterRate.price.toString() : null,
       waterBillingMode: waterRate?.billingMode ?? null,
       occupantCount,
+      readings: readings.map((r) => ({
+        meterCode: r.meter.meterCode,
+        type: r.meter.type,
+        previousIndex: r.previousIndex,
+        currentIndex: r.currentIndex,
+        isReset: r.isReset,
+      })),
+      houseFeeAllocations,
       computedAt: new Date().toISOString(),
     },
   }
 }
 
-// US-061: Create DRAFT invoice. Serialised per room (row lock) so two concurrent requests
-// cannot both create an effective invoice for the same contract + period.
-export async function createDraftInvoice(landlordId: number, contractId: number, periodMonth: string) {
-  return withOwnerContract(landlordId, contractId, async (tx) => {
-    const preview = await computeInvoicePreview(landlordId, contractId, periodMonth)
-    if (preview.totalAmount < 0) {
-      throw new InvoiceError(409, 'NEGATIVE_INVOICE_TOTAL', 'Tổng hóa đơn âm; hãy kiểm tra các khoản giảm trừ của kỳ này')
-    }
+/** Public preview shape: every Decimal converted to a JSON number (whole VND, safe below 2^53). */
+export async function computeInvoicePreview(landlordId: number, contractId: number, periodMonth: string) {
+  return plainMoney(await computeInvoiceLines(landlordId, contractId, periodMonth))
+}
 
-    const existing = await tx.invoice.findFirst({
-      where: { contractId, periodMonth, status: { not: 'VOID' } },
-      select: { invoiceCode: true },
-    })
-    if (existing) {
-      throw new InvoiceError(409, 'DUPLICATE_INVOICE_PERIOD', `Hợp đồng đã có hóa đơn hiệu lực (${existing.invoiceCode}) cho kỳ ${periodMonth}`)
-    }
+type Computed = Awaited<ReturnType<typeof computeInvoiceLines>>
 
-    const invoiceCode = `INV-${periodMonth.replace('-', '')}-${Date.now().toString(36).toUpperCase()}-${crypto.randomInt(1000, 9999)}`
-    const created = await tx.invoice.create({
-      data: {
-        invoiceCode,
-        contractId,
-        periodMonth,
-        periodStart: preview.periodStart,
-        periodEnd: preview.periodEnd,
-        totalAmount: preview.totalAmount,
-        paidAmount: 0,
-        status: 'DRAFT',
-        snapshot: JSON.stringify(preview.snapshotData),
-        items: { create: preview.items },
-      },
-      include: { items: true },
-    })
-    return { ...created, warnings: preview.warnings }
+async function insertDraft(tx: Prisma.TransactionClient, preview: Computed, replacesInvoiceId?: number) {
+  const invoiceCode = `INV-${preview.periodMonth.replace('-', '')}-${Date.now().toString(36).toUpperCase()}-${crypto.randomInt(1000, 9999)}`
+  return tx.invoice.create({
+    data: {
+      invoiceCode,
+      contractId: preview.contractId,
+      periodMonth: preview.periodMonth,
+      periodStart: preview.periodStart,
+      periodEnd: preview.periodEnd,
+      totalAmount: preview.totalAmount,
+      paidAmount: 0,
+      status: 'DRAFT',
+      snapshot: JSON.stringify(preview.snapshotData),
+      replacesInvoiceId: replacesInvoiceId ?? null,
+      items: { create: preview.items },
+    },
+    include: { items: true },
   })
 }
 
-// US-066: Issue DRAFT -> ISSUED atomically; the conditional update makes a second concurrent issue fail.
+const maxAmount = () => dec('9999999999.99') // DECIMAL(12,2); lazy so importing this module never touches Prisma
+
+function assertNotNegative(preview: Computed) {
+  if (preview.totalAmount.isNegative()) {
+    throw new InvoiceError(409, 'NEGATIVE_INVOICE_TOTAL', 'Tổng hóa đơn âm; hãy kiểm tra các khoản giảm trừ của kỳ này')
+  }
+  if (preview.totalAmount.gt(maxAmount()) || preview.items.some((i) => i.amount.abs().gt(maxAmount()))) {
+    throw new InvoiceError(409, 'AMOUNT_OUT_OF_RANGE', 'Số tiền vượt giới hạn lưu trữ của hóa đơn (tối đa 9.999.999.999,99)')
+  }
+}
+
+// US-061: DRAFT creation, serialised per room so two concurrent requests cannot both create an effective invoice.
+// The database also enforces it (unique index over every non-VOID invoice of a contract + period).
+export async function createDraftInvoice(landlordId: number, contractId: number, periodMonth: string) {
+  return withOwnerContract(landlordId, contractId, async (tx) => {
+    const preview = await computeInvoiceLines(landlordId, contractId, periodMonth)
+    assertNotNegative(preview)
+    const existing = await tx.invoice.findFirst({ where: { contractId, periodMonth, status: { not: 'VOID' } }, select: { invoiceCode: true } })
+    if (existing) {
+      throw new InvoiceError(409, 'DUPLICATE_INVOICE_PERIOD', `Hợp đồng đã có hóa đơn hiệu lực (${existing.invoiceCode}) cho kỳ ${periodMonth}`)
+    }
+    const created = await insertDraft(tx, preview)
+    return { ...plainMoney(created), warnings: preview.warnings }
+  })
+}
+
+// US-066: DRAFT -> ISSUED atomically; the conditional update makes a second concurrent issue fail.
 export async function issueInvoice(landlordId: number, invoiceId: number) {
   return prisma.$transaction(async (tx) => {
-    const inv = await tx.invoice.findFirst({
-      where: { id: invoiceId, contract: { landlordId } },
-      include: { items: true },
-    })
+    const inv = await tx.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } }, include: { items: true } })
     if (!inv) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
     if (inv.status !== 'DRAFT') {
       throw new InvoiceError(409, 'INVOICE_IMMUTABLE', 'Chỉ có thể phát hành hóa đơn ở trạng thái DRAFT; hóa đơn đã phát hành là bất biến')
     }
-
     const issuedAt = new Date()
     const frozenSnapshot = JSON.stringify({
       previousSnapshot: inv.snapshot ? JSON.parse(inv.snapshot) : null,
@@ -274,72 +297,85 @@ export async function issueInvoice(landlordId: number, invoiceId: number) {
       totalAmount: inv.totalAmount,
       issuedAt: issuedAt.toISOString(),
     })
-    const moved = await tx.invoice.updateMany({
-      where: { id: inv.id, status: 'DRAFT' },
-      data: { status: 'ISSUED', issuedAt, snapshot: frozenSnapshot },
-    })
-    if (moved.count !== 1) {
-      throw new InvoiceError(409, 'INVOICE_IMMUTABLE', 'Hóa đơn vừa được phát hành hoặc thay đổi bởi thao tác khác')
-    }
-    return tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { items: true } })
+    const moved = await tx.invoice.updateMany({ where: { id: inv.id, status: 'DRAFT' }, data: { status: 'ISSUED', issuedAt, snapshot: frozenSnapshot } })
+    if (moved.count !== 1) throw new InvoiceError(409, 'INVOICE_IMMUTABLE', 'Hóa đơn vừa được phát hành hoặc thay đổi bởi thao tác khác')
+    return plainMoney(await tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { items: true } }))
   })
 }
 
-// Only DRAFT invoices accept extra lines (US-066). Locks the row first so it cannot race with issue.
-export async function updateDraftInvoiceAdjustment(
-  landlordId: number,
-  invoiceId: number,
-  description: string,
-  amount: number,
-) {
+// Only DRAFT invoices accept extra lines (US-066). The row is locked first so this cannot race with issue.
+export async function updateDraftInvoiceAdjustment(landlordId: number, invoiceId: number, description: string, amount: number) {
   return prisma.$transaction(async (tx) => {
     const exists = await tx.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } }, select: { id: true } })
     if (!exists) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
     const locked = await tx.invoice.updateMany({ where: { id: invoiceId, status: 'DRAFT' }, data: { updatedAt: new Date() } })
-    if (locked.count !== 1) {
-      throw new InvoiceError(409, 'INVOICE_IMMUTABLE', 'Không thể chỉnh sửa hóa đơn đã phát hành hoặc đã hủy')
-    }
+    if (locked.count !== 1) throw new InvoiceError(409, 'INVOICE_IMMUTABLE', 'Không thể chỉnh sửa hóa đơn đã phát hành hoặc đã hủy')
     const rounded = roundVnd(amount)
     await tx.invoiceItem.create({
-      data: {
-        invoiceId,
-        itemType: rounded >= 0 ? 'ADJUSTMENT' : 'DISCOUNT',
-        description: description.trim(),
-        quantity: 1,
-        unitPrice: rounded,
-        amount: rounded,
-      },
+      data: { invoiceId, itemType: rounded.isNegative() ? 'DISCOUNT' : 'ADJUSTMENT', description: description.trim(), quantity: 1, unitPrice: rounded, amount: rounded },
     })
     const items = await tx.invoiceItem.findMany({ where: { invoiceId } })
-    const totalAmount = items.reduce((s, x) => s + x.amount, 0)
-    if (totalAmount < 0) {
-      throw new InvoiceError(409, 'NEGATIVE_INVOICE_TOTAL', 'Khoản điều chỉnh làm tổng hóa đơn âm')
-    }
-    return tx.invoice.update({ where: { id: invoiceId }, data: { totalAmount }, include: { items: true } })
+    const totalAmount = sumMoney(items.map((i) => i.amount))
+    if (totalAmount.isNegative()) throw new InvoiceError(409, 'NEGATIVE_INVOICE_TOTAL', 'Khoản điều chỉnh làm tổng hóa đơn âm')
+    return plainMoney(await tx.invoice.update({ where: { id: invoiceId }, data: { totalAmount }, include: { items: true } }))
   })
 }
 
-// US-067: VOID with reason/actor/time. Rows are kept; public share links are revoked in the same transaction.
+async function voidInTransaction(tx: Prisma.TransactionClient, landlordId: number, inv: { id: number; status: string; paidAmount: D }, reason: string, extra?: Record<string, unknown>) {
+  if (inv.status === 'VOID') throw new InvoiceError(409, 'ALREADY_VOID', 'Hóa đơn đã bị hủy trước đó')
+  if (inv.paidAmount.gt(0) || inv.status === 'PAID') {
+    throw new InvoiceError(409, 'INVOICE_HAS_PAYMENT', 'Không thể hủy hóa đơn đã ghi nhận thanh toán')
+  }
+  const now = new Date()
+  const moved = await tx.invoice.updateMany({
+    where: { id: inv.id, status: inv.status, paidAmount: 0 },
+    data: { status: 'VOID', voidReason: reason, voidedAt: now, voidedBy: landlordId },
+  })
+  if (moved.count !== 1) throw new InvoiceError(409, 'INVOICE_CHANGED', 'Hóa đơn vừa thay đổi bởi thao tác khác; vui lòng tải lại')
+  await tx.invoiceShareToken.updateMany({ where: { invoiceId: inv.id, revokedAt: null }, data: { revokedAt: now } })
+  await tx.auditLog.create({
+    data: { userId: landlordId, action: 'INVOICE_VOIDED', resource: 'invoice', resourceId: inv.id, changes: JSON.stringify({ reason, ...extra }) },
+  })
+}
+
+// US-067: VOID with reason, actor and time. Rows are kept and public share links are revoked in the same transaction.
 export async function voidInvoice(landlordId: number, invoiceId: number, reason: string) {
   if (!reason.trim()) throw new InvoiceError(400, 'VOID_REASON_REQUIRED', 'Bắt buộc nhập lý do hủy hóa đơn')
   return prisma.$transaction(async (tx) => {
     const inv = await tx.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } } })
     if (!inv) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
-    if (inv.status === 'VOID') throw new InvoiceError(409, 'ALREADY_VOID', 'Hóa đơn đã bị hủy trước đó')
-    if (inv.paidAmount > 0 || inv.status === 'PAID') {
-      throw new InvoiceError(409, 'INVOICE_HAS_PAYMENT', 'Không thể hủy hóa đơn đã ghi nhận thanh toán')
-    }
+    await voidInTransaction(tx, landlordId, inv, reason.trim())
+    return plainMoney(await tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { items: true } }))
+  })
+}
 
-    const now = new Date()
-    const moved = await tx.invoice.updateMany({
-      where: { id: inv.id, status: inv.status, paidAmount: 0 },
-      data: { status: 'VOID', voidReason: reason.trim(), voidedAt: now, voidedBy: landlordId },
-    })
-    if (moved.count !== 1) {
-      throw new InvoiceError(409, 'INVOICE_CHANGED', 'Hóa đơn vừa thay đổi bởi thao tác khác; vui lòng tải lại')
+/**
+ * US-066: ISSUED invoices are never edited. To correct one, the landlord VOIDs it (reason, actor, time, audit entry) and
+ * a replacement DRAFT is created in the same transaction, linked through replacesInvoiceId and recomputed from current data.
+ * If anything fails (contract no longer ACTIVE, negative total, ...) the original stays ISSUED untouched.
+ */
+export async function replaceInvoice(landlordId: number, invoiceId: number, reason: string) {
+  if (!reason.trim()) throw new InvoiceError(400, 'VOID_REASON_REQUIRED', 'Bắt buộc nhập lý do thay thế hóa đơn')
+  const found = await prisma.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } }, select: { contractId: true } })
+  if (!found) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
+
+  return withOwnerContract(landlordId, found.contractId, async (tx) => {
+    const inv = await tx.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } } })
+    if (!inv) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
+    if (inv.status !== 'ISSUED') {
+      throw new InvoiceError(409, 'INVOICE_NOT_REPLACEABLE', 'Chỉ thay thế được hóa đơn đã phát hành (ISSUED); hóa đơn nháp có thể sửa hoặc hủy trực tiếp')
     }
-    await tx.invoiceShareToken.updateMany({ where: { invoiceId: inv.id, revokedAt: null }, data: { revokedAt: now } })
-    return tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { items: true } })
+    const preview = await computeInvoiceLines(landlordId, inv.contractId, inv.periodMonth)
+    assertNotNegative(preview)
+    await voidInTransaction(tx, landlordId, inv, reason.trim(), { replacement: true })
+    const replacement = await insertDraft(tx, preview, inv.id)
+    await tx.auditLog.create({
+      data: { userId: landlordId, action: 'INVOICE_REPLACED', resource: 'invoice', resourceId: inv.id, changes: JSON.stringify({ reason: reason.trim(), replacementInvoiceId: replacement.id }) },
+    })
+    return {
+      voided: plainMoney(await tx.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { items: true } })),
+      replacement: { ...plainMoney(replacement), warnings: preview.warnings },
+    }
   })
 }
 
@@ -351,8 +387,7 @@ export interface OwnerInvoiceFilters {
   limit?: number
 }
 
-// US-070: Owner list with filters, pagination and receivable statistics.
-// Statistics only count issued receivables (ISSUED/PAID): drafts are not debt and voided invoices are cancelled.
+// US-070: filters, pagination and receivable statistics (ISSUED/PAID only; drafts are not debt, VOID is cancelled).
 export async function listOwnerInvoices(landlordId: number, filters: OwnerInvoiceFilters) {
   const page = Math.max(1, filters.page ?? 1)
   const limit = Math.min(50, Math.max(1, filters.limit ?? 10))
@@ -361,49 +396,39 @@ export async function listOwnerInvoices(landlordId: number, filters: OwnerInvoic
     ...(filters.periodMonth ? { periodMonth: filters.periodMonth } : {}),
   }
   const where: Prisma.InvoiceWhereInput = { ...scope, ...(filters.status ? { status: filters.status } : {}) }
-  const statsStatuses = filters.status
-    ? RECEIVABLE_STATUSES.filter((s) => s === filters.status)
-    : [...RECEIVABLE_STATUSES]
+  const statsStatuses = filters.status ? RECEIVABLE_STATUSES.filter((s) => s === filters.status) : [...RECEIVABLE_STATUSES]
 
-  const [total, rows, receivable] = await Promise.all([
+  const [total, rows, sums] = await Promise.all([
     prisma.invoice.count({ where }),
     prisma.invoice.findMany({
       where,
       include: {
         items: true,
-        contract: {
-          select: {
-            id: true,
-            tenantId: true,
-            room: { select: { roomNumber: true, house: { select: { id: true, name: true } } } },
-          },
-        },
+        replacesInvoice: { select: { invoiceCode: true } },
+        replacedBy: { select: { invoiceCode: true, status: true } },
+        contract: { select: { id: true, tenantId: true, room: { select: { roomNumber: true, house: { select: { id: true, name: true } } } } } },
       },
       orderBy: [{ periodMonth: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),
     statsStatuses.length === 0
-      ? Promise.resolve([] as { totalAmount: number; paidAmount: number }[])
-      : prisma.invoice.findMany({
-          where: { ...scope, status: { in: statsStatuses } },
-          select: { totalAmount: true, paidAmount: true },
-        }),
+      ? Promise.resolve(null)
+      : prisma.invoice.aggregate({ where: { ...scope, status: { in: statsStatuses } }, _sum: { totalAmount: true, paidAmount: true } }),
   ])
 
-  const totalBilled = receivable.reduce((s, r) => s + r.totalAmount, 0)
-  const totalPaid = receivable.reduce((s, r) => s + r.paidAmount, 0)
-
-  return {
+  const totalBilled = dec(sums?._sum.totalAmount ?? 0)
+  const totalPaid = dec(sums?._sum.paidAmount ?? 0)
+  return plainMoney({
     items: rows,
     pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
-    stats: { totalBilled, totalPaid, totalUnpaid: Math.max(0, totalBilled - totalPaid) },
-  }
+    stats: { totalBilled, totalPaid, totalUnpaid: Prisma.Decimal.max(0, totalBilled.minus(totalPaid)) },
+  })
 }
 
-// US-068: Tenant (or co-occupant) sees only issued invoices of their own contracts, with an explicit field whitelist.
+// US-068: tenant / co-occupant sees only issued invoices of their own contracts, through an explicit field whitelist.
 export async function listTenantInvoices(tenantId: number) {
-  return prisma.invoice.findMany({
+  const rows = await prisma.invoice.findMany({
     where: { status: { not: 'DRAFT' }, contract: tenantScope(tenantId) },
     select: {
       id: true,
@@ -416,26 +441,24 @@ export async function listTenantInvoices(tenantId: number) {
       status: true,
       issuedAt: true,
       items: { select: itemView, orderBy: { id: 'asc' } },
-      contract: {
-        select: { id: true, room: { select: { roomNumber: true, house: { select: { name: true, address: true } } } } },
-      },
+      replacesInvoice: { select: { invoiceCode: true } },
+      replacedBy: { where: { status: { not: 'DRAFT' } }, select: { invoiceCode: true } },
+      contract: { select: { id: true, room: { select: { roomNumber: true, house: { select: { name: true, address: true } } } } } },
     },
     orderBy: [{ periodMonth: 'desc' }, { id: 'desc' }],
   })
+  return plainMoney(rows)
 }
 
-// US-069: Create & revoke high-entropy share links; public lookup hides PII and internal ids.
+// US-069: high-entropy share links; the public lookup hides PII and internal ids.
 export async function createInvoiceShareLink(landlordId: number, invoiceId: number, ttlHours = 72) {
   const inv = await prisma.invoice.findFirst({ where: { id: invoiceId, contract: { landlordId } } })
   if (!inv) throw new InvoiceError(404, 'INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn')
   if (inv.status === 'DRAFT') throw new InvoiceError(409, 'INVOICE_NOT_ISSUED', 'Chỉ chia sẻ hóa đơn đã phát hành')
   if (inv.status === 'VOID') throw new InvoiceError(409, 'INVOICE_VOID', 'Không thể chia sẻ hóa đơn đã hủy')
-
   const rawToken = crypto.randomBytes(32).toString('hex') // 256-bit entropy
   const expiresAt = new Date(Date.now() + ttlHours * 3600 * 1000)
-  const record = await prisma.invoiceShareToken.create({
-    data: { invoiceId: inv.id, tokenHash: hashToken(rawToken), expiresAt, createdBy: landlordId },
-  })
+  const record = await prisma.invoiceShareToken.create({ data: { invoiceId: inv.id, tokenHash: hashToken(rawToken), expiresAt, createdBy: landlordId } })
   return { id: record.id, token: rawToken, expiresAt }
 }
 
@@ -462,8 +485,7 @@ export async function getPublicInvoiceByToken(rawToken: string) {
   if (!tokenRow || tokenRow.revokedAt || tokenRow.expiresAt < new Date()) throw invalid()
   const inv = tokenRow.invoice
   if (inv.status === 'DRAFT' || inv.status === 'VOID') throw invalid()
-
-  return {
+  return plainMoney({
     invoiceCode: inv.invoiceCode,
     periodMonth: inv.periodMonth,
     status: inv.status,
@@ -472,8 +494,10 @@ export async function getPublicInvoiceByToken(rawToken: string) {
     items: inv.items,
     totalAmount: inv.totalAmount,
     paidAmount: inv.paidAmount,
-    remainingAmount: Math.max(0, inv.totalAmount - inv.paidAmount),
+    remainingAmount: Prisma.Decimal.max(0, inv.totalAmount.minus(inv.paidAmount)),
     issuedAt: inv.issuedAt,
     expiresAt: tokenRow.expiresAt,
-  }
+  })
 }
+
+export { ContractError }

@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 07 sau kiểm toán: 7/10 US PASS, 3 US PARTIAL)
-**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — CÒN 3 US PARTIAL (US-064, US-065, US-066), chưa bắt đầu Sprint 08
+**Last Updated**: 2026-12-10 (Sprint 07 hoàn thiện sau kiểm toán: 10/10 US PASS)
+**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — HOÀN THÀNH ✅ sau kiểm toán; chưa bắt đầu Sprint 08
 
 ---
 
@@ -13,28 +13,28 @@
 
 ## Project Overview
 
-**Status**: Sprint 07 sau kiểm toán: 7 US PASS, 3 US PARTIAL cần quyết định nghiệp vụ. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 07 hoàn thành 10/10 US sau kiểm toán và hoàn thiện. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 65 US + Frontend
+**Completed**: 68 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
 **Not Started**: 55 US
 
-**Progress**: 52.0% (65/125 US)
+**Progress**: 54.4% (68/125 US)
 
 ---
 
 ## Sprint Status
 
-### Sprint 07 — Hóa đơn & công nợ (sau kiểm toán 2026-12-10)
+### Sprint 07 — Hóa đơn & công nợ (kiểm toán và hoàn thiện 2026-12-10)
 
-- **PASS (7):** US-061, US-062, US-063, US-067, US-068, US-069, US-070. Có bằng chứng test HTTP, MySQL và trình duyệt. [Test Evidence](TEST_EVIDENCE.md#kiểm-toán-sprint-07).
-- **PARTIAL (3) — không còn tính là DONE:**
-  - **US-064:** phí theo `HOUSE` chưa có quy tắc phân bổ nên không tự tính (chỉ cảnh báo); nước `PER_PERSON` lấy theo đơn giá khu trọ, chưa đối chiếu với kiểu tính trên đồng hồ.
-  - **US-065:** tổng = tổng các dòng đã PASS, nhưng quy tắc làm tròn chính thức không có trong tài liệu; đang áp dụng làm tròn nửa lên theo từng dòng (giả định, cần PO xác nhận).
-  - **US-066:** `DRAFT→ISSUED` nguyên tử và bất biến đã PASS; chưa có nghiệp vụ "điều chỉnh sau phát hành" minh bạch (chỉ có VOID rồi lập lại).
-- **Lỗi đã sửa trong kiểm toán:** lưu tiền bằng `FLOAT` đơn chính xác (sai số đồng), sai số số thực khi làm tròn, tạo trùng kỳ khi gọi đồng thời, phát hành hai lần đồng thời, tổng âm bị ép về 0, phí `HOUSE` bị tính đủ cho mọi phòng, thống kê công nợ tính cả hóa đơn nháp, lộ trường nội bộ cho khách thuê, link chia sẻ còn hiệu lực sau VOID, tham số phân trang sai gây 500, và giao diện gọi sai endpoint hợp đồng (chủ trọ không thể tạo hóa đơn từ website).
-- **Cần xử lý trước Sprint 08:** `payments.amount` vẫn là `FLOAT`; giao diện Sprint 06 (`/utilities`) từng gọi sai endpoint hợp đồng, nay đã sửa đường dẫn nhưng **chưa được kiểm thử trình duyệt đầy đủ**.
+- **PASS (10/10):** US-061–070. Bằng chứng: 24 + 19 + 15 + 6 test hóa đơn/tiền (HTTP, MySQL, đồng thời), trình duyệt 30/31 bước (bước còn lại là hai phản hồi 404 có chủ đích của link đã thu hồi). [Test Evidence](TEST_EVIDENCE.md#hoàn-thiện-sprint-07-sau-kiểm-toán).
+- **US-064:** phí `HOUSE` chia đều theo phòng có hợp đồng ACTIVE trong kỳ, dư phân bổ theo mã phòng tự nhiên; phí chỉ tính trong thời hạn cấu hình. **US-065:** tiền tính bằng Decimal, làm tròn nửa lên từng dòng, tổng bằng tổng dòng. **US-066:** hóa đơn ISSUED bất biến; sửa sai bằng VOID có lý do rồi lập hóa đơn thay thế có liên kết, cùng một giao dịch.
+- **Quyết định nghiệp vụ đã duyệt:** ADR-012, ADR-013, ADR-014 trong [DECISIONS.md](DECISIONS.md). Hai điểm lệch so với tài liệu cũ: (1) ràng buộc UNIQUE theo kỳ nay bỏ qua hóa đơn VOID (nếu không thì không thể thay thế hóa đơn); (2) tài liệu chưa có quy tắc làm tròn và phân bổ phí `HOUSE` nên đã bổ sung.
+- **Dữ liệu tiền:** `invoices`, `invoice_items`, `payments` đã chuyển sang `DECIMAL(12,2)` (sao lưu đã kiểm chứng, preflight sạch, đối chiếu từng dòng). Chi tiết: [MIGRATION_PLAN_MONEY_DECIMAL.md](MIGRATION_PLAN_MONEY_DECIMAL.md). Còn `DOUBLE`: `contract.monthly_rent`, `contract.deposit`, `room.monthly_rent`, `utility_adjustments.amount`, chỉ số công tơ.
+- **Còn mở:** quy tắc nước `PER_PERSON` có hai nguồn (đơn giá khu trọ và đồng hồ); hóa đơn dùng đơn giá khu trọ và hiện cảnh báo khi mâu thuẫn. Giao diện Sprint 06 `/utilities` đã sửa endpoint nhưng chưa kiểm thử trình duyệt đầy đủ.
+- **Mâu thuẫn trạng thái cần xác nhận:** Sprint Report ghi US-014–020 (Sprint 02) là NOT STARTED trong khi tài liệu này báo hoàn thành; đã đánh dấu NEEDS REVIEW trong Excel, chưa đối chiếu bằng chứng.
+- **Môi trường test:** DB riêng `127.0.0.1:3307` (xem [TEST_DATABASE.md](TEST_DATABASE.md)); Vitest từ chối chạy trên DB không kết thúc bằng `_test`/`_ci`. Toàn bộ bộ test server 254/254 trên DB sạch.
 
 ### Sprint 06 — Điện nước & dịch vụ
 

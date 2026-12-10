@@ -11,10 +11,11 @@ export default defineConfig({
     }
   },
   server: {
-    port: 5173,
+    port: Number(process.env.VITE_PORT ?? 5173),
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        // VITE_API_TARGET lets an isolated end-to-end stack point at a second backend (e.g. one using the test database)
+        target: process.env.VITE_API_TARGET ?? 'http://localhost:3001',
         changeOrigin: true
       }
     }

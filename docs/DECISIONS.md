@@ -333,6 +333,60 @@ This document records all significant technical decisions made during the TrọM
 
 ---
 
+### ADR-012: Invoice money rules (decimal arithmetic, rounding, totals)
+
+**Date**: 2026-12-10
+**Status**: Accepted (Product Owner approval 2026-12-10)
+**Context**: US-065 requires "total = sum of lines" and "rounding by rule", but no official rounding rule existed. JavaScript `Number` and MySQL `FLOAT`/`DOUBLE` produced 1-dong errors (about 6% of fractional readings) and `FLOAT` altered amounts above 16,777,216 (`CAST(123456789 AS FLOAT)` reads back as `123456790`).
+
+**Decision**:
+- All invoice arithmetic uses `Prisma.Decimal` (decimal.js), never JS `Number`.
+- Each line is `quantity x unit price` rounded to a whole VND with `ROUND_HALF_UP` (halves away from zero).
+- The invoice total is the exact sum of the rounded lines. It is never clamped; a negative total is rejected when a DRAFT is created.
+- Money columns follow `docs/architecture/ERD.md`: `invoices.total_amount`, `paid_amount`, `invoice_items.quantity`, `unit_price`, `amount`, `payments.amount` are `DECIMAL(12,2)` (maximum 9,999,999,999.99; larger values are rejected with `AMOUNT_OUT_OF_RANGE`).
+- Quantities use 2 decimals (ERD) and come from the exact decimal difference of the stored indices.
+- Decimals are converted to JSON numbers only at the API boundary (whole VND below 2^53).
+
+**Consequences**: Meter readings are still `DOUBLE` and `contract.monthly_rent`, `room.monthly_rent`, `contract.deposit`, `utility_adjustments.amount` are still `DOUBLE`. They hold whole VND exactly but should move to `DECIMAL` in a later hardening step.
+
+**Related US**: US-063, US-064, US-065
+
+---
+
+### ADR-013: HOUSE-unit service fee allocation
+
+**Date**: 2026-12-10
+**Status**: Accepted (Product Owner approval 2026-12-10)
+**Context**: `ServiceFee.unit = HOUSE` is defined by the ERD only as a fixed fee per house; no document says how it reaches individual invoices.
+
+**Decision**:
+- A HOUSE fee is split evenly over the rooms of that house that have a contract with `status = ACTIVE` overlapping the invoice period (open-ended contracts count).
+- The split is in whole VND: every room gets `floor(fee / n)`, the remaining dong go one each to the first rooms in natural room-code order (`A2` before `A10`), ties broken by room id.
+- A room without an eligible contract in the period receives no share (a warning is shown) and does not change the divisor.
+- A fee that is not a whole number of dong is rounded half-up first (warning shown) so the shares add up to the rounded fee.
+
+**Interpretation to confirm**: "ACTIVE in the period" is implemented as `status = ACTIVE` and date overlap. A contract already ended or terminated no longer counts when an old period is recomputed; issued invoices are unaffected because they are snapshots. The allocation depends on the contracts that exist when each invoice is computed, so invoices of one period issued at different times can use different divisors.
+
+**Related US**: US-064
+
+---
+
+### ADR-014: Issued invoices are replaced, never edited; duplicate guard allows VOID
+
+**Date**: 2026-12-10
+**Status**: Accepted (Product Owner approval 2026-12-10)
+**Context**: `BUSINESS_RULES.md` and the ERD state `UNIQUE (contractId, periodStart, periodEnd)` as the duplicate guard, while US-061 forbids duplicates only among *effective* invoices and US-066/US-067 require correcting an invoice by VOID and re-issuing. A literal unique constraint over every status makes the correction impossible.
+
+**Decision**:
+- `ISSUED` invoices are immutable (items and snapshot). Correction = VOID with a mandatory reason, then a new DRAFT linked through `replaces_invoice_id`, created in the same transaction and recomputed from current data. Everything is rolled back if the replacement cannot be built.
+- The void records actor, time and an `audit_logs` entry (`INVOICE_VOIDED`, `INVOICE_REPLACED`); public share links of the voided invoice are revoked.
+- The database guard is a functional unique index `invoices_one_effective_per_period` over `(contract_id, period_month)` for every status except `VOID`. This replaces the literal constraint in the documents; the documents should be updated to match.
+- Paid invoices (`paid_amount > 0` or `PAID`) cannot be voided or replaced.
+
+**Related US**: US-061, US-066, US-067
+
+---
+
 ## Decision Template
 
 Use this template for new decisions:

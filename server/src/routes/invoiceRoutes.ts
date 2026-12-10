@@ -12,6 +12,7 @@ import {
   issueInvoice,
   listOwnerInvoices,
   listTenantInvoices,
+  replaceInvoice,
   revokeInvoiceShareLinks,
   updateDraftInvoiceAdjustment,
   voidInvoice,
@@ -108,6 +109,17 @@ router.post(
   handle(async (req, res) => {
     const inv = await issueInvoice(req.user!.id, parseId(req.params.id))
     res.json({ success: true, data: inv })
+  }),
+)
+
+// US-067: VOID invoice
+router.post(
+  '/owner/:id/replace',
+  roleMiddleware(['LANDLORD']),
+  validate(z.object({ reason: z.string().trim().min(1).max(500) })),
+  handle(async (req, res) => {
+    const data = await replaceInvoice(req.user!.id, parseId(req.params.id), req.body.reason)
+    res.status(201).json({ success: true, data })
   }),
 )
 

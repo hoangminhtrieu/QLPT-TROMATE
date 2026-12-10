@@ -180,7 +180,9 @@ it('ends a contract with a handover snapshot and retains historical invoices [US
     status: 'ENDED', endedOn: currentDay, endReason: input.reason, endDate: shift(4),
     handover: { handoverOn: currentDay, confirmedBy: input.confirmedBy, inventory },
   })
-  expect(await prisma.invoice.findUnique({ where: { id: invoice.id } })).toMatchObject({ status: 'ISSUED', totalAmount: 500_000 })
+  const retained = await prisma.invoice.findUnique({ where: { id: invoice.id } })
+  expect(retained).toMatchObject({ status: 'ISSUED' })
+  expect(retained!.totalAmount.toString()).toBe('500000') // DECIMAL(12,2) column returns a Decimal, not a JS number
   expect(await prisma.room.findUnique({ where: { id: unit.id } })).toMatchObject({ status: 'AVAILABLE' })
 })
 

@@ -14,6 +14,7 @@
     "prisma:studio": "dotenv -e ../.env -- prisma studio",
     "prisma:seed": "dotenv -e ../.env -- prisma db seed",
     "test": "vitest run",
+    "test:isolated": "dotenv -e .env.test -- vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },

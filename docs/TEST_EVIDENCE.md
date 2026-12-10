@@ -1310,3 +1310,22 @@ None. All tests pass.
 - **Lỗi tìm thấy và đã sửa:** tiền lưu `FLOAT` đơn chính xác (`CAST(123456789 AS FLOAT)` đọc lại `123456790`) → `DOUBLE`; sai số số thực lệch 1 đồng ở khoảng 6% phép tính phân số → tính số nguyên; tạo trùng kỳ và phát hành đồng thời; tổng âm bị ép về 0; phí `HOUSE` tính cho mọi phòng; thống kê tính hóa đơn nháp; lộ trường nội bộ; link còn sống sau VOID; phân trang sai trả 500; giao diện gọi sai endpoint (`/contracts/owner/workbench`, `/contracts/tenant`).
 - **Hồi quy do commit Sprint 07 cũ gây ra:** fixture trong `contracts.test.ts` tạo `invoice_code` dài hơn 40 ký tự nên `US-045` thất bại; báo cáo trước chưa chạy lại file này. Đã sửa.
 - **Chưa kiểm chứng:** quy tắc làm tròn chính thức; quy tắc phân bổ phí `HOUSE`; nghiệp vụ điều chỉnh sau phát hành; thanh toán và đánh dấu `PAID` (Sprint 08, hiện không có đường ghi `PAID`); phân trang trên giao diện với dữ liệu lớn; giao diện Sprint 06 `/utilities`.
+
+---
+
+### Hoàn thiện Sprint 07 sau kiểm toán
+
+- **Ngày:** 2026-12-10. **Môi trường:** MySQL riêng `127.0.0.1:3307` (`tromate_test`), không dùng DB phát triển để chạy test.
+- **Server:** 254/254 test, 23 file, `--no-file-parallelism` (cờ của CI) trên DB mới tạo. **Client:** 12/12. Lint 0 lỗi, typecheck và build đạt.
+- **Hóa đơn/tiền:** `money.test.ts` 15, `invoices.rules.test.ts` 19, `invoices.audit.test.ts` 24, `invoices.test.ts` 6. Hai đột biến thử nghiệm (đổi thứ tự phần dư; bỏ chỉ mục duy nhất ở DB) đều bị test phát hiện.
+- **Trình duyệt** (backend 3002 + frontend 5180 trỏ DB test): 30/31 bước đạt, gồm tạo → xem trước → phát hành → chia sẻ → thay thế → link cũ bị thu hồi → khách thuê thấy chuỗi liên kết → giao diện di động 390px. Bước còn lại chỉ là hai phản hồi 404 của link đã thu hồi, đúng như mong đợi.
+
+| US | Kết quả | Bằng chứng mới |
+|----|---------|----------------|
+| US-064 | PASS | Phí `HOUSE` 100.000 / 3 phòng = 33.334 / 33.333 / 33.333 (tổng bằng phí gốc), thứ tự `A1, A2, A10`; phòng có hợp đồng ENDED, hợp đồng bắt đầu sau kỳ hoặc không có hợp đồng không được chia và không đổi số chia; hợp đồng không ngày kết thúc được tính; không tính hai lần kể cả sau khi thay thế hóa đơn; phí không nguyên đồng làm tròn nửa lên kèm cảnh báo; phí chỉ tính trong thời hạn cấu hình (kể cả biên ngày). |
+| US-065 | PASS | Decimal, nửa lên từng dòng, tổng = tổng dòng (ví dụ ba dòng 0,4 → tổng 0, không phải 1); số lớn tới 9.999.999.999; tổng bằng 0 hợp lệ; vượt 9.999.999.999,99 bị từ chối (`AMOUNT_OUT_OF_RANGE`) thay vì bị cắt; cột tiền kiểm chứng là `decimal(12,2)`. Chỉ số có hơn 2 chữ số thập phân được làm tròn 2 chữ số kèm cảnh báo (ERD). |
+| US-066 | PASS | VOID + hóa đơn thay thế trong một giao dịch: nếu không dựng được bản thay thế (hợp đồng đã kết thúc) thì bản gốc vẫn ISSUED và không ghi lịch sử; hai yêu cầu thay thế đồng thời chỉ một thành công; chủ khác nhận 404; hóa đơn nháp, đã VOID hoặc đã thanh toán không thay thế được; nhật ký `INVOICE_VOIDED`/`INVOICE_REPLACED`; khách thuê thấy cả hai phía của chuỗi nhưng không thấy bản nháp; chỉ mục duy nhất ở DB từ chối hóa đơn hiệu lực thứ hai kể cả khi bỏ qua tầng dịch vụ. |
+
+- **Hồi quy tìm thấy khi chạy toàn bộ bộ test:** `authService.test.ts` hỏng vì module tiền truy cập `Prisma` ngay khi nạp trong khi file đó mock `@prisma/client` (đã sửa bằng truy cập lười); `houseService.test.ts` (Sprint 03, không do thay đổi lần này) tự thất bại 4/21 trên DB sạch vì dùng chủ sở hữu cố định 1 và 2 và không dọn (đã cô lập fixture và dọn đúng phạm vi).
+- **Một lỗi của chính công cụ kiểm thử:** bước dọn dữ liệu của kịch bản trình duyệt vướng khóa ngoại `replaces_invoice_id` và để sót dữ liệu trên DB test; đã sửa và dọn, bảng kiểm tra cuối cùng đều 0 dòng.
+- **Chưa kiểm chứng:** giao diện Sprint 06 `/utilities`; nút phân trang hóa đơn với hơn 10 hóa đơn trên trình duyệt; quy tắc nước `PER_PERSON` khi đơn giá khu trọ và đồng hồ mâu thuẫn (chỉ cảnh báo); thanh toán và đánh dấu `PAID` (Sprint 08).

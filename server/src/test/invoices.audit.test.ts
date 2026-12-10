@@ -152,12 +152,13 @@ describe('calculation correctness [US-062, US-063, US-064, US-065]', () => {
     expect(res.data.totalAmount).toBe(3_000_000 + 175_000 + 60_000 + 140_000 - 50_000)
   })
 
-  it('US-064: a HOUSE-unit fee is NOT silently billed in full to every room (allocation rule undefined)', async () => {
+  it('US-064: a HOUSE-unit fee is split over the rooms with an ACTIVE contract (500,000 / 3 rooms), remainder to the first room', async () => {
     await prisma.serviceFee.create({ data: { houseId, name: `${run}-house-fee`, unit: 'HOUSE', price: 500_000, effectiveFrom: new Date('2026-01-01'), effectiveTo: new Date('2026-12-31') } })
     try {
       const res = await json(await api('/owner/preview', 'POST', { contractId: contractA, periodMonth: '2026-12' }))
-      expect(res.data.items.some((i: any) => String(i.description).includes('house-fee') && i.amount === 500_000)).toBe(false)
-      expect(res.data.warnings.join(' ')).toMatch(/khu trọ/i)
+      const share = res.data.items.find((i: any) => String(i.description).includes('house-fee'))
+      expect(share.amount).toBe(166_667) // rooms A1, BIG, NEG -> natural order, A1 first gets the extra dong
+      expect(share.description).toMatch(/chia 3 phòng/)
     } finally {
       await prisma.serviceFee.deleteMany({ where: { houseId, unit: 'HOUSE' } })
     }
@@ -170,9 +171,17 @@ describe('calculation correctness [US-062, US-063, US-064, US-065]', () => {
     expect(electric.amount).toBe(20 * 3500)
   })
 
-  it('US-063: IEEE-754 noise cannot flip the last dong (296.081 kWh x 3500 = 1,036,283.5 -> 1,036,284)', async () => {
+  it('US-063: quantity is the exact decimal difference of the indices, rounded half-up to 2 dp, so binary noise cannot change it (112.345-100 = 12.35 not 12.34)', async () => {
+    const res = await json(await api('/owner/preview', 'POST', { contractId: contractA, periodMonth: '2026-09' }))
+    const electric = res.data.items.find((i: any) => i.itemType === 'ELECTRIC')
+    expect(electric.quantity).toBe(12.35)
+    expect(electric.amount).toBe(43_225) // 12.35 x 3500
+    expect(res.data.warnings.join(' ')).toMatch(/2 chữ số thập phân/)
+  })
+
+  it('US-063: 4847.485 - 4551.404 = 296.081 kWh -> 296.08 x 3500 = 1,036,280', async () => {
     const res = await json(await api('/owner/preview', 'POST', { contractId: contractA, periodMonth: '2026-04' }))
-    expect(res.data.items.find((i: any) => i.itemType === 'ELECTRIC').amount).toBe(1_036_284)
+    expect(res.data.items.find((i: any) => i.itemType === 'ELECTRIC').amount).toBe(1_036_280)
   })
 
   it('US-063/064: missing readings produce explicit warnings instead of silent zero lines', async () => {
@@ -194,7 +203,7 @@ describe('calculation correctness [US-062, US-063, US-064, US-065]', () => {
     // rent 123,456,789 + ROOM fee 100,000 + PERSON fee 1 x 20,000
     expect(res.data.totalAmount).toBe(123_456_789 + 120_000)
     const stored = await prisma.invoiceItem.findMany({ where: { invoiceId: res.data.id, itemType: 'RENT' } })
-    expect(stored[0].amount).toBe(123_456_789)
+    expect(stored[0].amount.toString()).toBe('123456789')
   })
 
   it('US-065: a negative computed total is rejected, not silently clamped to 0', async () => {
@@ -232,9 +241,9 @@ describe('duplicate guard, lifecycle and immutability [US-061, US-066, US-067]',
     await prisma.utilityRate.updateMany({ where: { houseId, type: 'ELECTRIC' }, data: { price: 99_999 } })
     await prisma.utilityReading.updateMany({ where: { meterId: electricMeterA, periodMonth: '2026-12' }, data: { currentIndex: 9_999, consumption: 9_899 } })
     const after = await prisma.invoice.findUniqueOrThrow({ where: { id }, include: { items: true } })
-    expect(after.totalAmount).toBe(total)
-    expect(after.items.find((i) => i.itemType === 'RENT')?.amount).toBe(3_000_000)
-    expect(after.items.find((i) => i.itemType === 'ELECTRIC')?.amount).toBe(175_000)
+    expect(Number(after.totalAmount)).toBe(total)
+    expect(Number(after.items.find((i) => i.itemType === 'RENT')?.amount)).toBe(3_000_000)
+    expect(Number(after.items.find((i) => i.itemType === 'ELECTRIC')?.amount)).toBe(175_000)
     expect(JSON.parse(after.snapshot!).items.length).toBe(after.items.length)
 
     // No API path can mutate it.

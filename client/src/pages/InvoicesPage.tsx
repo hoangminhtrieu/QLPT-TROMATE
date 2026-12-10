@@ -25,6 +25,8 @@ interface InvoiceRow {
   paidAmount: number
   status: string
   voidReason?: string | null
+  replacesInvoice?: { invoiceCode: string } | null
+  replacedBy?: { invoiceCode: string }[]
   items: InvoiceItemRow[]
   contract?: {
     room: { roomNumber: string; house: { id?: number; name: string } }
@@ -173,6 +175,21 @@ export default function InvoicesPage() {
       await loadOwnerData()
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Không thể hủy hóa đơn')
+    }
+  }
+
+  const handleReplace = async (id: number) => {
+    const reason = window.prompt('Hóa đơn đã phát hành không được sửa. Nhập lý do hủy và lập hóa đơn thay thế:')
+    if (!reason?.trim()) return
+    setError(null)
+    setNotice(null)
+    try {
+      const res = await axios.post(`/api/v1/invoices/owner/${id}/replace`, { reason: reason.trim() })
+      const next = res.data?.data?.replacement
+      setNotice(`Đã hủy hóa đơn cũ và tạo hóa đơn thay thế ${next?.invoiceCode ?? ''} (DRAFT). Hãy kiểm tra rồi phát hành.`)
+      await loadOwnerData()
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể thay thế hóa đơn')
     }
   }
 
@@ -328,6 +345,10 @@ export default function InvoicesPage() {
                         {inv.contract?.room?.house?.name} — Phòng {inv.contract?.room?.roomNumber}
                       </p>
                       {inv.voidReason && <p className="text-xs text-red-600 mt-1">Lý do hủy: {inv.voidReason}</p>}
+                      {inv.replacesInvoice && <p className="text-xs text-slate-600 mt-1">Thay thế cho hóa đơn {inv.replacesInvoice.invoiceCode}</p>}
+                      {inv.replacedBy && inv.replacedBy.length > 0 && (
+                        <p className="text-xs text-slate-600 mt-1">Đã được thay thế bởi {inv.replacedBy.map((r) => r.invoiceCode).join(', ')}</p>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 mb-1">
@@ -359,6 +380,9 @@ export default function InvoicesPage() {
                       )}
                       {inv.status !== 'DRAFT' && inv.status !== 'VOID' && (
                         <Button variant="secondary" onClick={() => handleShare(inv.id)}>Tạo link chia sẻ</Button>
+                      )}
+                      {inv.status === 'ISSUED' && inv.paidAmount === 0 && (
+                        <Button variant="secondary" onClick={() => handleReplace(inv.id)}>Thay thế (hủy + lập lại)</Button>
                       )}
                       {inv.status !== 'VOID' && inv.paidAmount === 0 && (
                         <Button variant="secondary" onClick={() => handleVoid(inv.id)}>Hủy (VOID)</Button>
