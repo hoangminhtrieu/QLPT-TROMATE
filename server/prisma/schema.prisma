@@ -358,26 +358,57 @@ model InvoiceShareToken {
   @@map("invoice_share_tokens")
 }
 
-// Payment model (Sprint 08 - VietQR)
+// Payment model (Sprint 08 - VietQR & Reconciliation)
 model Payment {
+  id              Int       @id @default(autoincrement())
+  invoiceId       Int       @map("invoice_id")
+  amount          Decimal   @db.Decimal(12, 2)
+  paymentMethod   String    @map("payment_method") @db.VarChar(50)
+  paymentDate     DateTime? @map("payment_date")
+  qrPayload       String?   @map("qr_payload") @db.Text
+  qrGeneratedAt   DateTime? @map("qr_generated_at")
+  confirmed       Boolean   @default(false)
+  confirmedBy     Int?      @map("confirmed_by")
+  confirmedAt     DateTime? @map("confirmed_at")
+  submittedBy     Int?      @map("submitted_by")
+  bankReference   String?   @map("bank_reference") @db.VarChar(100)
+  note            String?   @db.VarChar(500)
+  reversedBy      Int?      @map("reversed_by")
+  reversedAt      DateTime? @map("reversed_at")
+  reversalReason  String?   @map("reversal_reason") @db.VarChar(500)
+  status          String    @default("PENDING_VERIFICATION") @db.VarChar(50)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  invoice         Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, status])
+  @@index([status, confirmedAt])
+  @@map("payments")
+}
+
+// US-079: Unpaid invoice reminder settings & deduplication log
+model PaymentReminderSetting {
+  landlordId    Int      @id @map("landlord_id")
+  enabled       Boolean  @default(false)
+  daysBeforeDue Int      @default(3) @map("days_before_due")
+  minAmount     Decimal  @default(0) @map("min_amount") @db.Decimal(12, 2)
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("payment_reminder_settings")
+}
+
+model PaymentReminderLog {
   id              Int      @id @default(autoincrement())
   invoiceId       Int      @map("invoice_id")
-  amount          Decimal  @db.Decimal(12, 2)
-  paymentMethod   String   @map("payment_method") @db.VarChar(50)
-  paymentDate     DateTime? @map("payment_date")
-  qrPayload       String?  @map("qr_payload") @db.Text
-  qrGeneratedAt   DateTime? @map("qr_generated_at")
-  confirmed       Boolean  @default(false)
-  confirmedBy     Int?     @map("confirmed_by")
-  confirmedAt     DateTime? @map("confirmed_at")
-  bankReference   String?  @map("bank_reference") @db.VarChar(100)
-  status          String   @default("PENDING_VERIFICATION") @db.VarChar(50)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  landlordId      Int      @map("landlord_id")
+  periodMonth     String   @map("period_month") @db.VarChar(7)
+  remainingAmount Decimal  @map("remaining_amount") @db.Decimal(12, 2)
+  sentAt          DateTime @default(now()) @map("sent_at")
 
-  invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-
-  @@map("payments")
+  @@unique([invoiceId, periodMonth])
+  @@index([landlordId, sentAt])
+  @@map("payment_reminder_logs")
 }
 
 // House Collaborator model (US-017 - CTV access control)

@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Chốt nghiệm thu Sprint 07: 10/10 US PASS; kiểm thử E2E `/utilities` → `/invoices` 20/20 PASS trên DB test 3307)
-**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — ĐÃ CHỐT NGHIỆM THU ✅; chưa bắt đầu Sprint 08
+**Last Updated**: 2026-12-10 (Hoàn thành Sprint 08: 10/10 US PASS — Thanh toán, VietQR, Đối soát, Nhắc nợ & Báo cáo thu)
+**Current Sprint**: Sprint 08 (Thanh toán & VietQR) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 09
 
 ---
 
@@ -26,6 +26,19 @@
 ---
 
 ## Sprint Status
+
+### Sprint 08 — Thanh toán & VietQR (hoàn thành 2026-12-10)
+
+- **PASS (10/10):** US-071–080. Toàn bộ tiền tệ dùng `Prisma.Decimal` & cột `DECIMAL(12,2)`, khóa dòng hóa đơn (`SELECT ... FOR UPDATE`), không tự động đánh dấu `PAID` khi tạo VietQR.
+- **Migration:** `20261211000100_sprint08_payments_and_reminders` (không phá hủy — bổ sung cột đối soát/đảo giao dịch trên `payments` và tạo bảng `payment_reminder_settings`, `payment_reminder_logs`) đã áp dụng sạch trên cả `tromate_test` (`3307`) và `tromate` (`3306`).
+- **Tính năng hoạt động thật:**
+  - `US-071` & `US-072`: Sinh payload **VietQR EMVCo NAPAS 247** kèm CRC-16 kiểm tra hợp lệ BIN/tài khoản/số tiền/mã hóa đơn, hiển thị QR quét thật trong Astryx `VietQrModal` kèm nút sao chép số tiền và nội dung chuyển khoản.
+  - `US-073`: Khách thuê gửi thông báo đã chuyển khoản chỉ tạo `PENDING_VERIFICATION` (không đổi `paidAmount`/`status`), chặn quá số dư và chặn trùng mã tham chiếu ngân hàng.
+  - `US-074` & `US-075`: Chủ trọ xác nhận giao dịch hoặc ghi thu trực tiếp toàn phần/từng phần (`PARTIALLY_PAID` / `PAID`), chống xác nhận đồng thời hai lần (`[200, 409]`), số dư `total - paid` không âm, ghi `AuditLog`.
+  - `US-076`: Hủy/đảo giao dịch `CONFIRMED` (`REVERSED`) bắt buộc lý do, lưu `AuditLog` và tự động tính lại `paidAmount` và trạng thái hóa đơn.
+  - `US-077` & `US-078`: Màn hình `/payments` đối soát, lọc giao dịch chưa đối soát; chia sẻ hóa đơn qua Web Share API có fallback copy link trung thực.
+  - `US-079` & `US-080`: Cấu hình bật/tắt nhắc nợ theo kỳ & số tiền tối thiểu chống gửi trùng ở DB (`UNIQUE(invoice_id, period_month)`); báo cáo thực thu (`CONFIRMED`) và công nợ theo khu trọ/khoảng ngày.
+- **Kiểm thử:** `payments.test.ts` **9/9 PASS**, toàn bộ server **263/263 PASS** (24 files, DB test `3307`), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS, trình duyệt Chrome CDP E2E **11/11 PASS**. Xem [Test Evidence](TEST_EVIDENCE.md#sprint-08--thanh-toán-và-vietqr-us-071-đến-us-080).
 
 ### Sprint 07 — Hóa đơn & công nợ (chốt nghiệm thu 2026-12-10)
 

@@ -8,11 +8,13 @@ import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
 import Skeleton from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
+import VietQrModal from '../components/VietQrModal'
 import { useAuth } from '../services/authContext'
 
 const invoiceBadgeTone: Record<string, StatusTone> = {
   DRAFT: 'warning',
   ISSUED: 'info',
+  PARTIALLY_PAID: 'cyan',
   PAID: 'success',
   VOID: 'error',
 }
@@ -71,6 +73,7 @@ export default function InvoicesPage() {
   const [page, setPage] = useState(1)
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 })
   const [shareUrl, setShareUrl] = useState<string | null>(null)
+  const [qrInvoiceId, setQrInvoiceId] = useState<number | null>(null)
 
   const loadOwnerData = async () => {
     setLoading(true)
@@ -215,6 +218,44 @@ export default function InvoicesPage() {
     }
   }
 
+  // US-078: Web Share API when supported, fallback to copying the link, never claiming message was sent.
+  const handleDeviceShare = async (inv: InvoiceRow) => {
+    setError(null)
+    setNotice(null)
+    try {
+      const res = await axios.post(`/api/v1/invoices/owner/${inv.id}/share`, { ttlHours: 72 })
+      const token = res.data?.data?.token
+      if (!token) return
+      const url = `${window.location.origin}/invoices/share/${token}`
+      setShareUrl(url)
+      const shareData = {
+        title: `Hóa đơn ${inv.invoiceCode} (${inv.periodMonth})`,
+        text: `Hóa đơn ${inv.invoiceCode} — Tổng ${inv.totalAmount.toLocaleString('vi-VN')} đ`,
+        url,
+      }
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(shareData)
+          setNotice('Đã mở hộp thoại chia sẻ của thiết bị (vui lòng xác nhận hoàn tất gửi trên ứng dụng như Zalo).')
+          return
+        } catch (shareErr: any) {
+          if (shareErr?.name === 'AbortError') {
+            setNotice('Đã hủy hộp thoại chia sẻ; liên kết hóa đơn vẫn hiển thị bên dưới.')
+            return
+          }
+        }
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        setNotice('Trình duyệt không hỗ trợ Web Share; đã sao chép liên kết hóa đơn để bạn dán gửi thủ công.')
+      } else {
+        setNotice('Trình duyệt không hỗ trợ Web Share; hãy sao chép liên kết hóa đơn bên dưới để gửi thủ công.')
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể chuẩn bị liên kết chia sẻ')
+    }
+  }
+
   const role = isLandlord ? 'landlord' : 'tenant'
 
   return (
@@ -342,6 +383,7 @@ export default function InvoicesPage() {
                     <option value="">Tất cả</option>
                     <option value="DRAFT">DRAFT</option>
                     <option value="ISSUED">ISSUED</option>
+                    <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
                     <option value="PAID">PAID</option>
                     <option value="VOID">VOID</option>
                   </select>
@@ -403,13 +445,19 @@ export default function InvoicesPage() {
                     </details>
                   )}
 
-                  {isLandlord && (
+                  {isLandlord ? (
                     <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
                       {inv.status === 'DRAFT' && (
                         <Button onClick={() => handleIssue(inv.id)}>Phát hành (ISSUED)</Button>
                       )}
+                      {['ISSUED', 'PARTIALLY_PAID'].includes(inv.status) && (
+                        <Button variant="secondary" onClick={() => setQrInvoiceId(inv.id)}>Xem VietQR</Button>
+                      )}
                       {inv.status !== 'DRAFT' && inv.status !== 'VOID' && (
-                        <Button variant="secondary" onClick={() => handleShare(inv.id)}>Tạo link chia sẻ</Button>
+                        <>
+                          <Button variant="secondary" onClick={() => handleShare(inv.id)}>Tạo link chia sẻ</Button>
+                          <Button variant="secondary" onClick={() => void handleDeviceShare(inv)}>Chia sẻ qua thiết bị</Button>
+                        </>
                       )}
                       {inv.status === 'ISSUED' && inv.paidAmount === 0 && (
                         <Button variant="secondary" onClick={() => handleReplace(inv.id)}>Thay thế (hủy + lập lại)</Button>
@@ -418,6 +466,12 @@ export default function InvoicesPage() {
                         <Button variant="secondary" onClick={() => handleVoid(inv.id)}>Hủy (VOID)</Button>
                       )}
                     </div>
+                  ) : (
+                    ['ISSUED', 'PARTIALLY_PAID'].includes(inv.status) && (
+                      <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                        <Button onClick={() => setQrInvoiceId(inv.id)}>Thanh toán VietQR & Báo chuyển khoản</Button>
+                      </div>
+                    )
                   )}
                 </Card>
               ))}
@@ -435,6 +489,17 @@ export default function InvoicesPage() {
           )}
         </div>
       </section>
+
+      {qrInvoiceId !== null && (
+        <VietQrModal
+          invoiceId={qrInvoiceId}
+          isTenantView={!isLandlord}
+          onClose={() => setQrInvoiceId(null)}
+          onReported={() => {
+            if (!isLandlord) void loadTenantData()
+          }}
+        />
+      )}
     </Layout>
   )
 }

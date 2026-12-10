@@ -52,12 +52,13 @@ export default function Sidebar({ role }: SidebarProps) {
           { label: 'Hợp đồng', to: '/contracts', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Hóa đơn & công nợ', to: '/invoices', icon: <ReceiptIcon className="w-4 h-4" /> },
+          { label: 'Thanh toán & đối soát', to: '/payments', icon: <ReceiptIcon className="w-4 h-4" /> },
         ],
       },
       {
         heading: 'Phân tích',
         items: [
-          { label: 'Báo cáo doanh thu', icon: <BarChartIcon className="w-4 h-4" />, planned: true },
+          { label: 'Báo cáo doanh thu', to: '/payments?tab=report', icon: <BarChartIcon className="w-4 h-4" /> },
         ],
       },
     )
@@ -83,6 +84,7 @@ export default function Sidebar({ role }: SidebarProps) {
           },
           { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Hóa đơn thanh toán', to: '/invoices', icon: <ReceiptIcon className="w-4 h-4" /> },
+          { label: 'Lịch sử chuyển khoản', to: '/payments', icon: <ReceiptIcon className="w-4 h-4" /> },
         ],
       },
     )

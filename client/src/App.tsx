@@ -20,6 +20,7 @@ import HouseOverviewPage from './pages/HouseOverviewPage'
 import UtilitiesPage from './pages/UtilitiesPage'
 import InvoicesPage from './pages/InvoicesPage'
 import PublicInvoicePage from './pages/PublicInvoicePage'
+import PaymentsPage from './pages/PaymentsPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -83,6 +84,10 @@ function App() {
           <Route
             path="/invoices"
             element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/payments"
+            element={<ProtectedRoute><PaymentsPage /></ProtectedRoute>}
           />
           <Route path="/invoices/share/:token" element={<PublicInvoicePage />} />
           <Route

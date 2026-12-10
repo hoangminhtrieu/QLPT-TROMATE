@@ -24,8 +24,8 @@ interface Line {
   amount: D
 }
 
-export const RECEIVABLE_STATUSES = ['ISSUED', 'PAID'] as const
-export const INVOICE_STATUSES = ['DRAFT', 'ISSUED', 'PAID', 'VOID'] as const
+export const RECEIVABLE_STATUSES = ['ISSUED', 'PARTIALLY_PAID', 'PAID'] as const
+export const INVOICE_STATUSES = ['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOID'] as const
 
 function periodBounds(periodMonth: string): { periodStart: Date; periodEnd: Date } {
   const [yStr, mStr] = periodMonth.split('-')

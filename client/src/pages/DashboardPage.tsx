@@ -33,7 +33,6 @@ interface InvoiceStats {
 }
 
 const PLANNED_MODULES = [
-  { icon: ReceiptIcon, label: 'Thanh toán & VietQR', desc: 'Ghi nhận chuyển khoản, sinh mã VietQR và xác nhận đối soát.', sprint: 'Sprint 08' },
   { icon: BarChartIcon, label: 'Marketplace & Đăng tin', desc: 'Đồng bộ phòng trống thành tin đăng công khai và TrueRent.', sprint: 'Sprint 09' },
   { icon: SearchIcon, label: 'Tìm kiếm & Bản đồ', desc: 'Tìm phòng theo vị trí bản đồ và nhắn tin trực tiếp với chủ trọ.', sprint: 'Sprint 11' },
 ]
@@ -99,6 +98,7 @@ export default function DashboardPage() {
     { icon: FileTextIcon, title: 'Hợp đồng & cư dân', desc: 'Lập nháp, kích hoạt, gia hạn, bàn giao, quản lý cọc & hồ sơ.', to: '/contracts' },
     { icon: BoltIcon, title: 'Điện nước & chỉ số', desc: 'Tạo đồng hồ, chốt chỉ số tự nạp kỳ trước, reset và phụ phí.', to: '/utilities' },
     { icon: ReceiptIcon, title: 'Hóa đơn & công nợ', desc: 'Xem trước, lập nháp, phát hành bất biến, thay thế và chia sẻ.', to: '/invoices' },
+    { icon: BarChartIcon, title: 'Thanh toán & VietQR', desc: 'Đối soát chuyển khoản, ghi thu từng phần, nhắc nợ và báo cáo doanh thu.', to: '/payments' },
   ]
 
   const tenantModules = [
