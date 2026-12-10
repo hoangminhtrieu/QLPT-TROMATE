@@ -128,14 +128,41 @@ model Room {
   status      String   @default("AVAILABLE") @db.VarChar(20)
   isHidden    Boolean  @default(false) @map("is_hidden")
   description String?  @db.Text
+  inventory   Json?
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   house       House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
   contracts   Contract[]
+  photos      RoomPhoto[]
+  handovers   RoomHandover[]
 
   @@unique([houseId, roomNumber], map: "room_house_id_room_number_key")
   @@map("room")
+}
+
+model RoomPhoto {
+  id          Int      @id @default(autoincrement())
+  roomId      Int      @map("room_id")
+  contentType String   @map("content_type") @db.VarChar(30)
+  content     Bytes    @db.MediumBlob
+  position    Int
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, position])
+  @@map("room_photo")
+}
+
+model RoomHandover {
+  id          Int      @id @default(autoincrement())
+  roomId      Int      @map("room_id")
+  handoverOn  DateTime @map("handover_on") @db.Date
+  confirmedBy String   @map("confirmed_by") @db.VarChar(100)
+  inventory   Json
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, handoverOn])
+  @@map("room_handover")
 }
 
 // Contract model (Sprint 03 - Leasing)

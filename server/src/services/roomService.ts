@@ -10,6 +10,7 @@ export class RoomError extends Error {
 const roomFields = {
   id: true, roomNumber: true, monthlyRent: true, area: true, capacity: true,
   status: true, isHidden: true, description: true,
+  _count: { select: { photos: true } },
 } satisfies Prisma.RoomSelect
 
 type RoomDetails = {
@@ -18,7 +19,7 @@ type RoomDetails = {
   capacity: number | null
 }
 
-function ownedRoom(houseId: number, ownerId: number) {
+export function ownedRoom(houseId: number, ownerId: number) {
   return { houseId, house: { ownerId }, status: { not: 'DELETED' } }
 }
 
@@ -52,6 +53,11 @@ export async function createOwnerRoom(
 
 export async function editOwnerRoom(houseId: number, ownerId: number, id: number, input: RoomDetails) {
   const result = await prisma.room.updateMany({ where: { id, ...ownedRoom(houseId, ownerId) }, data: input })
+  if (!result.count) throw new RoomError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
+}
+
+export async function setRoomVisibility(houseId: number, ownerId: number, id: number, isHidden: boolean) {
+  const result = await prisma.room.updateMany({ where: { id, ...ownedRoom(houseId, ownerId) }, data: { isHidden } })
   if (!result.count) throw new RoomError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
 }
 

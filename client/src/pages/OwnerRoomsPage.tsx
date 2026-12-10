@@ -6,7 +6,10 @@ import Card from '../components/Card'
 import EmptyState from '../components/EmptyState'
 import ErrorMessage from '../components/ErrorMessage'
 import Layout from '../components/Layout'
+import RoomInventoryPanel from '../components/RoomInventoryPanel'
+import RoomPhotosPanel from '../components/RoomPhotosPanel'
 import Spinner from '../components/Spinner'
+import { roomError } from '../services/roomApiError'
 
 type Room = {
   id: number
@@ -17,10 +20,10 @@ type Room = {
   status: string
   isHidden: boolean
   description: string | null
+  _count: { photos: number }
 }
 type HouseRooms = { id: number; name: string; rooms: Room[] }
 type Lease = { id: number; startDate: string; endDate: string | null; monthlyRent: number; status: string }
-type ApiError = { error?: { message?: string; details?: Record<string, string[]> } }
 
 const roomStatuses: Record<string, { text: string; className: string }> = {
   AVAILABLE: { text: 'Phòng trống', className: 'badge-success' },
@@ -29,11 +32,6 @@ const roomStatuses: Record<string, { text: string; className: string }> = {
 }
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const date = new Intl.DateTimeFormat('vi-VN', { timeZone: 'UTC' })
-
-function roomError(error: unknown) {
-  const info = axios.isAxiosError<ApiError>(error) ? error.response?.data.error : undefined
-  return Object.values(info?.details ?? {}).flat()[0] ?? info?.message ?? 'Không thể hoàn tất thao tác. Vui lòng thử lại.'
-}
 
 function RoomEditor({ room, pending, onSave, onClose }: {
   room: Room | null
@@ -116,6 +114,8 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
   const [pending, setPending] = useState(false)
   const [editor, setEditor] = useState<Room | 'create' | null>(null)
   const [history, setHistory] = useState<Room | null>(null)
+  const [panel, setPanel] = useState<{ kind: 'photos' | 'inventory'; room: Room } | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -124,6 +124,9 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
       .catch((reason: unknown) => { if (!controller.signal.aborted) setLoadError(roomError(reason)) })
     return () => controller.abort()
   }, [baseUrl, reload])
+  useEffect(() => {
+    if (panel) panelRef.current?.focus()
+  }, [panel])
 
   function openEditor(next: typeof editor) {
     setEditor(next)
@@ -177,6 +180,16 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
           {message && <p role="status" className="rounded-lg bg-teal-50 p-3 text-sm text-teal-900">{message}</p>}
           {editor && <RoomEditor key={editor === 'create' ? editor : editor.id} room={editor === 'create' ? null : editor} pending={pending} onSave={saveRoom} onClose={() => openEditor(null)} />}
           {history && <RoomHistory key={history.id} baseUrl={baseUrl} room={history} onClose={() => setHistory(null)} />}
+          {panel && (
+            <div ref={panelRef} tabIndex={-1} className="scroll-mt-20 outline-none">
+              {panel.kind === 'photos' ? (
+                <RoomPhotosPanel key={panel.room.id} url={`${baseUrl}/${panel.room.id}`} roomNumber={panel.room.roomNumber}
+                  onClose={() => setPanel(null)} onChange={() => setReload((version) => version + 1)} />
+              ) : (
+                <RoomInventoryPanel key={panel.room.id} url={`${baseUrl}/${panel.room.id}`} roomNumber={panel.room.roomNumber} onClose={() => setPanel(null)} />
+              )}
+            </div>
+          )}
 
           {!house && !loadError && <Spinner />}
           {house && house.rooms.length === 0 && (
@@ -189,6 +202,11 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
                 {house.rooms.map((room) => {
                   const status = roomStatuses[room.status] ?? { text: room.status, className: 'badge-neutral' }
                   const canMaintain = room.status === 'AVAILABLE' || room.status === 'MAINTENANCE'
+                  const missing = [
+                    room.monthlyRent <= 0 && 'giá thuê',
+                    (room.area ?? 0) <= 0 && 'diện tích',
+                    room._count.photos === 0 && 'ảnh phòng',
+                  ].filter(Boolean)
                   return (
                     <Card key={room.id} className="min-w-0 border border-slate-200">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,9 +216,17 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
                       <p className="mt-3 text-sm text-slate-800">{money.format(room.monthlyRent)} / tháng</p>
                       <p className="mt-1 text-sm text-slate-600">{room.area === null ? 'Chưa có diện tích' : `${room.area} m²`}{room.capacity ? ` · ${room.capacity} người` : ''}</p>
                       {room.description && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{room.description}</p>}
+                      {room.isHidden && <p className="mt-2 text-sm font-medium text-slate-700">Đã đánh dấu ẩn</p>}
+                      {missing.length > 0 && <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-sm text-amber-900">Cần bổ sung {missing.join(', ')} trước khi đăng tin.</p>}
                       <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                         <Button type="button" variant="secondary" disabled={pending} onClick={() => openEditor(room)}>Sửa</Button>
                         <Button type="button" variant="secondary" onClick={() => setHistory(room)}>Lịch sử</Button>
+                        <Button type="button" variant="secondary" onClick={() => setPanel({ kind: 'photos', room })}>Ảnh phòng</Button>
+                        <Button type="button" variant="secondary" onClick={() => setPanel({ kind: 'inventory', room })}>Kiểm kê</Button>
+                        <Button type="button" variant="secondary" disabled={pending} onClick={() => void runAction(
+                          () => axios.patch(`${baseUrl}/${room.id}/visibility`, { isHidden: !room.isHidden }),
+                          room.isHidden ? 'Đã bỏ đánh dấu ẩn.' : 'Đã đánh dấu ẩn trong quản lý. Marketplace đang phát triển.',
+                        )}>{room.isHidden ? 'Bỏ đánh dấu ẩn' : 'Đánh dấu ẩn'}</Button>
                         {canMaintain && (
                           <Button type="button" variant="secondary" disabled={pending} onClick={() => void runAction(
                             () => axios.patch(`${baseUrl}/${room.id}/maintenance`, { maintenance: room.status !== 'MAINTENANCE' }),

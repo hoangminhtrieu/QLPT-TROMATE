@@ -1,8 +1,9 @@
 import { ErrorRequestHandler, Router } from 'express'
 import { z } from 'zod'
 import { AuthRequest } from '../middleware/authMiddleware.js'
-import { createOwnerRoom, editOwnerRoom, getOwnerRoomHistory, listOwnerRooms, RoomError, setRoomMaintenance } from '../services/roomService.js'
+import { createOwnerRoom, editOwnerRoom, getOwnerRoomHistory, listOwnerRooms, RoomError, setRoomMaintenance, setRoomVisibility } from '../services/roomService.js'
 import { validate } from '../utils/validation.js'
+import ownerRoomAssetRoutes from './ownerRoomAssetRoutes.js'
 
 const router = Router({ mergeParams: true })
 const nonNegative = z.number().min(0, 'Giá trị phải lớn hơn hoặc bằng 0')
@@ -55,6 +56,15 @@ router.patch('/:roomId/maintenance', validate(z.object({ maintenance: z.boolean(
     res.status(204).end()
   } catch (error) { next(error) }
 })
+
+router.patch('/:roomId/visibility', validate(z.object({ isHidden: z.boolean() })), async (req: AuthRequest, res, next) => {
+  try {
+    await setRoomVisibility(Number(req.params.id), req.user!.id, Number(req.params.roomId), req.body.isHidden)
+    res.status(204).end()
+  } catch (error) { next(error) }
+})
+
+router.use('/:roomId', ownerRoomAssetRoutes)
 
 const roomErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof RoomError)) return next(error)

@@ -40,6 +40,16 @@ function createFixtureRoom(roomNumber: string, status = 'AVAILABLE') {
   return prisma.room.create({ data: { houseId: firstHouse, roomNumber, monthlyRent: 2_500_000, area: 22, status } })
 }
 
+function uploadPhoto(path: string, content: Uint8Array, type = 'image/png', authorization = token) {
+  return fetch(`${origin}/api/v1/houses/${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authorization}`, 'Content-Type': type },
+    body: new Uint8Array(content),
+  })
+}
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64')
+
 beforeAll(async () => {
   process.env.JWT_SECRET ??= 'isolated-room-suite-fixture'
   const owner = await createAccount('LANDLORD', 'owner')
@@ -146,5 +156,64 @@ describe('Owner room API on MySQL', () => {
     expect((await rooms(path, 'GET', undefined, collaboratorToken)).status).toBe(403)
     expect((await rooms(`${secondHouse}/rooms/${room.id}/history`)).status).toBe(404)
     expect(await (await rooms(path)).json()).toMatchObject({ data: [{ id: recent.id }, { id: old.id }] })
+  })
+
+  it('validates, stores, orders and removes photos and denies other owners [US-033]', async () => {
+    const room = await createFixtureRoom('QA33')
+    const photos = `${firstHouse}/rooms/${room.id}/photos`
+    expect((await uploadPhoto(photos, png, 'image/png', otherToken)).status).toBe(404)
+    expect((await uploadPhoto(photos, png, 'image/jpeg')).status).toBe(415)
+    expect((await uploadPhoto(photos, Buffer.from('not an image'))).status).toBe(415)
+    expect((await uploadPhoto(photos, Buffer.alloc(2 * 1024 * 1024 + 1))).status).toBe(413)
+    const original = await uploadPhoto(photos, png)
+    const second = await uploadPhoto(photos, png)
+    expect([original.status, second.status]).toEqual([201, 201])
+    const { data: firstPhoto } = await original.json() as { data: { id: number } }
+    const { data: secondPhoto } = await second.json() as { data: { id: number } }
+    const path = `${photos}/${firstPhoto.id}`
+    const served = await rooms(path)
+    expect(served.headers.get('content-type')).toBe('image/png')
+    expect(Buffer.from(await served.arrayBuffer())).toEqual(png)
+    expect((await rooms(path, 'GET', undefined, otherToken)).status).toBe(404)
+    expect((await rooms(path, 'DELETE', undefined, otherToken)).status).toBe(404)
+    expect((await rooms(`${photos}/order`, 'PUT', { ids: [secondPhoto.id] })).status).toBe(409)
+    expect((await rooms(`${photos}/order`, 'PUT', { ids: [secondPhoto.id, firstPhoto.id] })).status).toBe(204)
+    expect(await (await rooms(photos)).json()).toMatchObject({ data: [{ id: secondPhoto.id }, { id: firstPhoto.id }] })
+    expect((await rooms(path, 'DELETE')).status).toBe(204)
+    expect((await rooms(path)).status).toBe(404)
+    expect(await (await rooms(photos)).json()).toMatchObject({ data: [{ id: secondPhoto.id }] })
+  })
+
+  it('keeps a dated inventory snapshot when the owner edits assets later [US-034, US-039]', async () => {
+    const room = await createFixtureRoom('QA39')
+    const path = `${firstHouse}/rooms/${room.id}`
+    const old = { amenities: ['Wi-Fi'], assets: [{ name: 'Bàn', quantity: 2 }] }
+    const updated = { amenities: [], assets: [{ name: 'Ghế', quantity: 1 }] }
+    const handover = { handoverOn: '2026-12-10', confirmedBy: 'Chủ trọ QA' }
+    expect((await rooms(`${path}/inventory`, 'PUT', old, otherToken)).status).toBe(404)
+    expect((await rooms(`${path}/handovers`, 'POST', handover, otherToken)).status).toBe(404)
+    expect((await rooms(`${path}/inventory`, 'PUT', { amenities: [], assets: [{ name: 'Ghế', quantity: 0 }] })).status).toBe(400)
+    expect((await rooms(`${path}/inventory`, 'PUT', old)).status).toBe(204)
+    expect((await rooms(`${path}/handovers`, 'POST', { ...handover, handoverOn: '2026-02-30' })).status).toBe(400)
+    expect((await rooms(`${path}/handovers`, 'POST', { ...handover, confirmedBy: ' ' })).status).toBe(400)
+    expect((await rooms(`${path}/handovers`, 'POST', handover)).status).toBe(201)
+    expect((await rooms(`${path}/inventory`, 'PUT', updated)).status).toBe(204)
+    expect(await (await rooms(`${path}/inventory`)).json()).toMatchObject({
+      data: { inventory: updated, handovers: [{ confirmedBy: handover.confirmedBy, handoverOn: '2026-12-10T00:00:00.000Z', inventory: old }] },
+    })
+  })
+
+  it('stores a private visibility flag and photo counts without removing owner room data [US-037, US-040 private scope]', async () => {
+    const room = await createFixtureRoom('QA40')
+    const path = `${firstHouse}/rooms/${room.id}`
+    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: true }, otherToken)).status).toBe(404)
+    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: true })).status).toBe(204)
+    const empty = await (await rooms(`${firstHouse}/rooms`)).json() as { data: { rooms: unknown[] } }
+    expect(empty.data.rooms).toContainEqual(expect.objectContaining({ id: room.id, isHidden: true, _count: { photos: 0 } }))
+    expect((await uploadPhoto(`${path}/photos`, png)).status).toBe(201)
+    const populated = await (await rooms(`${firstHouse}/rooms`)).json() as { data: { rooms: unknown[] } }
+    expect(populated.data.rooms).toContainEqual(expect.objectContaining({ id: room.id, isHidden: true, _count: { photos: 1 } }))
+    expect((await rooms(`${path}/visibility`, 'PATCH', { isHidden: false })).status).toBe(204)
+    expect(await prisma.room.findUnique({ where: { id: room.id } })).toMatchObject({ isHidden: false, monthlyRent: room.monthlyRent })
   })
 })
