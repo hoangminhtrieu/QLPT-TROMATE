@@ -7,6 +7,14 @@
 
 ## Test Evidence Log
 
+### Sprint 05 — Hợp đồng và cư dân
+
+**2026-12-10 — US-041–047 và US-050 PASS**
+
+- 17 test backend mục tiêu trên MySQL cách ly và 12 test client PASS. Kiểm tra quyền sở hữu và thành viên hợp đồng, ngày hợp lệ, hai yêu cầu kích hoạt đồng thời, chồng lấn kể cả ngày biên, kỳ gia hạn cũ, hóa đơn giữ nguyên khi trả phòng, cọc và cảnh báo không lặp sau khi đánh dấu đã đọc.
+- Chrome local PASS luồng bảo vệ, đăng nhập chủ trọ QA, tạo hợp đồng nháp, kích hoạt, tải lại và xem cảnh báo. Kết nối Chrome DevTools MCP không khả dụng.
+- Migration vòng đời hợp đồng, lint, typecheck và build PASS. Ngày kỳ thuê tính theo ngày lịch Việt Nam, hai đầu mút đều thuộc kỳ. Hợp đồng tương lai giữ bản nháp cho đến ngày hiệu lực. Cảnh báo trong ứng dụng mặc định trước 30 ngày, chỉnh được và đọc một lần mỗi kỳ.
+
 ### Premium UI — Checkpoint 2 Trang tìm phòng
 
 **2026-12-10 — PASS giao diện**

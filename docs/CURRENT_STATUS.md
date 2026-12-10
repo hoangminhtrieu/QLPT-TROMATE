@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 04, hậu kiểm US-037 và US-040)
-**Current Sprint**: Sprint 04 (Phòng & tài sản) — 8/10 US PASS, 2 US chờ Marketplace
+**Last Updated**: 2026-12-10 (Sprint 05, 8/10 US PASS)
+**Current Sprint**: Sprint 05 (Hợp đồng & cư dân) — đang triển khai
 
 ---
 
@@ -13,18 +13,23 @@
 
 ## Project Overview
 
-**Status**: Sprint 03 hoàn thành. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 05 đang triển khai. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 38 US + Frontend
+**Completed**: 46 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
-**Not Started**: 85 US
+**Not Started**: 77 US
 
-**Progress**: 30.4% (38/125 US)
+**Progress**: 36.8% (46/125 US)
 
 ---
 
 ## Sprint Status
+
+### Sprint 05 — Hợp đồng & cư dân
+
+- **PASS:** US-041–047 và US-050. Chủ trọ lập nháp, thêm người ở cùng, kích hoạt, gia hạn, kết thúc và bàn giao, ghi chứng từ cọc, nhận cảnh báo hết hạn. Khách thuê xem hợp đồng mình tham gia.
+- **Chưa nghiệm thu:** US-048 và US-049. [Test Evidence](TEST_EVIDENCE.md#sprint-05--hợp-đồng-và-cư-dân).
 
 ### Sprint 04 — Phòng & tài sản
 
