@@ -32,6 +32,7 @@ export default function Sidebar({ role }: SidebarProps) {
     items.push(
       { label: 'Quản lý khu trọ', to: '/houses', icon: <BuildingIcon className="w-4 h-4" /> },
       { label: 'Tổng quan phòng', to: '/houses/overview', icon: <KeyIcon className="w-4 h-4" /> },
+      { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
       { label: 'Hợp đồng', to: '/contracts', icon: <FileTextIcon className="w-4 h-4" /> },
       { label: 'Hóa đơn & VietQR', icon: <ReceiptIcon className="w-4 h-4" />, planned: true },
       { label: 'Báo cáo doanh thu', icon: <BarChartIcon className="w-4 h-4" />, planned: true },

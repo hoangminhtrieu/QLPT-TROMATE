@@ -1261,3 +1261,15 @@ None. All tests pass.
 - **Migration**: `prisma migrate deploy` đã áp dụng thành công 4 migration còn lại lên MySQL (`tromate`), bao gồm `20261210152500_contract_privacy`.
 - **Tests**: `vitest run src/test/contracts.test.ts` — **9/9 PASS** (xác minh ownership `ownerScope`, private storage `ContractIdentityDocument`, `tenantScope` trên `ContractPrivacyRequest`, disposition `RETAINED`/`DOCUMENTS_DELETED`).
 - **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.
+
+
+---
+
+### Sprint 06 — Điện nước và dịch vụ (US-051 đến US-060)
+
+- **Test Date**: 2026-12-10
+- **US Status**: US-051 đến US-060 — **10/10 US PASS** ✅
+- **Migration**: `20261210081056_utility_meters_and_readings` đã áp dụng lên MySQL (`tromate`) tạo bảng `utility_meters`, `utility_readings`, `utility_adjustments`.
+- **Tests**: `vitest run src/test/utilities.test.ts` — **8/8 PASS** (kiểm tra US-051..US-060: tạo đồng hồ điện/nước, chống trùng mã đồng hồ và xung đột `WaterBillingMode`, tự lấy chỉ số kỳ trước, chặn trùng kỳ, reset đồng hồ có lý do & bằng chứng không âm, cảnh báo tăng tiêu thụ bất thường, phân quyền owner/CTV/tenant, phụ phí/giảm trừ).
+- **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.
+- **Frontend**: `client/src/pages/UtilitiesPage.tsx` (`/utilities`), nối từ Sidebar Chủ trọ (`Điện nước & chỉ số`) và hỗ trợ Khách thuê xem minh bạch chỉ số/công thức.

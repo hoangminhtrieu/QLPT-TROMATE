@@ -75,6 +75,7 @@ model House {
   collaborators HouseCollaborator[]
   utilityRates  UtilityRate[]
   serviceFees   ServiceFee[]
+  utilityMeters UtilityMeter[]
 
   @@map("house")
 }
@@ -136,6 +137,8 @@ model Room {
   contracts   Contract[]
   photos      RoomPhoto[]
   handovers   RoomHandover[]
+  utilityMeters UtilityMeter[]
+  utilityAdjustments UtilityAdjustment[]
 
   @@unique([houseId, roomNumber], map: "room_house_id_room_number_key")
   @@map("room")
@@ -402,4 +405,64 @@ model AuditLog {
   @@index([createdAt])
   @@index([resource])
   @@map("audit_logs")
+}
+
+// Sprint 06 — Utility Meters, Readings, and Period Adjustments (US-051..US-060)
+model UtilityMeter {
+  id                Int              @id @default(autoincrement())
+  houseId           Int              @map("house_id")
+  roomId            Int              @map("room_id")
+  type              String           @db.VarChar(10) // ELECTRIC | WATER
+  meterCode         String           @map("meter_code") @db.VarChar(60)
+  billingMode       WaterBillingMode @default(METERED) @map("billing_mode")
+  startedAt         DateTime         @map("started_at") @db.Date
+  status            String           @default("ACTIVE") @db.VarChar(20)
+  alertThresholdPct Int              @default(50) @map("alert_threshold_pct")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  house    House            @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  room     Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  readings UtilityReading[]
+
+  @@unique([houseId, meterCode])
+  @@index([roomId, type, status])
+  @@map("utility_meters")
+}
+
+model UtilityReading {
+  id            Int      @id @default(autoincrement())
+  meterId       Int      @map("meter_id")
+  roomId        Int      @map("room_id")
+  periodMonth   String   @map("period_month") @db.VarChar(7)
+  previousIndex Float    @map("previous_index")
+  currentIndex  Float    @map("current_index")
+  consumption   Float
+  isReset       Boolean  @default(false) @map("is_reset")
+  resetReason   String?  @map("reset_reason") @db.Text
+  resetEvidence String?  @map("reset_evidence") @db.Text
+  recordedBy    Int      @map("recorded_by")
+  recordedAt    DateTime @default(now()) @map("recorded_at")
+  anomalyFlag   Boolean  @default(false) @map("anomaly_flag")
+  anomalyDetail String?  @map("anomaly_detail") @db.VarChar(255)
+
+  meter UtilityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+
+  @@unique([meterId, periodMonth])
+  @@index([roomId, periodMonth])
+  @@map("utility_readings")
+}
+
+model UtilityAdjustment {
+  id          Int      @id @default(autoincrement())
+  roomId      Int      @map("room_id")
+  periodMonth String   @map("period_month") @db.VarChar(7)
+  description String   @db.VarChar(255)
+  amount      Float
+  createdBy   Int      @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, periodMonth])
+  @@map("utility_adjustments")
 }

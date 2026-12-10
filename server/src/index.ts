@@ -11,6 +11,7 @@ import collaboratorRoutes from './routes/collaboratorRoutes.js'
 import auditRoutes from './routes/auditRoutes.js'
 import ownerHouseRoutes from './routes/ownerHouseRoutes.js'
 import contractRoutes from './routes/contractRoutes.js'
+import utilityRoutes from './routes/utilityRoutes.js'
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
@@ -66,6 +67,7 @@ app.use('/api/v1/audit-logs', auditRoutes)
 // US-021 with the owner list needed by the creation flow.
 app.use('/api/v1/houses', ownerHouseRoutes)
 app.use('/api/v1/contracts', contractRoutes)
+app.use('/api/v1/utilities', utilityRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

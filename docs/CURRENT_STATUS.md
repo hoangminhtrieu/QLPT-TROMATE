@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 05, 10/10 US PASS)
-**Current Sprint**: Sprint 05 (Hợp đồng & cư dân) — HOÀN THÀNH ✅
+**Last Updated**: 2026-12-10 (Sprint 06, 10/10 US PASS)
+**Current Sprint**: Sprint 06 (Điện nước & dịch vụ) — HOÀN THÀNH ✅
 
 ---
 
@@ -13,18 +13,22 @@
 
 ## Project Overview
 
-**Status**: Sprint 05 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 06 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 48 US + Frontend
+**Completed**: 58 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
-**Not Started**: 75 US
+**Not Started**: 65 US
 
-**Progress**: 38.4% (48/125 US)
+**Progress**: 46.4% (58/125 US)
 
 ---
 
 ## Sprint Status
+
+### Sprint 06 — Điện nước & dịch vụ
+
+- **PASS:** US-051–060 (10/10 US). Chủ trọ tạo đồng hồ điện/nước (`METERED`/`PER_PERSON`, chống xung đột chế độ nước cùng kỳ), ghi chỉ số theo kỳ (tự động nạp chỉ số kỳ trước, chặn trùng kỳ, reset có lý do & bằng chứng, cảnh báo tăng bất thường theo ngưỡng tùy chỉnh), xem lịch sử phòng (owner & CTV được cấp phép), thêm phụ phí/giảm trừ theo kỳ. Khách thuê xem minh bạch chỉ số cũ/mới, công thức và đơn giá của phòng mình. [Test Evidence](TEST_EVIDENCE.md#sprint-06--điện-nước-và-dịch-vụ).
 
 ### Sprint 05 — Hợp đồng & cư dân
 

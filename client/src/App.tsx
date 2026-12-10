@@ -14,6 +14,7 @@ import HouseFeesPage from './pages/HouseFeesPage'
 import HouseStaffPage from './pages/HouseStaffPage'
 import AssignedRoomsPage from './pages/AssignedRoomsPage'
 import HouseOverviewPage from './pages/HouseOverviewPage'
+import UtilitiesPage from './pages/UtilitiesPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -67,6 +68,10 @@ function App() {
           <Route
             path="/rooms"
             element={<ProtectedRoute requiredRole="COLLABORATOR"><AssignedRoomsPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/utilities"
+            element={<ProtectedRoute><UtilitiesPage /></ProtectedRoute>}
           />
           <Route
             path="/houses/overview"
