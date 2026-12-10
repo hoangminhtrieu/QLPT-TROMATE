@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import axios from 'axios'
 import Button from '../components/Button'
 import Card from '../components/Card'
+import { OwnerContractPrivacy, TenantContractPrivacy } from '../components/ContractPrivacy'
 import EmptyState from '../components/EmptyState'
 import ErrorMessage from '../components/ErrorMessage'
 import Layout from '../components/Layout'
@@ -15,7 +16,7 @@ type Contract = {
   monthlyRent: number; deposit: number; status: string; room: RoomLabel
 }
 type OwnerContract = Contract & {
-  tenantName: string | null; handoverId: number | null
+  tenantId: number | null; tenantName: string | null; handoverId: number | null
   occupants: { tenantId: number; fullName: string | null }[]
   renewals: { id: number; previousStart: string; previousEnd: string; renewedUntil: string }[]
   depositEntries: { id: number; occurredOn: string; amount: string; voucher: string; kind: 'RECEIPT' | 'REFUND'; confirmedBy: string }[]
@@ -83,6 +84,7 @@ export function TenantContractsPage() {
   const [contracts, setContracts] = useState<Contract[] | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
+  const [privacyContract, setPrivacyContract] = useState<number | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     void axios.get<{ data: Contract[] }>(`${root}/mine`, { signal: controller.signal })
@@ -97,7 +99,12 @@ export function TenantContractsPage() {
         {error && <ErrorMessage message={error} onRetry={() => setVersion((current) => current + 1)} />}
         {!contracts && !error && <Spinner />}
         {contracts?.length === 0 && <EmptyState title="Chưa có hợp đồng" description="Hợp đồng bạn tham gia sẽ xuất hiện tại đây." />}
-        {contracts?.map((contract) => <Card key={contract.id} className="space-y-2"><ContractSummary contract={contract} /></Card>)}
+        {contracts?.map((contract) => <Card key={contract.id} className="space-y-3">
+          <ContractSummary contract={contract} />
+          <Button type="button" variant="secondary" aria-expanded={privacyContract === contract.id} onClick={() =>
+            setPrivacyContract(privacyContract === contract.id ? null : contract.id)}>Quyền riêng tư hồ sơ</Button>
+          {privacyContract === contract.id && <TenantContractPrivacy contractId={contract.id} />}
+        </Card>)}
       </div>
     </Layout>
   )
@@ -106,6 +113,11 @@ export function TenantContractsPage() {
 function OwnerContractCard({ contract, pending, submit }: {
   contract: OwnerContract; pending: boolean; submit: (path: string, body: Payload, message: string) => Promise<boolean>
 }) {
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+  const participants = [
+    ...(contract.tenantId ? [{ id: contract.tenantId, name: contract.tenantName }] : []),
+    ...contract.occupants.map((person) => ({ id: person.tenantId, name: person.fullName })),
+  ]
   return (
     <Card className="space-y-3">
       <ContractSummary contract={contract} />
@@ -152,6 +164,10 @@ function OwnerContractCard({ contract, pending, submit }: {
             <li key={entry.id} className="break-words">{entry.kind === 'RECEIPT' ? 'Thu' : 'Hoàn'} {money.format(Number(entry.amount))} · {formatDate(entry.occurredOn)} · {entry.voucher} · {entry.confirmedBy}</li>)}</ul>}
         </section>
       </details>
+      <div className="space-y-3 border-t border-slate-100 pt-3">
+        <Button type="button" variant="secondary" aria-expanded={privacyOpen} onClick={() => setPrivacyOpen((open) => !open)}>Giấy tờ và yêu cầu riêng tư</Button>
+        {privacyOpen && <OwnerContractPrivacy contractId={contract.id} participants={participants} />}
+      </div>
     </Card>
   )
 }

@@ -75,6 +75,8 @@ afterAll(async () => {
   if (landlord) {
     await prisma.invoice.deleteMany({ where: { contract: { landlordId: landlord.id } } })
     await prisma.contractDepositEntry.deleteMany({ where: { contract: { landlordId: landlord.id } } })
+    await prisma.contractIdentityDocument.deleteMany({ where: { contract: { landlordId: landlord.id } } })
+    await prisma.contractPrivacyRequest.deleteMany({ where: { contract: { landlordId: landlord.id } } })
     await prisma.contractAlertSetting.deleteMany({ where: { landlordId: landlord.id } })
     await prisma.contract.deleteMany({ where: { landlordId: landlord.id } })
     await prisma.house.deleteMany({ where: { ownerId: landlord.id } })
@@ -218,4 +220,71 @@ it('applies the configured alert threshold and dismisses each period idempotentl
   expect((await request(`/owner/${id}/renew`, 'POST', { endDate: day(4) })).status).toBe(204)
   expect((await threshold(4)).status).toBe(204)
   expect((await fetchAlerts()).alerts.find((alert) => alert.id === id)).toMatchObject({ daysRemaining: 4 })
+})
+
+const testPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64')
+
+function uploadIdentity(id: number, tenantId: number, content = testPng, mime = 'image/png', token = landlord.token) {
+  return fetch(`${base}/api/v1/contracts/owner/${id}/identity/${tenantId}`, {
+    method: 'POST', headers: { 'Content-Type': mime, Authorization: `Bearer ${token}` },
+    body: new Uint8Array(content),
+  })
+}
+
+it('keeps identity uploads optional and accessible only to the contract owner [US-048]', async () => {
+  const unit = await room('P048')
+  const id = await createDraft(unit.id)
+  expect(await (await request(`/owner/${id}/privacy`)).json()).toMatchObject({ data: { identityDocuments: [] } })
+  expect((await uploadIdentity(id, guestTenant.id)).status).toBe(404)
+  expect((await uploadIdentity(id, payer.id, testPng, 'image/png', outsider.token)).status).toBe(404)
+  expect((await uploadIdentity(id, payer.id, testPng, 'application/pdf')).status).toBe(415)
+  expect((await uploadIdentity(id, payer.id, Buffer.alloc(2 * 1024 * 1024 + 1))).status).toBe(413)
+  const uploaded = await uploadIdentity(id, payer.id)
+  expect(uploaded.status).toBe(201)
+  const payload = await uploaded.json() as { data: { id: number; tenantId: number } }
+  expect(payload.data).toMatchObject({ tenantId: payer.id, mediaType: 'image/png' })
+  expect(payload.data).not.toHaveProperty('content')
+  expect(payload.data).not.toHaveProperty('url')
+  const endpoint = `/owner/${id}/identity/${payload.data.id}`
+  expect((await request(endpoint, 'GET', undefined, null)).status).toBe(401)
+  expect((await request(endpoint, 'GET', undefined, roommate.token)).status).toBe(403)
+  expect((await request(endpoint, 'GET', undefined, outsider.token)).status).toBe(404)
+  const download = await request(endpoint)
+  expect(download.headers.get('cache-control')).toBe('private, no-store')
+  expect(download.headers.get('content-disposition')).toContain('attachment')
+  expect(Buffer.from(await download.arrayBuffer())).toEqual(testPng)
+})
+
+it('records dismissal and scoped deletion outcomes with grounds and reviewer [US-049]', async () => {
+  const unit = await room('P049')
+  const id = await createDraft(unit.id)
+  const tenantPath = `/mine/${id}/privacy`
+  expect((await request(`/owner/${id}/occupants`, 'POST', { email: roommate.email })).status).toBe(204)
+  expect((await uploadIdentity(id, payer.id)).status).toBe(201)
+  expect((await uploadIdentity(id, roommate.id)).status).toBe(201)
+  expect((await request(tenantPath, 'POST', { reason: 'Yêu cầu QA' }, guestTenant.token)).status).toBe(404)
+  expect((await request(tenantPath, 'POST', { reason: ' ' }, payer.token)).status).toBe(400)
+  const submit = () => request(tenantPath, 'POST', { reason: 'Kiểm tra quyền riêng tư' }, payer.token)
+  const intake = await submit()
+  expect(intake.status).toBe(201)
+  const pending = await intake.json() as { data: { id: number } }
+  expect((await submit()).status).toBe(409)
+  expect(await (await request(tenantPath, 'GET', undefined, roommate.token)).json()).toMatchObject({ data: [] })
+  const reviewPath = `/owner/${id}/privacy/${pending.data.id}`
+  const retained = { outcome: 'RETAINED', basis: 'Căn cứ do chủ trọ ghi nhận trong QA' }
+  expect((await request(reviewPath, 'PUT', retained, outsider.token)).status).toBe(404)
+  expect((await request(reviewPath, 'PUT', { ...retained, basis: '' })).status).toBe(400)
+  expect((await request(reviewPath, 'PUT', retained)).status).toBe(204)
+  expect(await prisma.contractIdentityDocument.count({ where: { contractId: id } })).toBe(2)
+  expect(await (await request(tenantPath, 'GET', undefined, payer.token)).json()).toMatchObject({ data: [
+    { id: pending.data.id, status: 'RETAINED', basis: retained.basis },
+  ] })
+  const next = await (await submit()).json() as { data: { id: number } }
+  const approved = { outcome: 'DOCUMENTS_DELETED', basis: 'Xóa giấy tờ; giữ thông tin hợp đồng và bản ghi xử lý.' }
+  expect((await request(`/owner/${id}/privacy/${next.data.id}`, 'PUT', approved)).status).toBe(204)
+  expect(await prisma.contractPrivacyRequest.findUnique({ where: { id: next.data.id } })).toMatchObject({
+    status: approved.outcome, basis: approved.basis, deletedCount: 1, reviewedBy: landlord.id, reviewedAt: expect.any(Date),
+  })
+  expect(await prisma.contractIdentityDocument.findMany({ where: { contractId: id }, select: { tenantId: true } })).toEqual([{ tenantId: roommate.id }])
+  expect(await prisma.contract.findUnique({ where: { id } })).toMatchObject({ tenantId: payer.id })
 })

@@ -61,14 +61,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = async (email: string, fullName: string, password: string) => {
     setError(null)
     try {
-      const res = await axios.post<{ success: boolean; data: User }>('/api/v1/auth/register', {
+      await axios.post('/api/v1/auth/register', {
         email,
         fullName,
         password,
       })
-      if (res.data.success) {
-        setUser(res.data.data)
-      }
+      await login(email, password)
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Registration failed')
       throw err

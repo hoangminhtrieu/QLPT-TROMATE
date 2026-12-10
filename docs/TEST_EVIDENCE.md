@@ -1250,3 +1250,14 @@ None. All tests pass.
 - Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
 - Build: `npm run build`
+
+
+---
+
+### Sprint 05 — Hậu kiểm US-048 và US-049 (Hoàn tất Sprint 05)
+
+- **Test Date**: 2026-12-10
+- **US Status**: US-048 ✅ PASS | US-049 ✅ PASS (Sprint 05: 10/10 US PASS)
+- **Migration**: `prisma migrate deploy` đã áp dụng thành công 4 migration còn lại lên MySQL (`tromate`), bao gồm `20261210152500_contract_privacy`.
+- **Tests**: `vitest run src/test/contracts.test.ts` — **9/9 PASS** (xác minh ownership `ownerScope`, private storage `ContractIdentityDocument`, `tenantScope` trên `ContractPrivacyRequest`, disposition `RETAINED`/`DOCUMENTS_DELETED`).
+- **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.

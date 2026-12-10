@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import { AuthProvider } from './services/authContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
@@ -14,6 +14,7 @@ import HouseFeesPage from './pages/HouseFeesPage'
 import HouseStaffPage from './pages/HouseStaffPage'
 import AssignedRoomsPage from './pages/AssignedRoomsPage'
 import HouseOverviewPage from './pages/HouseOverviewPage'
+import Layout from './components/Layout'
 import './App.css'
 
 function App() {
@@ -71,6 +72,14 @@ function App() {
             path="/houses/overview"
             element={<ProtectedRoute requiredRole="LANDLORD"><HouseOverviewPage /></ProtectedRoute>}
           />
+          <Route path="*" element={
+            <Layout>
+              <section className="page-container section space-y-3">
+                <h1 className="text-2xl font-bold">Không tìm thấy trang</h1>
+                <Link className="text-primary-700 underline" to="/">Về trang chủ</Link>
+              </section>
+            </Layout>
+          } />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

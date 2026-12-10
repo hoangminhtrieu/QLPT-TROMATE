@@ -190,6 +190,8 @@ model Contract {
   renewals    ContractRenewal[]
   depositEntries ContractDepositEntry[]
   dismissedAlerts ContractAlertDismissal[]
+  identityDocuments ContractIdentityDocument[]
+  privacyRequests ContractPrivacyRequest[]
 
   @@index([roomId, status, startDate, endDate])
   @@index([landlordId, status, endDate])
@@ -252,6 +254,42 @@ model ContractAlertDismissal {
 
   @@id([contractId, endDate])
   @@map("contract_alert_dismissal")
+}
+
+model ContractIdentityDocument {
+  id          Int @id @default(autoincrement())
+  contractId  Int @map("contract_id")
+  tenantId    Int @map("tenant_id")
+  mediaType   String @map("media_type") @db.VarChar(30)
+  content     Bytes @db.MediumBlob
+  createdAt   DateTime @default(now()) @map("created_at")
+  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@index([contractId, tenantId])
+  @@map("contract_identity_document")
+}
+
+enum ContractPrivacyStatus {
+  PENDING
+  RETAINED
+  DOCUMENTS_DELETED
+}
+
+model ContractPrivacyRequest {
+  id          Int @id @default(autoincrement())
+  contractId  Int @map("contract_id")
+  tenantId    Int @map("tenant_id")
+  reason      String @db.VarChar(500)
+  status      ContractPrivacyStatus @default(PENDING)
+  basis       String? @db.VarChar(500)
+  reviewedBy  Int? @map("reviewed_by")
+  reviewedAt  DateTime? @map("reviewed_at")
+  deletedCount Int? @map("deleted_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@index([contractId, tenantId, status])
+  @@map("contract_privacy_request")
 }
 
 // Invoice model (Sprint 03 - Billing)

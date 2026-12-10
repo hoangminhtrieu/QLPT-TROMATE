@@ -12,8 +12,8 @@ const terms = {
   id: true, roomId: true, startDate: true, endDate: true, monthlyRent: true, deposit: true,
   status: true, endedOn: true, endReason: true, room: roomInfo,
 } satisfies Prisma.ContractSelect
-const ownerScope = (landlordId: number) => ({ landlordId, room: { house: { ownerId: landlordId } } })
-const tenantScope = (tenantId: number) => ({ OR: [{ tenantId }, { occupants: { some: { tenantId } } }] })
+export const ownerScope = (landlordId: number) => ({ landlordId, room: { house: { ownerId: landlordId } } })
+export const tenantScope = (tenantId: number) => ({ OR: [{ tenantId }, { occupants: { some: { tenantId } } }] })
 const notFound = () => new ContractError(404, 'CONTRACT_NOT_FOUND', 'Không tìm thấy hợp đồng')
 const dayMs = 86_400_000
 const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -78,16 +78,17 @@ export async function startDraft(landlordId: number, input: {
   })
 }
 
-export async function withOwnerContract<T>(
-  landlordId: number,
-  id: number,
-  action: (tx: Prisma.TransactionClient, contract: Prisma.ContractGetPayload<{
-    include: { room: { include: { house: true } } }
-  }>) => Promise<T>,
-) {
+type ContractAction<T> = (tx: Prisma.TransactionClient, contract: Prisma.ContractGetPayload<{
+  include: { room: { include: { house: true } } }
+}>) => Promise<T>
+
+export function withOwnerContract<T>(landlordId: number, id: number, action: ContractAction<T>) {
+  return withContractLock({ id, ...ownerScope(landlordId) }, action)
+}
+
+export async function withContractLock<T>(where: Prisma.ContractWhereInput, action: ContractAction<T>) {
   try {
     return await prisma.$transaction(async (tx) => {
-      const where = { id, ...ownerScope(landlordId) }
       const owned = await tx.contract.findFirst({ where, select: { roomId: true } })
       if (!owned) throw notFound()
       await tx.$queryRaw`SELECT id FROM room WHERE id = ${owned.roomId} FOR UPDATE`

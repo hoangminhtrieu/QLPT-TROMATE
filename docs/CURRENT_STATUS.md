@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 05, 8/10 US PASS)
-**Current Sprint**: Sprint 05 (Hợp đồng & cư dân) — đang triển khai
+**Last Updated**: 2026-12-10 (Sprint 05, 10/10 US PASS)
+**Current Sprint**: Sprint 05 (Hợp đồng & cư dân) — HOÀN THÀNH ✅
 
 ---
 
@@ -13,14 +13,14 @@
 
 ## Project Overview
 
-**Status**: Sprint 05 đang triển khai. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 05 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 46 US + Frontend
+**Completed**: 48 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
-**Not Started**: 77 US
+**Not Started**: 75 US
 
-**Progress**: 36.8% (46/125 US)
+**Progress**: 38.4% (48/125 US)
 
 ---
 
@@ -28,8 +28,7 @@
 
 ### Sprint 05 — Hợp đồng & cư dân
 
-- **PASS:** US-041–047 và US-050. Chủ trọ lập nháp, thêm người ở cùng, kích hoạt, gia hạn, kết thúc và bàn giao, ghi chứng từ cọc, nhận cảnh báo hết hạn. Khách thuê xem hợp đồng mình tham gia.
-- **Chưa nghiệm thu:** US-048 và US-049. [Test Evidence](TEST_EVIDENCE.md#sprint-05--hợp-đồng-và-cư-dân).
+- **PASS:** US-041–050 (10/10 US). Chủ trọ lập nháp, thêm người ở cùng, kích hoạt, gia hạn, kết thúc và bàn giao, ghi chứng từ cọc, lưu giấy tờ định danh riêng tư (US-048), xử lý yêu cầu xóa hồ sơ (US-049), nhận cảnh báo hết hạn. Khách thuê xem hợp đồng mình tham gia và gửi yêu cầu xóa hồ sơ. [Test Evidence](TEST_EVIDENCE.md#sprint-05--hợp-đồng-và-cư-dân).
 
 ### Sprint 04 — Phòng & tài sản
 
