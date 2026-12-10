@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Premium UI Checkpoint 2 PASS)
-**Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - DONE
+**Last Updated**: 2026-12-10 (Sprint 04, 5/10 US PASS)
+**Current Sprint**: Sprint 04 (Phòng & tài sản) — IN PROGRESS
 
 ---
 
@@ -13,19 +13,23 @@
 
 ## Project Overview
 
-**Status**: Sprint 03 Complete (10/10 US) trên Chrome và MySQL local ✅
+**Status**: Sprint 03 hoàn thành. Sprint 04 đang triển khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 30 US (US-001 to US-030) ✅ + Frontend
+**Completed**: 35 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 0 US
-**Not Started**: 95 US
-**Next Sprint**: Sprint 04 (Phòng & tài sản, US-031 đến US-040).
+**Not Started**: 90 US
 
-**Progress**: 24.0% (30/125 US) + Frontend auth flow integrated
+**Progress**: 28.0% (35/125 US)
 
 ---
 
 ## Sprint Status
+
+### Sprint 04 — Phòng & tài sản
+
+- **PASS:** US-031 thêm phòng, US-032 sửa mô tả/giá/sức chứa, US-035 sơ đồ trạng thái phòng, US-036 bảo trì, US-038 lịch sử hợp đồng.
+- **Chưa nghiệm thu:** US-033, US-034, US-037, US-039, US-040. [Test Evidence](TEST_EVIDENCE.md#sprint-04--quản-lý-phòng).
 
 ### Sprint 03 — Khu trọ & cấu hình
 

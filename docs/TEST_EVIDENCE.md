@@ -15,6 +15,14 @@
 - 11 test client PASS, gồm điều hướng từ trang chủ và bộ lọc. Lint PASS với cảnh báo có sẵn. Typecheck và build PASS.
 - US-086 và US-101 đến US-106 chưa được nghiệm thu. API quản lý của chủ trọ chỉ phục vụ khu trọ có quyền truy cập.
 
+### Sprint 04 — Quản lý phòng
+
+**2026-12-10 — US-031, US-032, US-035, US-036, US-038 PASS**
+
+- **Chrome và MySQL cách ly.** Đăng nhập với chủ trọ QA, mở Quản lý phòng từ danh sách khu trọ, thêm phòng, xem sơ đồ, đánh dấu bảo trì, tải lại và mở lịch sử phòng.
+- **15 test backend mục tiêu.** Kiểm tra trùng số phòng khi hai yêu cầu chạy đồng thời, số âm, phân quyền và sở hữu, giá hợp đồng cũ, trạng thái phòng, bảo trì khi hợp đồng đang hiệu lực và thứ tự lịch sử. Migration Prisma PASS. Kiểm tra chỉ đọc trên DB dev hiện tại có 0 nhóm số phòng trùng.
+- Lint PASS với cảnh báo có sẵn, typecheck và build PASS.
+
 ### Premium UI — Checkpoint 1 Trang chủ
 
 **2026-12-10 — PASS**
