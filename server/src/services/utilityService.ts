@@ -1,5 +1,6 @@
 import { prisma } from '../index.js'
 import { tenantScope } from './contractService.js'
+import { dec, lineAmount, roundQuantity } from '../utils/money.js'
 
 export class UtilityError extends Error {
   constructor(
@@ -286,20 +287,27 @@ export async function getTenantContractUtilities(tenantId: number, contractId: n
     }),
   ])
 
-  const electricRate = rates.find((r) => r.type === 'ELECTRIC')
-  const waterRate = rates.find((r) => r.type === 'WATER')
+  const rateForPeriod = (type: MeterType, periodMonth: string) => {
+    const [y, m] = periodMonth.split('-').map(Number)
+    const periodEnd = new Date(Date.UTC(y, m, 0, 23, 59, 59, 999))
+    return rates.find((r) => r.type === type && r.effectiveFrom <= periodEnd)
+  }
+
+  const latestElectric = rates.find((r) => r.type === 'ELECTRIC')
+  const latestWater = rates.find((r) => r.type === 'WATER')
 
   const items = readings.map((r) => {
-    const unitPrice = r.meter.type === 'ELECTRIC'
-      ? Number(electricRate?.price ?? 0)
-      : Number(waterRate?.price ?? 0)
+    const rate = rateForPeriod(r.meter.type as MeterType, r.periodMonth)
+    const unitPrice = Number(rate?.price ?? 0)
+    const rawQty = r.isReset ? dec(r.currentIndex) : dec(r.currentIndex).minus(dec(r.previousIndex))
+    const qty = roundQuantity(rawQty)
     const formula = r.isReset
       ? `${r.currentIndex} (reset) × ${unitPrice}`
       : `(${r.currentIndex} - ${r.previousIndex}) × ${unitPrice}`
     return {
       ...r,
       unitPrice,
-      estimatedAmount: r.consumption * unitPrice,
+      estimatedAmount: Number(lineAmount(qty, rate?.price ?? 0)),
       formula,
     }
   })
@@ -307,8 +315,9 @@ export async function getTenantContractUtilities(tenantId: number, contractId: n
   return {
     contractId: contract.id,
     roomNumber: contract.room.roomNumber,
-    electricRate: electricRate ? Number(electricRate.price) : null,
-    waterRate: waterRate ? Number(waterRate.price) : null,
+    electricRate: latestElectric ? Number(latestElectric.price) : null,
+    waterRate: latestWater ? Number(latestWater.price) : null,
+    waterBillingMode: latestWater?.billingMode ?? null,
     readings: items,
     adjustments,
   }

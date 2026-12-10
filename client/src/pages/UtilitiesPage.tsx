@@ -115,18 +115,24 @@ export default function UtilitiesPage() {
     }
   }
 
-  const loadRoomHistory = async (roomId: number) => {
+  const loadRoomHistory = async (roomId: number, keepMeterId?: number | '') => {
     setError(null)
     try {
       const res = await axios.get(`/api/v1/utilities/rooms/${roomId}/history`)
       const data = res.data?.data
-      setMeters(data?.meters || [])
+      const meterList: MeterItem[] = data?.meters || []
+      setMeters(meterList)
       setReadings(data?.readings || [])
       setAdjustments(data?.adjustments || [])
-      if (data?.meters?.length > 0) {
-        setSelectedMeterId(data.meters[0].id)
+      if (meterList.length > 0) {
+        const candidate = keepMeterId ?? selectedMeterId
+        const nextId = meterList.some((m) => m.id === Number(candidate)) ? Number(candidate) : meterList[0].id
+        setSelectedMeterId(nextId)
+        await loadPreviousReading(roomId, nextId)
       } else {
         setSelectedMeterId('')
+        setPreviousIndex(0)
+        setPrevSource('Chưa có kỳ trước (mặc định 0)')
       }
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Không thể tải lịch sử điện nước')
@@ -223,7 +229,6 @@ export default function UtilitiesPage() {
         meterId: Number(selectedMeterId),
         periodMonth,
         currentIndex: Number(currentIndex),
-        previousIndex,
         isReset,
         resetReason: isReset ? resetReason : undefined,
         resetEvidence: isReset ? resetEvidence : undefined,
@@ -238,7 +243,7 @@ export default function UtilitiesPage() {
           ? `Đã ghi chỉ số. Cảnh báo bất thường: ${created.anomalyDetail}`
           : 'Đã ghi chỉ số thành công',
       )
-      await loadRoomHistory(selectedRoomId)
+      await loadRoomHistory(selectedRoomId, selectedMeterId)
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Không thể ghi chỉ số')
     }

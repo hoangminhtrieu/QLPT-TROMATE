@@ -45,6 +45,7 @@ export default function Sidebar({ role }: SidebarProps) {
     items.push(
       { label: 'Tìm phòng trọ', icon: <SearchIcon className="w-4 h-4" />, planned: true },
       { label: 'Hợp đồng của tôi', to: normalized === 'tenant' ? '/my-contracts' : undefined, icon: <FileTextIcon className="w-4 h-4" /> },
+      { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
       { label: 'Hóa đơn thanh toán', to: '/invoices', icon: <ReceiptIcon className="w-4 h-4" /> },
     )
   }

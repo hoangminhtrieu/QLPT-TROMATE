@@ -387,6 +387,20 @@ This document records all significant technical decisions made during the TrọM
 
 ---
 
+### ADR-015: Per-person water pricing source and conflict rejection
+
+**Date**: 2026-12-10
+**Status**: Accepted (Sprint 07 final acceptance)
+**Context**: `UtilityRate` (`house_id`, `type = 'WATER'`, `effective_from`, `billing_mode`) from Sprint 03 (US-027) is the sole pricing table in `ERD.md` §4.3 and `BUSINESS_RULES.md` §1, while `UtilityMeter` (`room_id`, `type = 'WATER'`, `billing_mode`) from Sprint 06 (US-052) stores room-level meter/method configuration without a price column. Previously, if the two `billing_mode` values differed, invoice computation logged a warning and auto-selected the house rate's mode.
+
+**Decision**:
+- When consistent (room has no active water meter or its active water configuration matches `UtilityRate.billingMode`, and no `WATER` meter reading is recorded in a `PER_PERSON` period), invoice computation uses the effective-dated house `UtilityRate` (`price` and `billingMode`).
+- When conflicting (`UtilityRate.billingMode` differs from an active room `UtilityMeter.billingMode`, multiple active water modes exist on the room, or `PER_PERSON` coexists with a recorded `WATER` meter reading in the same `periodMonth`), `computeInvoiceLines` rejects with HTTP `409 WATER_BILLING_CONFLICT` instead of silently choosing between conflicting configurations.
+
+**Related US**: US-027, US-052, US-064
+
+---
+
 ## Decision Template
 
 Use this template for new decisions:

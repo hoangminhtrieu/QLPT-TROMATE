@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 07 hoàn thiện sau kiểm toán: 10/10 US PASS)
-**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — HOÀN THÀNH ✅ sau kiểm toán; chưa bắt đầu Sprint 08
+**Last Updated**: 2026-12-10 (Chốt nghiệm thu Sprint 07: 10/10 US PASS; kiểm thử E2E `/utilities` → `/invoices` 20/20 PASS trên DB test 3307)
+**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — ĐÃ CHỐT NGHIỆM THU ✅; chưa bắt đầu Sprint 08
 
 ---
 
@@ -26,15 +26,16 @@
 
 ## Sprint Status
 
-### Sprint 07 — Hóa đơn & công nợ (kiểm toán và hoàn thiện 2026-12-10)
+### Sprint 07 — Hóa đơn & công nợ (chốt nghiệm thu 2026-12-10)
 
-- **PASS (10/10):** US-061–070. Bằng chứng: 24 + 19 + 15 + 6 test hóa đơn/tiền (HTTP, MySQL, đồng thời), trình duyệt 30/31 bước (bước còn lại là hai phản hồi 404 có chủ đích của link đã thu hồi). [Test Evidence](TEST_EVIDENCE.md#hoàn-thiện-sprint-07-sau-kiểm-toán).
-- **US-064:** phí `HOUSE` chia đều theo phòng có hợp đồng ACTIVE trong kỳ, dư phân bổ theo mã phòng tự nhiên; phí chỉ tính trong thời hạn cấu hình. **US-065:** tiền tính bằng Decimal, làm tròn nửa lên từng dòng, tổng bằng tổng dòng. **US-066:** hóa đơn ISSUED bất biến; sửa sai bằng VOID có lý do rồi lập hóa đơn thay thế có liên kết, cùng một giao dịch.
-- **Quyết định nghiệp vụ đã duyệt:** ADR-012, ADR-013, ADR-014 trong [DECISIONS.md](DECISIONS.md). Hai điểm lệch so với tài liệu cũ: (1) ràng buộc UNIQUE theo kỳ nay bỏ qua hóa đơn VOID (nếu không thì không thể thay thế hóa đơn); (2) tài liệu chưa có quy tắc làm tròn và phân bổ phí `HOUSE` nên đã bổ sung.
-- **Dữ liệu tiền:** `invoices`, `invoice_items`, `payments` đã chuyển sang `DECIMAL(12,2)` (sao lưu đã kiểm chứng, preflight sạch, đối chiếu từng dòng). Chi tiết: [MIGRATION_PLAN_MONEY_DECIMAL.md](MIGRATION_PLAN_MONEY_DECIMAL.md). Còn `DOUBLE`: `contract.monthly_rent`, `contract.deposit`, `room.monthly_rent`, `utility_adjustments.amount`, chỉ số công tơ.
-- **Còn mở:** quy tắc nước `PER_PERSON` có hai nguồn (đơn giá khu trọ và đồng hồ); hóa đơn dùng đơn giá khu trọ và hiện cảnh báo khi mâu thuẫn. Giao diện Sprint 06 `/utilities` đã sửa endpoint nhưng chưa kiểm thử trình duyệt đầy đủ.
-- **Mâu thuẫn trạng thái cần xác nhận:** Sprint Report ghi US-014–020 (Sprint 02) là NOT STARTED trong khi tài liệu này báo hoàn thành; đã đánh dấu NEEDS REVIEW trong Excel, chưa đối chiếu bằng chứng.
-- **Môi trường test:** DB riêng `127.0.0.1:3307` (xem [TEST_DATABASE.md](TEST_DATABASE.md)); Vitest từ chối chạy trên DB không kết thúc bằng `_test`/`_ci`. Toàn bộ bộ test server 254/254 trên DB sạch.
+- **PASS (10/10):** US-061–070. Bằng chứng: 72 test tiện ích/hóa đơn/tiền (`invoices.audit.test.ts` 24, `invoices.rules.test.ts` 19, `money.test.ts` 15, `utilities.test.ts` 8, `invoices.test.ts` 6), trình duyệt `/invoices` 30/31 bước và trình duyệt liên thông `/utilities` → `/invoices` **20/20 bước PASS** trên stack cô lập (DB `3307`, backend `3002`, frontend `5180`). Xem [Test Evidence](TEST_EVIDENCE.md#chốt-nghiệm-thu-sprint-07).
+- **US-064 (PASS):** phí `HOUSE` chia đều theo phòng có hợp đồng ACTIVE trong kỳ, phần dư phân bổ theo thứ tự mã phòng tự nhiên (`ADR-013`); phí chỉ tính trong thời hạn cấu hình. Nước `PER_PERSON` ưu tiên đơn giá hiệu lực của khu trọ (`UtilityRate` theo `BUSINESS_RULES.md` §1 & `ERD.md` §4.3) khi nhất quán, và từ chối `409 WATER_BILLING_CONFLICT` (không tự chọn ngầm) nếu mâu thuẫn với `UtilityMeter.billingMode` hoặc có chỉ số đồng hồ nước cùng kỳ (`ADR-015`).
+- **US-065 (PASS):** mọi phép tính tiền dùng `Prisma.Decimal`, làm tròn `ROUND_HALF_UP` đến đồng ở từng dòng, tổng bằng đúng tổng các dòng đã làm tròn (`ADR-012`).
+- **US-066 (PASS):** hóa đơn `ISSUED` bất biến (dòng chi tiết và `snapshot` đóng băng); điều chỉnh sau phát hành bằng `VOID` bắt buộc lý do + lập hóa đơn thay thế liên kết `replacesInvoiceId` trong cùng một giao dịch, bảo đảm tối đa 1 hóa đơn hiệu lực (khác `VOID`) cho mỗi `contractId + periodMonth` ở cả tầng dịch vụ và chỉ mục duy nhất MySQL `invoices_one_effective_per_period` (`ADR-014`).
+- **Dữ liệu tiền:** `invoices`, `invoice_items`, `payments` đã chuyển sang `DECIMAL(12,2)` (sao lưu kiểm chứng 28/28 bảng, đối chiếu từng dòng). Chi tiết: [MIGRATION_PLAN_MONEY_DECIMAL.md](MIGRATION_PLAN_MONEY_DECIMAL.md).
+- **Kiểm thử giao diện `/utilities` → `/invoices`:** đã sửa lỗi `UtilitiesPage.tsx` không tự làm mới `previousIndex` ngay sau khi ghi chỉ số đầu tiên và bổ sung liên kết Sidebar `/utilities` cho khách thuê (`US-059`); kiểm thử trình duyệt Chrome CDP 20/20 PASS (desktop `1440x900` và mobile `390x844` không tràn ngang).
+- **Đối chiếu Sprint Report (`docs/TROMATE_SPRINT_REPORT.xlsx`):** 133 US từ `ProductBacklog.xlsx` (120 US phân 12 Sprint theo `Sprint_Backlog_PropTech_120_US_V4.xlsx`, 13 US chưa phân Sprint): **61 US DONE** (đủ bằng chứng AC + UI/API), **7 US NEEDS REVIEW** (`US-014..US-020` Sprint 02: đã hoàn thành backend + Vitest nhưng chờ rà soát UI riêng), **2 US BLOCKED** (`US-037`, `US-040` chờ Marketplace Sprint 09), **63 US NOT STARTED** (`US-071..US-133`).
+- **Môi trường test:** MySQL riêng `127.0.0.1:3307` (`tromate_test`, xem [TEST_DATABASE.md](TEST_DATABASE.md)); `guardDatabase.ts` chặn Vitest chạm vào DB phát triển `tromate` (`3306`). Toàn bộ bộ test server 254/254 và client 12/12 PASS.
 
 ### Sprint 06 — Điện nước & dịch vụ
 

@@ -1328,4 +1328,23 @@ None. All tests pass.
 
 - **Hồi quy tìm thấy khi chạy toàn bộ bộ test:** `authService.test.ts` hỏng vì module tiền truy cập `Prisma` ngay khi nạp trong khi file đó mock `@prisma/client` (đã sửa bằng truy cập lười); `houseService.test.ts` (Sprint 03, không do thay đổi lần này) tự thất bại 4/21 trên DB sạch vì dùng chủ sở hữu cố định 1 và 2 và không dọn (đã cô lập fixture và dọn đúng phạm vi).
 - **Một lỗi của chính công cụ kiểm thử:** bước dọn dữ liệu của kịch bản trình duyệt vướng khóa ngoại `replaces_invoice_id` và để sót dữ liệu trên DB test; đã sửa và dọn, bảng kiểm tra cuối cùng đều 0 dòng.
-- **Chưa kiểm chứng:** giao diện Sprint 06 `/utilities`; nút phân trang hóa đơn với hơn 10 hóa đơn trên trình duyệt; quy tắc nước `PER_PERSON` khi đơn giá khu trọ và đồng hồ mâu thuẫn (chỉ cảnh báo); thanh toán và đánh dấu `PAID` (Sprint 08).
+- **Chưa kiểm chứng (tại thời điểm hoàn thiện trước chốt nghiệm thu):** giao diện Sprint 06 `/utilities`; nút phân trang hóa đơn với hơn 10 hóa đơn trên trình duyệt; quy tắc nước `PER_PERSON` khi đơn giá khu trọ và đồng hồ mâu thuẫn (chỉ cảnh báo); thanh toán và đánh dấu `PAID` (Sprint 08).
+
+---
+
+### Chốt nghiệm thu Sprint 07
+
+- **Ngày:** 2026-12-10. **Môi trường cô lập:** MySQL test riêng `127.0.0.1:3307` (`tromate_test`), backend tạm `127.0.0.1:3002`, frontend tạm `http://localhost:5180`; hoàn toàn không ghi dữ liệu thử nghiệm vào DB phát triển `tromate` (`3306`).
+- **Xác nhận US-064, US-065, US-066:** cả 3 US đều **PASS** với bằng chứng tự động và trình duyệt đầy đủ (Sprint 07 đạt **10/10 US PASS**).
+- **Quy tắc nước theo đầu người (`PER_PERSON` — ADR-015, US-027 / US-052 / US-064):**
+  - Theo `BUSINESS_RULES.md` §1 và `ERD.md` §4.3, `UtilityRate` hiệu lực của khu trọ là nguồn đơn giá chuẩn duy nhất (`85.000 × 2 người = 170.000 đ` khi cấu hình nhất quán).
+  - Khi nguồn cấu hình mâu thuẫn (`UtilityRate.billingMode` khác `UtilityMeter.billingMode` đang hoạt động của phòng, hoặc chế độ `PER_PERSON` nhưng kỳ đó lại có bản ghi chỉ số đồng hồ nước `m³`), `invoiceService` trả `409 WATER_BILLING_CONFLICT` ở cả xem trước, tạo nháp và thay thế hóa đơn — tuyệt đối không tự chọn ngầm giữa hai nguồn mâu thuẫn. Đã kiểm chứng tự động trong `invoices.rules.test.ts`.
+- **Bất biến hóa đơn `ISSUED`, `VOID` và hóa đơn thay thế (US-061 / US-066 / US-067):**
+  - Không có đường API sửa/xóa `ISSUED` hoặc `InvoiceItem`/`snapshot` đã đóng băng (`409 INVOICE_IMMUTABLE` / `404`).
+  - `replaceInvoice` khóa dòng theo phòng/hợp đồng (`withOwnerContract`), `VOID` hóa đơn gốc (lưu lý do, người hủy, thời điểm, thu hồi link chia sẻ, ghi `AuditLog`) và tạo 1 bản `DRAFT` liên kết `replacesInvoiceId` trong cùng transaction.
+  - Chỉ mục hàm duy nhất ở MySQL (`invoices_one_effective_per_period`) chặn mọi thao tác tạo hóa đơn hiệu lực thứ hai cho cùng `contract_id + period_month` kể cả khi gọi đồng thời hoặc bỏ qua tầng dịch vụ.
+- **Kiểm thử trình duyệt Chrome CDP liên thông `/utilities` → `/invoices` (20/20 bước PASS):**
+  - Chủ trọ đăng nhập → mở `/utilities` → chọn phòng `U1` → tạo đồng hồ điện `E-U1` (`US-051`) & đồng hồ nước `W-U1` (`METERED`, `US-052`) → thử tạo cấu hình nước `PER_PERSON` trùng phòng bị chặn `409` → ghi điện kỳ `2026-11` (`0 → 100`) và xác minh `Chỉ số kỳ trước` tự cập nhật ngay lên `100` (`US-055`) → thử ghi chỉ số nhỏ hơn (`80 < 100`) không reset bị từ chối `400` (`US-056`) → ghi điện kỳ `2026-12` (`100 → 150`, `50 kWh`) và nước kỳ `2026-12` (`0 → 12`, `12 m³`) → thêm phụ phí `+40.000` và giảm trừ `-15.000` (`US-058`) → kiểm tra bảng lịch sử (`US-057`).
+  - Chủ trọ chuyển sang `/invoices` → xem trước kỳ `2026-12` của phòng `U1` → khớp chính xác từng dòng: thuê phòng `3.000.000` + điện `175.000` + nước `180.000` + phí vệ sinh `HOUSE` chia 2 phòng `50.000` + phụ phí `40.000` − giảm trừ `15.000` = **`3.430.000 đ`** → tạo `DRAFT` → phát hành `ISSUED`.
+  - Khách thuê đăng nhập → xem `/utilities` (`US-059`: hiển thị minh bạch `100 → 150`, `(150 - 100) × 3500 = 175.000 đ` và `0 → 12`, `(12 - 0) × 15000 = 180.000 đ`), kiểm tra mobile `390x844` không tràn ngang, và xem `/invoices` (`US-068`: thấy hóa đơn `ISSUED` `3.430.000 đ`). Không có lỗi JS console hay lỗi mạng ngoài 2 phép thử âm tính có chủ đích; dữ liệu seed trên `3307` đã tự dọn sạch sau lượt chạy.
+  - **Lỗi thực tế phát hiện và đã sửa khi kiểm thử trình duyệt `/utilities`:** (1) `UtilitiesPage.tsx` trước đó giữ nguyên `selectedMeterId` cũ sau khi ghi chỉ số đầu tiên nên không gọi lại `/previous` và gửi `previousIndex` cũ trong state; đã sửa để luôn nạp lại chỉ số kỳ trước mới nhất và để server tự lấy `previousIndex` chuẩn từ DB. (2) Bổ sung mục `Điện nước & chỉ số` (`/utilities`) vào Sidebar của khách thuê (`Sidebar.tsx`).

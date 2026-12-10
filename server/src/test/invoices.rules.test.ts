@@ -92,6 +92,7 @@ afterAll(async () => {
     await prisma.auditLog.deleteMany({ where: { userId: landlord.id } })
     await prisma.contract.deleteMany({ where: { landlordId: landlord.id } })
     await prisma.serviceFee.deleteMany({ where: { houseId: { in: [houseId, zeroHouseId] } } })
+    await prisma.utilityRate.deleteMany({ where: { houseId: { in: [houseId, zeroHouseId] } } })
     await prisma.house.deleteMany({ where: { ownerId: landlord.id } })
   }
   await prisma.user.deleteMany({ where: { email: { startsWith: run } } })
@@ -157,15 +158,46 @@ describe('HOUSE fee allocation [US-064]', () => {
     expect(lineOf(p, `${run}-common`)[0].amount).toBe(33_333)
   })
 
-  it('water: the house rate decides the method; a conflicting meter setting is reported, not guessed', async () => {
-    await prisma.utilityRate.create({ data: { houseId, type: 'WATER', price: 15_000, effectiveFrom: new Date('2026-01-01'), billingMode: 'METERED' } })
-    const meter = await prisma.utilityMeter.create({ data: { houseId, roomId: rooms.A10, type: 'WATER', meterCode: `${run}-w`, billingMode: 'PER_PERSON', startedAt: new Date('2026-01-01') } })
+  it('water PER_PERSON: uses effective-dated house UtilityRate when consistent, and rejects conflicting meter/reading sources (409 WATER_BILLING_CONFLICT)', async () => {
+    // 1. Consistent PER_PERSON via house UtilityRate (no water meter on room A10; 1 primary tenant + 1 co-occupant = 2 persons)
+    await prisma.contractOccupant.create({ data: { contractId: contracts.A10, tenantId: tenants[3].id } })
+    await prisma.utilityRate.create({ data: { houseId, type: 'WATER', price: 85_000, effectiveFrom: new Date('2026-01-01'), billingMode: 'PER_PERSON' } })
     try {
-      const p = await preview('A10', '2026-11')
-      expect(p.warnings.join(' ')).toMatch(/Kiểu tính nước trên đồng hồ .* khác cấu hình đơn giá/)
-      expect(p.items.some((i: any) => i.itemType === 'WATER')).toBe(false) // METERED but no reading: nothing is invented
+      const ok = await preview('A10', '2026-11')
+      const waterLine = ok.items.find((i: any) => i.itemType === 'WATER')
+      expect(waterLine).toMatchObject({ quantity: 2, unitPrice: 85_000, amount: 170_000 })
+
+      // 2. Conflict: house UtilityRate is PER_PERSON, but room A10 has an active METERED water meter -> must NOT auto-pick
+      const meteredMeter = await prisma.utilityMeter.create({
+        data: { houseId, roomId: rooms.A10, type: 'WATER', meterCode: `${run}-wm`, billingMode: 'METERED', startedAt: new Date('2026-01-01') },
+      })
+      const conflict1 = await api('/owner/preview', 'POST', { contractId: contracts.A10, periodMonth: '2026-11' })
+      expect(conflict1.status).toBe(409)
+      expect((await json(conflict1)).error.code).toBe('WATER_BILLING_CONFLICT')
+      expect((await draft('A10', '2026-11')).status).toBe(409)
+      await prisma.utilityMeter.delete({ where: { id: meteredMeter.id } })
+
+      // 3. Conflict: house UtilityRate is METERED, but room A10 has an active PER_PERSON water config -> must NOT auto-pick
+      await prisma.utilityRate.updateMany({ where: { houseId, type: 'WATER' }, data: { price: 15_000, billingMode: 'METERED' } })
+      const perPersonMeter = await prisma.utilityMeter.create({
+        data: { houseId, roomId: rooms.A10, type: 'WATER', meterCode: `${run}-wp`, billingMode: 'PER_PERSON', startedAt: new Date('2026-01-01') },
+      })
+      const conflict2 = await api('/owner/preview', 'POST', { contractId: contracts.A10, periodMonth: '2026-11' })
+      expect(conflict2.status).toBe(409)
+      expect((await json(conflict2)).error.code).toBe('WATER_BILLING_CONFLICT')
+
+      // 4. Conflict: both house UtilityRate and room config are PER_PERSON, YET a metered water reading exists in the same period (US-052)
+      await prisma.utilityRate.updateMany({ where: { houseId, type: 'WATER' }, data: { price: 85_000, billingMode: 'PER_PERSON' } })
+      await prisma.utilityReading.create({
+        data: { meterId: perPersonMeter.id, roomId: rooms.A10, periodMonth: '2026-11', previousIndex: 0, currentIndex: 10, consumption: 10, recordedBy: landlord.id },
+      })
+      const conflict3 = await api('/owner/preview', 'POST', { contractId: contracts.A10, periodMonth: '2026-11' })
+      expect(conflict3.status).toBe(409)
+      expect((await json(conflict3)).error.code).toBe('WATER_BILLING_CONFLICT')
+      await prisma.utilityMeter.delete({ where: { id: perPersonMeter.id } }) // cascades reading
     } finally {
-      await prisma.utilityMeter.delete({ where: { id: meter.id } })
+      await prisma.contractOccupant.deleteMany({ where: { contractId: contracts.A10, tenantId: tenants[3].id } })
+      await prisma.utilityMeter.deleteMany({ where: { roomId: rooms.A10, type: 'WATER' } })
       await prisma.utilityRate.deleteMany({ where: { houseId, type: 'WATER' } })
     }
   })
