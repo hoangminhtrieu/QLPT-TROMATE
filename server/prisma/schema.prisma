@@ -295,38 +295,62 @@ model ContractPrivacyRequest {
   @@map("contract_privacy_request")
 }
 
-// Invoice model (Sprint 03 - Billing)
+// Invoice model (Sprint 07 - Billing)
 model Invoice {
-  id          Int      @id @default(autoincrement())
-  contractId  Int      @map("contract_id")
-  periodStart DateTime @map("period_start")
-  periodEnd   DateTime @map("period_end")
-  totalAmount Float    @map("total_amount")
-  paidAmount  Float    @default(0) @map("paid_amount")
-  status      String   @default("DRAFT") @db.VarChar(20)
-  snapshot    String?  @db.Text
+  id          Int       @id @default(autoincrement())
+  invoiceCode String    @unique @map("invoice_code") @db.VarChar(40)
+  contractId  Int       @map("contract_id")
+  periodMonth String    @map("period_month") @db.VarChar(7)
+  periodStart DateTime  @map("period_start")
+  periodEnd   DateTime  @map("period_end")
+  totalAmount Float     @map("total_amount")
+  paidAmount  Float     @default(0) @map("paid_amount")
+  status      String    @default("DRAFT") @db.VarChar(20)
+  snapshot    String?   @db.Text
   issuedAt    DateTime? @map("issued_at")
-  voidReason  String?  @map("void_reason") @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  voidReason  String?   @map("void_reason") @db.Text
+  voidedAt    DateTime? @map("voided_at")
+  voidedBy    Int?      @map("voided_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  contract    Contract            @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  items       InvoiceItem[]
   payments    Payment[]
+  shareTokens InvoiceShareToken[]
 
-  @@unique([contractId, periodStart, periodEnd])
+  @@index([contractId, periodMonth])
   @@map("invoices")
 }
 
 // Invoice Item model
 model InvoiceItem {
-  id          Int      @id @default(autoincrement())
-  invoiceId   Int      @map("invoice_id")
-  description String   @db.VarChar(255)
-  quantity    Float    @db.Float
-  unitPrice   Float    @map("unit_price")
-  amount      Float    @db.Float
+  id          Int    @id @default(autoincrement())
+  invoiceId   Int    @map("invoice_id")
+  itemType    String @default("OTHER") @map("item_type") @db.VarChar(20)
+  description String @db.VarChar(255)
+  quantity    Float  @db.Float
+  unitPrice   Float  @map("unit_price")
+  amount      Float  @db.Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@map("invoice_items")
+}
+
+model InvoiceShareToken {
+  id        Int       @id @default(autoincrement())
+  invoiceId Int       @map("invoice_id")
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdBy Int       @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_share_tokens")
 }
 
 // Payment model (Sprint 08 - VietQR)

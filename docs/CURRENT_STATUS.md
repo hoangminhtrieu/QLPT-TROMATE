@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 06, 10/10 US PASS)
-**Current Sprint**: Sprint 06 (Điện nước & dịch vụ) — HOÀN THÀNH ✅
+**Last Updated**: 2026-12-10 (Sprint 07, 10/10 US PASS)
+**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — HOÀN THÀNH ✅
 
 ---
 
@@ -13,18 +13,22 @@
 
 ## Project Overview
 
-**Status**: Sprint 06 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 07 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 58 US + Frontend
+**Completed**: 68 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
-**Not Started**: 65 US
+**Not Started**: 55 US
 
-**Progress**: 46.4% (58/125 US)
+**Progress**: 54.4% (68/125 US)
 
 ---
 
 ## Sprint Status
+
+### Sprint 07 — Hóa đơn & công nợ
+
+- **PASS:** US-061–070 (10/10 US). Chủ trọ xem trước (preview), lập hóa đơn nháp (`DRAFT`, chống trùng `contract+period` hiệu lực, có `invoiceCode`), tính tiền thuê từ snapshot hợp đồng, tính điện/nước (`METERED`/`PER_PERSON`), phí dịch vụ, phụ phí/giảm trừ và làm tròn VND; phát hành bất biến (`DRAFT→ISSUED` kèm `snapshot`), hủy (`VOID` có lý do/actor/time), lọc/phân trang/thống kê công nợ, tạo/thu hồi link chia sẻ entropy cao có TTL ẩn PII. Khách thuê xem hóa đơn theo tài khoản hoặc qua liên kết công khai. [Test Evidence](TEST_EVIDENCE.md#sprint-07--hóa-đơn-và-công-nợ).
 
 ### Sprint 06 — Điện nước & dịch vụ
 

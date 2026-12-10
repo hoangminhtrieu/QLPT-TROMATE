@@ -1273,3 +1273,15 @@ None. All tests pass.
 - **Tests**: `vitest run src/test/utilities.test.ts` — **8/8 PASS** (kiểm tra US-051..US-060: tạo đồng hồ điện/nước, chống trùng mã đồng hồ và xung đột `WaterBillingMode`, tự lấy chỉ số kỳ trước, chặn trùng kỳ, reset đồng hồ có lý do & bằng chứng không âm, cảnh báo tăng tiêu thụ bất thường, phân quyền owner/CTV/tenant, phụ phí/giảm trừ).
 - **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.
 - **Frontend**: `client/src/pages/UtilitiesPage.tsx` (`/utilities`), nối từ Sidebar Chủ trọ (`Điện nước & chỉ số`) và hỗ trợ Khách thuê xem minh bạch chỉ số/công thức.
+
+
+---
+
+### Sprint 07 — Hóa đơn và công nợ (US-061 đến US-070)
+
+- **Test Date**: 2026-12-10
+- **US Status**: US-061 đến US-070 — **10/10 US PASS** ✅
+- **Migration**: `20261210190000_invoice_billing_and_share` đã áp dụng lên MySQL (`tromate`), bổ sung `invoice_code`, `period_month`, `voided_at`, `voided_by`, `invoice_items.item_type` và bảng `invoice_share_tokens`.
+- **Tests**: `vitest run src/test/invoices.test.ts` — **6/6 PASS** (kiểm tra US-061..US-070: snapshot giá thuê hợp đồng, tính điện/nước/dịch vụ/giảm trừ & làm tròn VND, chống trùng kỳ hiệu lực, `DRAFT→ISSUED` bất biến, `VOID` có lý do/actor/time, phân quyền tenant/owner, share token 256-bit TTL/revoke ẩn PII, lọc & thống kê công nợ).
+- **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.
+- **Frontend**: `client/src/pages/InvoicesPage.tsx` (`/invoices`) và `client/src/pages/PublicInvoicePage.tsx` (`/invoices/share/:token`).

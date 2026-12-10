@@ -12,6 +12,7 @@ import auditRoutes from './routes/auditRoutes.js'
 import ownerHouseRoutes from './routes/ownerHouseRoutes.js'
 import contractRoutes from './routes/contractRoutes.js'
 import utilityRoutes from './routes/utilityRoutes.js'
+import invoiceRoutes from './routes/invoiceRoutes.js'
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
@@ -68,6 +69,7 @@ app.use('/api/v1/audit-logs', auditRoutes)
 app.use('/api/v1/houses', ownerHouseRoutes)
 app.use('/api/v1/contracts', contractRoutes)
 app.use('/api/v1/utilities', utilityRoutes)
+app.use('/api/v1/invoices', invoiceRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

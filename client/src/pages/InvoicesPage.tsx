@@ -1,0 +1,323 @@
+import { FormEvent, useEffect, useState } from 'react'
+import axios from 'axios'
+import Layout from '../components/Layout'
+import Card from '../components/Card'
+import Button from '../components/Button'
+import ErrorMessage from '../components/ErrorMessage'
+import Spinner from '../components/Spinner'
+import EmptyState from '../components/EmptyState'
+import { useAuth } from '../services/authContext'
+
+interface InvoiceItemRow {
+  id?: number
+  itemType: string
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+}
+
+interface InvoiceRow {
+  id: number
+  invoiceCode: string
+  periodMonth: string
+  totalAmount: number
+  paidAmount: number
+  status: string
+  voidReason?: string | null
+  items: InvoiceItemRow[]
+  contract?: {
+    room: { roomNumber: string; house: { id?: number; name: string } }
+    tenant?: { fullName?: string } | null
+  }
+}
+
+interface ContractOption {
+  id: number
+  status: string
+  room: { roomNumber: string; house: { name: string } }
+  tenantName?: string | null
+}
+
+export default function InvoicesPage() {
+  const { user } = useAuth()
+  const isLandlord = user?.roles?.includes('LANDLORD')
+
+  const [invoices, setInvoices] = useState<InvoiceRow[]>([])
+  const [stats, setStats] = useState({ totalBilled: 0, totalPaid: 0, totalUnpaid: 0 })
+  const [contracts, setContracts] = useState<ContractOption[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const [selectedContractId, setSelectedContractId] = useState<number | ''>('')
+  const [periodMonth, setPeriodMonth] = useState(new Date().toISOString().slice(0, 7))
+  const [preview, setPreview] = useState<{ items: InvoiceItemRow[]; totalAmount: number; warnings: string[] } | null>(null)
+  const [filterStatus, setFilterStatus] = useState('')
+  const [shareUrl, setShareUrl] = useState<string | null>(null)
+
+  const loadOwnerData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [invRes, wbRes] = await Promise.all([
+        axios.get('/api/v1/invoices/owner', { params: { status: filterStatus || undefined } }),
+        axios.get('/api/v1/contracts/owner/workbench'),
+      ])
+      setInvoices(invRes.data?.data?.items || [])
+      setStats(invRes.data?.data?.stats || { totalBilled: 0, totalPaid: 0, totalUnpaid: 0 })
+      const activeContracts = (wbRes.data?.data?.contracts || []).filter((c: ContractOption) => c.status === 'ACTIVE')
+      setContracts(activeContracts)
+      if (activeContracts.length > 0 && !selectedContractId) {
+        setSelectedContractId(activeContracts[0].id)
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể tải danh sách hóa đơn')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadTenantData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await axios.get('/api/v1/invoices/tenant')
+      setInvoices(res.data?.data || [])
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể tải hóa đơn của bạn')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (isLandlord) void loadOwnerData()
+    else void loadTenantData()
+  }, [isLandlord, filterStatus])
+
+  const handlePreview = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!selectedContractId) return
+    setError(null)
+    setNotice(null)
+    try {
+      const res = await axios.post('/api/v1/invoices/owner/preview', {
+        contractId: Number(selectedContractId),
+        periodMonth,
+      })
+      setPreview(res.data?.data)
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể xem trước hóa đơn')
+    }
+  }
+
+  const handleCreateDraft = async () => {
+    if (!selectedContractId) return
+    setError(null)
+    setNotice(null)
+    try {
+      await axios.post('/api/v1/invoices/owner', {
+        contractId: Number(selectedContractId),
+        periodMonth,
+      })
+      setPreview(null)
+      setNotice('Đã tạo hóa đơn nháp (DRAFT) thành công')
+      await loadOwnerData()
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể tạo hóa đơn nháp')
+    }
+  }
+
+  const handleIssue = async (id: number) => {
+    setError(null)
+    setNotice(null)
+    try {
+      await axios.post(`/api/v1/invoices/owner/${id}/issue`)
+      setNotice('Đã phát hành hóa đơn (ISSUED) và khóa snapshot')
+      await loadOwnerData()
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể phát hành hóa đơn')
+    }
+  }
+
+  const handleVoid = async (id: number) => {
+    const reason = window.prompt('Nhập lý do hủy hóa đơn:')
+    if (!reason?.trim()) return
+    setError(null)
+    setNotice(null)
+    try {
+      await axios.post(`/api/v1/invoices/owner/${id}/void`, { reason: reason.trim() })
+      setNotice('Đã hủy hóa đơn (VOID) và lưu lịch sử')
+      await loadOwnerData()
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể hủy hóa đơn')
+    }
+  }
+
+  const handleShare = async (id: number) => {
+    setError(null)
+    try {
+      const res = await axios.post(`/api/v1/invoices/owner/${id}/share`, { ttlHours: 72 })
+      const token = res.data?.data?.token
+      if (token) {
+        setShareUrl(`${window.location.origin}/invoices/share/${token}`)
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Không thể tạo liên kết chia sẻ')
+    }
+  }
+
+  const role = isLandlord ? 'landlord' : 'tenant'
+
+  return (
+    <Layout
+      role={role as any}
+      breadcrumbs={[{ label: 'Bảng điều khiển', to: '/dashboard' }, { label: 'Hóa đơn & công nợ' }]}
+    >
+      <section className="py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Hóa đơn & Công nợ</h1>
+            <p className="text-sm text-slate-600">
+              {isLandlord
+                ? 'Xem trước, lập nháp, phát hành bất biến, hủy có lý do và chia sẻ hóa đơn cho khách thuê.'
+                : 'Theo dõi chi tiết hóa đơn hàng kỳ và trạng thái thanh toán của bạn.'}
+            </p>
+          </div>
+
+          {error && <ErrorMessage message={error} />}
+          {notice && <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">{notice}</div>}
+          {shareUrl && (
+            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-sm text-teal-900 break-all">
+              Liên kết tra cứu (hiệu lực 72h): <a href={shareUrl} target="_blank" rel="noreferrer" className="underline font-semibold">{shareUrl}</a>
+            </div>
+          )}
+
+          {isLandlord && (
+            <>
+              {/* Stats */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card><p className="text-xs text-slate-500">Tổng phải thu</p><p className="text-xl font-bold">{stats.totalBilled.toLocaleString('vi-VN')} đ</p></Card>
+                <Card><p className="text-xs text-slate-500">Đã thu</p><p className="text-xl font-bold text-emerald-700">{stats.totalPaid.toLocaleString('vi-VN')} đ</p></Card>
+                <Card><p className="text-xs text-slate-500">Còn nợ</p><p className="text-xl font-bold text-amber-700">{stats.totalUnpaid.toLocaleString('vi-VN')} đ</p></Card>
+              </div>
+
+              {/* Create / Preview */}
+              <Card>
+                <h2 className="text-base font-bold text-slate-900 mb-3">Lập hóa đơn mới</h2>
+                {contracts.length === 0 ? (
+                  <p className="text-sm text-slate-500">Chưa có hợp đồng ACTIVE nào để lập hóa đơn.</p>
+                ) : (
+                  <form onSubmit={handlePreview} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Hợp đồng ACTIVE</label>
+                      <select value={selectedContractId} onChange={(e) => setSelectedContractId(Number(e.target.value))} className="w-full px-3 py-2 border rounded-lg text-sm">
+                        {contracts.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.room.house.name} — Phòng {c.room.roomNumber} ({c.tenantName || 'Khách thuê'})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ (YYYY-MM)</label>
+                      <input type="month" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} required className="w-full px-3 py-2 border rounded-lg text-sm" />
+                    </div>
+                    <Button type="submit">Xem trước (Preview)</Button>
+                  </form>
+                )}
+
+                {preview && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
+                    {preview.warnings.length > 0 && (
+                      <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-1">
+                        {preview.warnings.map((w) => <p key={w}>• {w}</p>)}
+                      </div>
+                    )}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                          <tr><th className="px-3 py-2">Khoản mục</th><th className="px-3 py-2">SL</th><th className="px-3 py-2">Đơn giá</th><th className="px-3 py-2">Thành tiền</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {preview.items.map((it, idx) => (
+                            <tr key={idx}>
+                              <td className="px-3 py-2">{it.description}</td>
+                              <td className="px-3 py-2">{it.quantity}</td>
+                              <td className="px-3 py-2">{it.unitPrice.toLocaleString('vi-VN')}</td>
+                              <td className="px-3 py-2 font-medium">{it.amount.toLocaleString('vi-VN')} đ</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-lg">Tổng cộng: {preview.totalAmount.toLocaleString('vi-VN')} đ</p>
+                      <Button onClick={handleCreateDraft}>Tạo hóa đơn nháp (DRAFT)</Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              {/* Filter */}
+              <div className="flex items-center gap-3">
+                <label className="text-sm font-medium text-slate-700">Lọc trạng thái:</label>
+                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-1.5 border rounded-lg text-sm">
+                  <option value="">Tất cả</option>
+                  <option value="DRAFT">DRAFT</option>
+                  <option value="ISSUED">ISSUED</option>
+                  <option value="PAID">PAID</option>
+                  <option value="VOID">VOID</option>
+                </select>
+              </div>
+            </>
+          )}
+
+          {loading ? (
+            <div className="flex justify-center py-12"><Spinner /></div>
+          ) : invoices.length === 0 ? (
+            <EmptyState title="Chưa có hóa đơn nào" description="Hóa đơn sẽ hiển thị tại đây sau khi được tạo." />
+          ) : (
+            <div className="space-y-4">
+              {invoices.map((inv) => (
+                <Card key={inv.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
+                    <div>
+                      <p className="font-bold text-slate-900">{inv.invoiceCode} · Kỳ {inv.periodMonth}</p>
+                      <p className="text-xs text-slate-600">
+                        {inv.contract?.room?.house?.name} — Phòng {inv.contract?.room?.roomNumber}
+                      </p>
+                      {inv.voidReason && <p className="text-xs text-red-600 mt-1">Lý do hủy: {inv.voidReason}</p>}
+                    </div>
+                    <div className="text-right">
+                      <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 mb-1">
+                        {inv.status}
+                      </span>
+                      <p className="text-lg font-bold text-slate-900">{inv.totalAmount.toLocaleString('vi-VN')} đ</p>
+                      <p className="text-xs text-slate-500">Đã trả: {inv.paidAmount.toLocaleString('vi-VN')} đ</p>
+                    </div>
+                  </div>
+
+                  {isLandlord && (
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                      {inv.status === 'DRAFT' && (
+                        <Button onClick={() => handleIssue(inv.id)}>Phát hành (ISSUED)</Button>
+                      )}
+                      {inv.status !== 'DRAFT' && inv.status !== 'VOID' && (
+                        <Button variant="secondary" onClick={() => handleShare(inv.id)}>Tạo link chia sẻ</Button>
+                      )}
+                      {inv.status !== 'VOID' && inv.paidAmount === 0 && (
+                        <Button variant="secondary" onClick={() => handleVoid(inv.id)}>Hủy (VOID)</Button>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </Layout>
+  )
+}

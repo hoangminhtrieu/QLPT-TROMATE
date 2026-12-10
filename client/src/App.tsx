@@ -15,6 +15,8 @@ import HouseStaffPage from './pages/HouseStaffPage'
 import AssignedRoomsPage from './pages/AssignedRoomsPage'
 import HouseOverviewPage from './pages/HouseOverviewPage'
 import UtilitiesPage from './pages/UtilitiesPage'
+import InvoicesPage from './pages/InvoicesPage'
+import PublicInvoicePage from './pages/PublicInvoicePage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -73,6 +75,11 @@ function App() {
             path="/utilities"
             element={<ProtectedRoute><UtilitiesPage /></ProtectedRoute>}
           />
+          <Route
+            path="/invoices"
+            element={<ProtectedRoute><InvoicesPage /></ProtectedRoute>}
+          />
+          <Route path="/invoices/share/:token" element={<PublicInvoicePage />} />
           <Route
             path="/houses/overview"
             element={<ProtectedRoute requiredRole="LANDLORD"><HouseOverviewPage /></ProtectedRoute>}
