@@ -1,7 +1,7 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Premium UI Checkpoint 1 PASS)
+**Last Updated**: 2026-12-10 (Premium UI Checkpoint 2 PASS)
 **Current Sprint**: Sprint 03 (Khu trọ & cấu hình) - DONE
 
 ---
@@ -9,7 +9,7 @@
 ## Premium UI Checkpoint
 
 - **Checkpoint 1 — PASS (2026-12-10).** Nghiệm thu trang chủ, menu, biểu mẫu tiêu chí và các liên kết trên Chrome desktop và mobile. Mốc giao diện ban đầu là `594cf4c`. [Test Evidence](TEST_EVIDENCE.md#premium-ui--checkpoint-1-trang-chủ).
-- **Checkpoint 2 — Chưa bắt đầu.** Trang tìm phòng công khai thuộc Sprint 11. Trang chủ hiển thị trạng thái “Đang phát triển” và các tiêu chí người dùng vừa nhập. API quản lý khu trọ yêu cầu xác thực và quyền phù hợp.
+- **Checkpoint 2 — PASS giao diện (2026-12-10).** Trang `/tim-phong` nhận từ khóa, khu vực, giá, diện tích và loại phòng. URL lưu các tiêu chí đã áp dụng. Tin đăng công khai đang phát triển, phụ thuộc US-086 của Sprint 09 và chức năng tìm kiếm Sprint 11. [Test Evidence](TEST_EVIDENCE.md#premium-ui--checkpoint-2-trang-tìm-phòng).
 
 ## Project Overview
 

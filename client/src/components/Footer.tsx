@@ -23,7 +23,7 @@ export default function Footer() {
               Người tìm trọ
             </h3>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li><a href="/#featured-rooms" className="hover:text-teal-300">Tìm phòng trọ</a></li>
+              <li><Link to="/tim-phong" className="hover:text-teal-300">Tìm phòng trọ</Link></li>
               <li><a href="/#discovery" className="hover:text-teal-300">Khám phá theo nhu cầu</a></li>
               <li><a href="/#truerent" className="hover:text-teal-300">Tìm hiểu TrueRent</a></li>
             </ul>

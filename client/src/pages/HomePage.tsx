@@ -79,10 +79,10 @@ export default function HomePage() {
   const handleHeroSearch = (e: FormEvent) => {
     e.preventDefault()
     const params = new URLSearchParams()
-    if (location.trim()) params.set('q', location.trim())
+    if (location.trim()) params.set('region', location.trim())
     if (priceRange) params.set('price', priceRange)
     if (roomType) params.set('type', roomType)
-    navigate({ pathname: '/', search: params.toString(), hash: '#featured-rooms' })
+    navigate({ pathname: '/tim-phong', search: params.toString() })
   }
 
   const landlordTarget = user?.roles?.includes('LANDLORD') ? '/houses' : user ? '/dashboard' : '/login'
@@ -133,6 +133,7 @@ export default function HomePage() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Quận, phường, gần trường..."
+                maxLength={120}
                 className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-500 focus:outline-none"
               />
             </div>
@@ -213,6 +214,7 @@ export default function HomePage() {
             <div className="min-w-0 space-y-1">
               <h3 className="font-semibold text-slate-900">Tin đăng công khai chưa khả dụng</h3>
               <p className="text-sm text-slate-600">Tính năng tìm phòng sẽ mở khi Marketplace có dữ liệu tin đăng công khai.</p>
+              <Link to="/tim-phong" className="inline-block text-sm font-semibold text-teal-700 hover:underline">Mở bộ lọc tìm phòng</Link>
               {criteria.length > 0 && (
                 <p className="break-words text-sm text-teal-800">Tiêu chí đã nhập · {criteria.join(' · ')}</p>
               )}

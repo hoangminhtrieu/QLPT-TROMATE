@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import HomePage from '../pages/HomePage'
+import FindRoomsPage from '../pages/FindRoomsPage'
 
 vi.mock('../services/authContext', () => ({
   useAuth: () => ({ user: null }),
@@ -10,7 +11,10 @@ vi.mock('../services/authContext', () => ({
 function renderHome(path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <HomePage />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/tim-phong" element={<FindRoomsPage />} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -44,11 +48,13 @@ describe('Homepage Marketplace preview', () => {
     fireEvent.change(screen.getByLabelText('Giá thuê / tháng'), { target: { value: 'Dưới 3 triệu' } })
     fireEvent.change(screen.getByLabelText('Loại phòng'), { target: { value: 'Studio' } })
     fireEvent.submit(screen.getByRole('form', { name: 'Xem tiêu chí tìm phòng' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Tân Bình · Dưới 3 triệu · Studio')
+    expect(screen.getByLabelText('Khu vực')).toHaveValue('Tân Bình')
+    expect(screen.getByLabelText('Giá thuê / tháng')).toHaveValue('Dưới 3 triệu')
+    expect(screen.getByLabelText('Loại phòng')).toHaveValue('Studio')
     expect(screen.getByRole('heading', { name: 'Tìm phòng trọ' })).toHaveFocus()
   })
 
-  it('reads shared criteria and updates them on mobile quick search', () => {
+  it('reads legacy homepage criteria and routes quick search to the public filters', () => {
     renderHome('/?q=Qu%E1%BA%ADn+1&price=D%C6%B0%E1%BB%9Bi+3+tri%E1%BB%87u#featured-rooms')
     expect(screen.getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Quận 1 · Dưới 3 triệu')
 
@@ -58,8 +64,29 @@ describe('Homepage Marketplace preview', () => {
     const input = mobileNav.querySelector('input')!
     fireEvent.change(input, { target: { value: 'Bình Thạnh & Studio' } })
     fireEvent.submit(input.form!)
-    expect(mobileMenu).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Bình Thạnh & Studio')
-    expect(screen.getByRole('status')).not.toHaveTextContent('Dưới 3 triệu')
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Từ khóa')).toHaveValue('Bình Thạnh & Studio')
+    expect(screen.getByLabelText('Giá thuê / tháng')).toHaveValue('')
+    expect(screen.getByRole('heading', { name: 'Tin đăng chưa khả dụng' })).toBeInTheDocument()
+  })
+
+  it('applies five criteria, removes one, and clears drafts with the reset button', () => {
+    renderHome('/tim-phong?price=Tr%C3%AAn+8+tri%E1%BB%87u')
+    fireEvent.change(screen.getByLabelText('Từ khóa'), { target: { value: '  Có gác  ' } })
+    fireEvent.change(screen.getByLabelText('Khu vực'), { target: { value: 'Quận 3' } })
+    fireEvent.change(screen.getByLabelText('Diện tích'), { target: { value: '20 - 35 m²' } })
+    fireEvent.change(screen.getByLabelText('Loại phòng'), { target: { value: 'Studio' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tiêu chí' }))
+
+    expect(screen.getByRole('list', { name: 'Tiêu chí đã chọn' }).children).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: /Bỏ tiêu chí Diện tích/ }))
+    expect(screen.getByLabelText('Diện tích')).toHaveValue('')
+    expect(screen.getByLabelText('Từ khóa')).toHaveValue('Có gác')
+
+    fireEvent.change(screen.getByLabelText('Khu vực'), { target: { value: 'Giá trị chưa áp dụng' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }))
+    expect(screen.queryByRole('list', { name: 'Tiêu chí đã chọn' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Khu vực')).toHaveValue('')
+    expect(screen.getByRole('heading', { name: 'Tin đăng chưa khả dụng' })).toBeInTheDocument()
   })
 })

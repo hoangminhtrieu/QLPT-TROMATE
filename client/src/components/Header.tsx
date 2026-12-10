@@ -31,7 +31,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
     e.preventDefault()
     setOpenMenu(null)
     setMobileMenuOpen(false)
-    navigate(quickQuery.trim() ? `/?q=${encodeURIComponent(quickQuery.trim())}#featured-rooms` : '/#featured-rooms')
+    navigate({ pathname: '/tim-phong', search: quickQuery.trim() ? new URLSearchParams({ q: quickQuery.trim() }).toString() : '' })
   }
   const toggleMenu = (menu: 'find' | 'explore') => {
     setOpenMenu((current) => current === menu ? null : menu)
@@ -72,6 +72,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
               <input
                 type="search"
                 value={quickQuery}
+                maxLength={120}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 placeholder="Nhập khu vực, loại phòng..."
                 aria-label="Tiêu chí tìm phòng"
@@ -142,13 +143,13 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                         Tìm kiếm theo bản đồ và lọc giá thuê thuộc kế hoạch Sprint 11.
                       </p>
                     </div>
-                    <a
-                      href="/#featured-rooms"
+                    <Link
+                      to="/tim-phong"
                       onClick={() => setOpenMenu(null)}
                       className="text-xs font-semibold text-teal-700 hover:underline mt-3 inline-block"
                     >
-                      Xem trạng thái triển khai →
-                    </a>
+                      Mở bộ lọc tìm phòng →
+                    </Link>
                   </div>
                 </div>
               )}
@@ -277,6 +278,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                 <input
                   type="search"
                   value={quickQuery}
+                  maxLength={120}
                   onChange={(e) => setQuickQuery(e.target.value)}
                   placeholder="Nhập khu vực, loại phòng..."
                   aria-label="Tiêu chí tìm phòng"
@@ -284,9 +286,9 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                 />
               </div>
             </form>
-            <a href="/#featured-rooms" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">
+            <Link to="/tim-phong" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">
               <KeyIcon className="w-4 h-4" /> Tìm phòng
-            </a>
+            </Link>
             <a href="/#truerent" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">
               <ShieldCheckIcon className="w-4 h-4" /> Khám phá TrueRent
             </a>

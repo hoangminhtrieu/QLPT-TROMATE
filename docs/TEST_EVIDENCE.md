@@ -7,6 +7,14 @@
 
 ## Test Evidence Log
 
+### Premium UI — Checkpoint 2 Trang tìm phòng
+
+**2026-12-10 — PASS giao diện**
+
+- Chrome desktop/mobile 360 × 800. Kiểm tra bố cục, gửi tiêu chí, mở URL có bộ lọc, bỏ từng tiêu chí và xóa toàn bộ. Trạng thái “Tin đăng chưa khả dụng” hiển thị khi chưa có API công khai.
+- 11 test client PASS, gồm điều hướng từ trang chủ và bộ lọc. Lint PASS với cảnh báo có sẵn. Typecheck và build PASS.
+- US-086 và US-101 đến US-106 chưa được nghiệm thu. API quản lý của chủ trọ chỉ phục vụ khu trọ có quyền truy cập.
+
 ### Premium UI — Checkpoint 1 Trang chủ
 
 **2026-12-10 — PASS**
