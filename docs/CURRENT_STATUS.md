@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 07, 10/10 US PASS)
-**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — HOÀN THÀNH ✅
+**Last Updated**: 2026-12-10 (Sprint 07 sau kiểm toán: 7/10 US PASS, 3 US PARTIAL)
+**Current Sprint**: Sprint 07 (Hóa đơn & công nợ) — CÒN 3 US PARTIAL (US-064, US-065, US-066), chưa bắt đầu Sprint 08
 
 ---
 
@@ -13,22 +13,28 @@
 
 ## Project Overview
 
-**Status**: Sprint 07 hoàn thành 10/10 US. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
+**Status**: Sprint 07 sau kiểm toán: 7 US PASS, 3 US PARTIAL cần quyết định nghiệp vụ. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 68 US + Frontend
+**Completed**: 65 US + Frontend
 **In Progress**: 0 US
 **Blocked**: 2 US
 **Not Started**: 55 US
 
-**Progress**: 54.4% (68/125 US)
+**Progress**: 52.0% (65/125 US)
 
 ---
 
 ## Sprint Status
 
-### Sprint 07 — Hóa đơn & công nợ
+### Sprint 07 — Hóa đơn & công nợ (sau kiểm toán 2026-12-10)
 
-- **PASS:** US-061–070 (10/10 US). Chủ trọ xem trước (preview), lập hóa đơn nháp (`DRAFT`, chống trùng `contract+period` hiệu lực, có `invoiceCode`), tính tiền thuê từ snapshot hợp đồng, tính điện/nước (`METERED`/`PER_PERSON`), phí dịch vụ, phụ phí/giảm trừ và làm tròn VND; phát hành bất biến (`DRAFT→ISSUED` kèm `snapshot`), hủy (`VOID` có lý do/actor/time), lọc/phân trang/thống kê công nợ, tạo/thu hồi link chia sẻ entropy cao có TTL ẩn PII. Khách thuê xem hóa đơn theo tài khoản hoặc qua liên kết công khai. [Test Evidence](TEST_EVIDENCE.md#sprint-07--hóa-đơn-và-công-nợ).
+- **PASS (7):** US-061, US-062, US-063, US-067, US-068, US-069, US-070. Có bằng chứng test HTTP, MySQL và trình duyệt. [Test Evidence](TEST_EVIDENCE.md#kiểm-toán-sprint-07).
+- **PARTIAL (3) — không còn tính là DONE:**
+  - **US-064:** phí theo `HOUSE` chưa có quy tắc phân bổ nên không tự tính (chỉ cảnh báo); nước `PER_PERSON` lấy theo đơn giá khu trọ, chưa đối chiếu với kiểu tính trên đồng hồ.
+  - **US-065:** tổng = tổng các dòng đã PASS, nhưng quy tắc làm tròn chính thức không có trong tài liệu; đang áp dụng làm tròn nửa lên theo từng dòng (giả định, cần PO xác nhận).
+  - **US-066:** `DRAFT→ISSUED` nguyên tử và bất biến đã PASS; chưa có nghiệp vụ "điều chỉnh sau phát hành" minh bạch (chỉ có VOID rồi lập lại).
+- **Lỗi đã sửa trong kiểm toán:** lưu tiền bằng `FLOAT` đơn chính xác (sai số đồng), sai số số thực khi làm tròn, tạo trùng kỳ khi gọi đồng thời, phát hành hai lần đồng thời, tổng âm bị ép về 0, phí `HOUSE` bị tính đủ cho mọi phòng, thống kê công nợ tính cả hóa đơn nháp, lộ trường nội bộ cho khách thuê, link chia sẻ còn hiệu lực sau VOID, tham số phân trang sai gây 500, và giao diện gọi sai endpoint hợp đồng (chủ trọ không thể tạo hóa đơn từ website).
+- **Cần xử lý trước Sprint 08:** `payments.amount` vẫn là `FLOAT`; giao diện Sprint 06 (`/utilities`) từng gọi sai endpoint hợp đồng, nay đã sửa đường dẫn nhưng **chưa được kiểm thử trình duyệt đầy đủ**.
 
 ### Sprint 06 — Điện nước & dịch vụ
 

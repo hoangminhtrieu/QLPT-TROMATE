@@ -7,6 +7,7 @@ import {
   createDraftInvoice,
   createInvoiceShareLink,
   getPublicInvoiceByToken,
+  INVOICE_STATUSES,
   InvoiceError,
   issueInvoice,
   listOwnerInvoices,
@@ -15,8 +16,16 @@ import {
   updateDraftInvoiceAdjustment,
   voidInvoice,
 } from '../services/invoiceService.js'
+import { ContractError } from '../services/contractService.js'
 
 const router = Router()
+const listQuery = z.object({
+  periodMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ phải theo định dạng YYYY-MM').optional(),
+  houseId: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
+  status: z.enum(INVOICE_STATUSES).optional(),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+})
 const periodMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ phải theo định dạng YYYY-MM')
 const positiveInt = z.number().int().min(1).max(2_147_483_647)
 
@@ -46,13 +55,15 @@ router.get(
   '/owner',
   roleMiddleware(['LANDLORD']),
   handle(async (req, res) => {
-    const data = await listOwnerInvoices(req.user!.id, {
-      periodMonth: typeof req.query.periodMonth === 'string' && req.query.periodMonth ? req.query.periodMonth : undefined,
-      houseId: typeof req.query.houseId === 'string' && req.query.houseId ? parseId(req.query.houseId) : undefined,
-      status: typeof req.query.status === 'string' && req.query.status ? req.query.status : undefined,
-      page: typeof req.query.page === 'string' ? Number(req.query.page) : 1,
-      limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : 10,
-    })
+    const query = listQuery.safeParse(Object.fromEntries(Object.entries(req.query).filter(([, v]) => v !== '')))
+    if (!query.success) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Tham số lọc không hợp lệ', details: query.error.flatten().fieldErrors },
+      })
+      return
+    }
+    const data = await listOwnerInvoices(req.user!.id, query.data)
     res.json({ success: true, data })
   }),
 )
@@ -142,7 +153,7 @@ router.get(
 )
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
-  if (err instanceof InvoiceError) {
+  if (err instanceof InvoiceError || err instanceof ContractError) {
     return res.status(err.status).json({
       success: false,
       error: { code: err.code, message: err.message },

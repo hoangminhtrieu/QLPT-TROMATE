@@ -169,7 +169,7 @@ it('ends a contract with a handover snapshot and retains historical invoices [US
   await prisma.room.update({ where: { id: unit.id }, data: { inventory } })
   const id = await createDraft(unit.id)
   expect((await request(`/owner/${id}/activate`, 'POST')).status).toBe(204)
-  const invoice = await prisma.invoice.create({ data: { invoiceCode: `${run}-INV-${id}`, periodMonth: '2026-12', contractId: id, periodStart: shift(-3), periodEnd: currentDay, totalAmount: 500_000, status: 'ISSUED' } })
+  const invoice = await prisma.invoice.create({ data: { invoiceCode: `T045-${id}-${Date.now().toString(36)}`, periodMonth: '2026-12', contractId: id, periodStart: shift(-3), periodEnd: currentDay, totalAmount: 500_000, status: 'ISSUED' } })
   const path = `/owner/${id}/end`
   const input = { endedOn: day(0), reason: 'Trả phòng', confirmedBy: 'Chủ trọ QA' }
   expect((await request(path, 'POST', { ...input, reason: ' ' })).status).toBe(400)

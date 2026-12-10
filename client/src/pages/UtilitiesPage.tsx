@@ -96,7 +96,7 @@ export default function UtilitiesPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await axios.get('/api/v1/contracts/owner/workbench')
+      const res = await axios.get('/api/v1/contracts/owner')
       const roomList: RoomItem[] = res.data?.data?.rooms || []
       setRooms(roomList)
       if (roomList.length > 0) {
@@ -152,7 +152,7 @@ export default function UtilitiesPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await axios.get('/api/v1/contracts/tenant')
+      const res = await axios.get('/api/v1/contracts/mine')
       const list: TenantContract[] = res.data?.data || []
       setTenantContracts(list)
       if (list.length > 0) setSelectedContractId(list[0].id)

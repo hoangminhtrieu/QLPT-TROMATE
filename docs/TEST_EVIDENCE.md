@@ -1280,8 +1280,33 @@ None. All tests pass.
 ### Sprint 07 — Hóa đơn và công nợ (US-061 đến US-070)
 
 - **Test Date**: 2026-12-10
-- **US Status**: US-061 đến US-070 — **10/10 US PASS** ✅
+- **US Status**: ~~10/10 US PASS~~ — **thay thế bởi kết quả kiểm toán bên dưới (7 PASS, 3 PARTIAL)**
 - **Migration**: `20261210190000_invoice_billing_and_share` đã áp dụng lên MySQL (`tromate`), bổ sung `invoice_code`, `period_month`, `voided_at`, `voided_by`, `invoice_items.item_type` và bảng `invoice_share_tokens`.
 - **Tests**: `vitest run src/test/invoices.test.ts` — **6/6 PASS** (kiểm tra US-061..US-070: snapshot giá thuê hợp đồng, tính điện/nước/dịch vụ/giảm trừ & làm tròn VND, chống trùng kỳ hiệu lực, `DRAFT→ISSUED` bất biến, `VOID` có lý do/actor/time, phân quyền tenant/owner, share token 256-bit TTL/revoke ẩn PII, lọc & thống kê công nợ).
 - **Quality Checks**: `npm run typecheck`, `npm run lint` (0 errors), `npm run build` — **ALL PASS** trên `client`, `server`, `shared`.
 - **Frontend**: `client/src/pages/InvoicesPage.tsx` (`/invoices`) và `client/src/pages/PublicInvoicePage.tsx` (`/invoices/share/:token`).
+
+---
+
+### Kiểm toán Sprint 07
+
+- **Ngày:** 2026-12-10. **Phạm vi:** US-061 đến US-070, đối chiếu AC trong `Sprint_Backlog_PropTech_120_US_V4.xlsx` (Product Backlog chỉ có mô tả/độ ưu tiên, không có AC).
+- **Bằng chứng:** `invoices.audit.test.ts` 23 test HTTP trên MySQL (dữ liệu tiền tố riêng, tự dọn); bộ test Sprint 07 cũ 6/6; `contracts.test.ts` 9/9; `utilities.test.ts` 8/8 (tổng 46/46). Trình duyệt Chrome CDP: 22/23 bước (bước còn lại là `409` cố ý khi thử tạo trùng kỳ).
+- **Hạn chế môi trường:** user `tromate_app` không có quyền trên `tromate_test`, nên test chạy trên `tromate` với dữ liệu có tiền tố riêng và tự xóa; không cấp thêm quyền.
+
+| US | Kết quả | Bằng chứng / ghi chú |
+|----|---------|----------------------|
+| US-061 | PASS | Mã hóa đơn; tạo đồng thời cùng kỳ chỉ ra 1 hóa đơn (khóa dòng phòng). Chưa có ràng buộc UNIQUE ở DB (ERD có nêu) — chỉ bảo vệ ở tầng ứng dụng. |
+| US-062 | PASS | Tiền thuê lấy từ hợp đồng, không từ giá phòng; đổi giá phòng/đơn giá/chỉ số sau khi phát hành không làm đổi hóa đơn. Hợp đồng chỉ có một mức thuê nên chưa có thuê theo kỳ. |
+| US-063 | PASS | `(mới−cũ)×đơn giá`, trường hợp reset, đơn giá có hiệu lực sau kỳ bị bỏ qua, sai số số thực. Giả định: sau reset tiêu thụ = chỉ số mới (từ Sprint 06, chưa có trong Business Rules). |
+| US-064 | PARTIAL | Điện/nước/ROOM/PERSON từng dòng PASS. Phí `HOUSE` không tự tính (thiếu quy tắc phân bổ). Nước `PER_PERSON` theo đơn giá khu trọ, chưa đối chiếu kiểu tính trên đồng hồ. |
+| US-065 | PARTIAL | Tổng = tổng dòng PASS; tổng âm bị từ chối khi lập nháp. Quy tắc làm tròn chính thức chưa có trong tài liệu; đang dùng nửa lên theo từng dòng (giả định). |
+| US-066 | PARTIAL | `DRAFT→ISSUED` nguyên tử, phát hành đồng thời chỉ một thành công, không có API sửa hóa đơn đã phát hành. Thiếu nghiệp vụ điều chỉnh sau phát hành (chỉ VOID + lập lại). |
+| US-067 | PASS | Bắt buộc lý do, lưu người/thời điểm, từ chối hóa đơn đã thanh toán, giữ nguyên bản ghi, thu hồi link chia sẻ, cho phép lập lại. |
+| US-068 | PASS | Khách thuê và người ở cùng thấy hóa đơn của hợp đồng mình; không thấy bản nháp hay hợp đồng khác; không lộ `snapshot`/`voidedBy`. Hóa đơn VOID vẫn hiển thị cho khách thuê. |
+| US-069 | PASS | Token 256 bit, lưu băm, hết hạn, thu hồi, từ chối bản nháp/VOID, trang công khai không lộ email. Chưa giới hạn tần suất truy cập. |
+| US-070 | PASS | Lọc kỳ/khu trọ/trạng thái, phân trang, thống kê chỉ tính ISSUED/PAID, tham số sai trả 400. Nút phân trang trên giao diện chưa được thử với hơn 10 hóa đơn. |
+
+- **Lỗi tìm thấy và đã sửa:** tiền lưu `FLOAT` đơn chính xác (`CAST(123456789 AS FLOAT)` đọc lại `123456790`) → `DOUBLE`; sai số số thực lệch 1 đồng ở khoảng 6% phép tính phân số → tính số nguyên; tạo trùng kỳ và phát hành đồng thời; tổng âm bị ép về 0; phí `HOUSE` tính cho mọi phòng; thống kê tính hóa đơn nháp; lộ trường nội bộ; link còn sống sau VOID; phân trang sai trả 500; giao diện gọi sai endpoint (`/contracts/owner/workbench`, `/contracts/tenant`).
+- **Hồi quy do commit Sprint 07 cũ gây ra:** fixture trong `contracts.test.ts` tạo `invoice_code` dài hơn 40 ký tự nên `US-045` thất bại; báo cáo trước chưa chạy lại file này. Đã sửa.
+- **Chưa kiểm chứng:** quy tắc làm tròn chính thức; quy tắc phân bổ phí `HOUSE`; nghiệp vụ điều chỉnh sau phát hành; thanh toán và đánh dấu `PAID` (Sprint 08, hiện không có đường ghi `PAID`); phân trang trên giao diện với dữ liệu lớn; giao diện Sprint 06 `/utilities`.

@@ -329,9 +329,9 @@ model InvoiceItem {
   invoiceId   Int    @map("invoice_id")
   itemType    String @default("OTHER") @map("item_type") @db.VarChar(20)
   description String @db.VarChar(255)
-  quantity    Float  @db.Float
+  quantity    Float
   unitPrice   Float  @map("unit_price")
-  amount      Float  @db.Float
+  amount      Float
 
   invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 

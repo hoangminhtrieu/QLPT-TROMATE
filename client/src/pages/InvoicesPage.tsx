@@ -54,18 +54,34 @@ export default function InvoicesPage() {
   const [periodMonth, setPeriodMonth] = useState(new Date().toISOString().slice(0, 7))
   const [preview, setPreview] = useState<{ items: InvoiceItemRow[]; totalAmount: number; warnings: string[] } | null>(null)
   const [filterStatus, setFilterStatus] = useState('')
+  const [filterPeriod, setFilterPeriod] = useState('')
+  const [filterHouse, setFilterHouse] = useState('')
+  const [houses, setHouses] = useState<{ id: number; name: string }[]>([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 })
   const [shareUrl, setShareUrl] = useState<string | null>(null)
 
   const loadOwnerData = async () => {
     setLoading(true)
     setError(null)
     try {
-      const [invRes, wbRes] = await Promise.all([
-        axios.get('/api/v1/invoices/owner', { params: { status: filterStatus || undefined } }),
-        axios.get('/api/v1/contracts/owner/workbench'),
+      const [invRes, wbRes, houseRes] = await Promise.all([
+        axios.get('/api/v1/invoices/owner', {
+          params: {
+            status: filterStatus || undefined,
+            periodMonth: filterPeriod || undefined,
+            houseId: filterHouse || undefined,
+            page,
+            limit: 10,
+          },
+        }),
+        axios.get('/api/v1/contracts/owner'),
+        axios.get('/api/v1/houses'),
       ])
       setInvoices(invRes.data?.data?.items || [])
       setStats(invRes.data?.data?.stats || { totalBilled: 0, totalPaid: 0, totalUnpaid: 0 })
+      setPagination(invRes.data?.data?.pagination || { page: 1, totalPages: 1, total: 0 })
+      setHouses(Array.isArray(houseRes.data?.data) ? houseRes.data.data : [])
       const activeContracts = (wbRes.data?.data?.contracts || []).filter((c: ContractOption) => c.status === 'ACTIVE')
       setContracts(activeContracts)
       if (activeContracts.length > 0 && !selectedContractId) {
@@ -94,7 +110,7 @@ export default function InvoicesPage() {
   useEffect(() => {
     if (isLandlord) void loadOwnerData()
     else void loadTenantData()
-  }, [isLandlord, filterStatus])
+  }, [isLandlord, filterStatus, filterPeriod, filterHouse, page])
 
   const handlePreview = async (e: FormEvent) => {
     e.preventDefault()
@@ -117,12 +133,17 @@ export default function InvoicesPage() {
     setError(null)
     setNotice(null)
     try {
-      await axios.post('/api/v1/invoices/owner', {
+      const res = await axios.post('/api/v1/invoices/owner', {
         contractId: Number(selectedContractId),
         periodMonth,
       })
       setPreview(null)
-      setNotice('Đã tạo hóa đơn nháp (DRAFT) thành công')
+      const warnings: string[] = res.data?.data?.warnings || []
+      setNotice(
+        warnings.length > 0
+          ? `Đã tạo hóa đơn nháp (DRAFT). Lưu ý: ${warnings.join('; ')}`
+          : 'Đã tạo hóa đơn nháp (DRAFT) thành công',
+      )
       await loadOwnerData()
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Không thể tạo hóa đơn nháp')
@@ -261,15 +282,33 @@ export default function InvoicesPage() {
               </Card>
 
               {/* Filter */}
-              <div className="flex items-center gap-3">
-                <label className="text-sm font-medium text-slate-700">Lọc trạng thái:</label>
-                <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-3 py-1.5 border rounded-lg text-sm">
-                  <option value="">Tất cả</option>
-                  <option value="DRAFT">DRAFT</option>
-                  <option value="ISSUED">ISSUED</option>
-                  <option value="PAID">PAID</option>
-                  <option value="VOID">VOID</option>
-                </select>
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ</label>
+                  <input type="month" value={filterPeriod} onChange={(e) => { setPage(1); setFilterPeriod(e.target.value) }} className="px-3 py-1.5 border rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Khu trọ</label>
+                  <select value={filterHouse} onChange={(e) => { setPage(1); setFilterHouse(e.target.value) }} className="px-3 py-1.5 border rounded-lg text-sm">
+                    <option value="">Tất cả khu trọ</option>
+                    {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Trạng thái</label>
+                  <select value={filterStatus} onChange={(e) => { setPage(1); setFilterStatus(e.target.value) }} className="px-3 py-1.5 border rounded-lg text-sm">
+                    <option value="">Tất cả</option>
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="ISSUED">ISSUED</option>
+                    <option value="PAID">PAID</option>
+                    <option value="VOID">VOID</option>
+                  </select>
+                </div>
+                {(filterPeriod || filterHouse || filterStatus) && (
+                  <Button variant="secondary" onClick={() => { setPage(1); setFilterPeriod(''); setFilterHouse(''); setFilterStatus('') }}>
+                    Xóa lọc
+                  </Button>
+                )}
               </div>
             </>
           )}
@@ -299,6 +338,20 @@ export default function InvoicesPage() {
                     </div>
                   </div>
 
+                  {inv.items?.length > 0 && (
+                    <details className="mb-3">
+                      <summary className="cursor-pointer text-xs font-semibold text-teal-700">Xem chi tiết {inv.items.length} khoản</summary>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {inv.items.map((it, idx) => (
+                          <li key={it.id ?? idx} className="flex justify-between gap-3 border-b border-slate-50 py-1">
+                            <span>{it.description}</span>
+                            <span className="font-medium whitespace-nowrap">{it.amount.toLocaleString('vi-VN')} đ</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+
                   {isLandlord && (
                     <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
                       {inv.status === 'DRAFT' && (
@@ -315,6 +368,16 @@ export default function InvoicesPage() {
                 </Card>
               ))}
             </div>
+          )}
+
+          {isLandlord && pagination.totalPages > 1 && (
+            <nav aria-label="Phân trang hóa đơn" className="flex items-center justify-between gap-3">
+              <span className="text-sm text-slate-600">Trang {pagination.page} / {pagination.totalPages} · {pagination.total} hóa đơn</span>
+              <div className="flex gap-2">
+                <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Trang trước</Button>
+                <Button variant="secondary" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>Trang sau</Button>
+              </div>
+            </nav>
           )}
         </div>
       </section>
