@@ -1348,3 +1348,16 @@ None. All tests pass.
   - Chủ trọ chuyển sang `/invoices` → xem trước kỳ `2026-12` của phòng `U1` → khớp chính xác từng dòng: thuê phòng `3.000.000` + điện `175.000` + nước `180.000` + phí vệ sinh `HOUSE` chia 2 phòng `50.000` + phụ phí `40.000` − giảm trừ `15.000` = **`3.430.000 đ`** → tạo `DRAFT` → phát hành `ISSUED`.
   - Khách thuê đăng nhập → xem `/utilities` (`US-059`: hiển thị minh bạch `100 → 150`, `(150 - 100) × 3500 = 175.000 đ` và `0 → 12`, `(12 - 0) × 15000 = 180.000 đ`), kiểm tra mobile `390x844` không tràn ngang, và xem `/invoices` (`US-068`: thấy hóa đơn `ISSUED` `3.430.000 đ`). Không có lỗi JS console hay lỗi mạng ngoài 2 phép thử âm tính có chủ đích; dữ liệu seed trên `3307` đã tự dọn sạch sau lượt chạy.
   - **Lỗi thực tế phát hiện và đã sửa khi kiểm thử trình duyệt `/utilities`:** (1) `UtilitiesPage.tsx` trước đó giữ nguyên `selectedMeterId` cũ sau khi ghi chỉ số đầu tiên nên không gọi lại `/previous` và gửi `previousIndex` cũ trong state; đã sửa để luôn nạp lại chỉ số kỳ trước mới nhất và để server tự lấy `previousIndex` chuẩn từ DB. (2) Bổ sung mục `Điện nước & chỉ số` (`/utilities`) vào Sidebar của khách thuê (`Sidebar.tsx`).
+
+---
+
+### Meta Astryx UI Redesign (Checkpoints A–D)
+
+- **Ngày:** 2026-12-10. **Môi trường:** `client` nâng cấp lên React `19.3.1` + `@astryxdesign/core@0.7.22` + `@astryxdesign/theme-neutral@0.7.22` + `@stylexjs/stylex` (giữ nguyên Vite 5 + Tailwind CSS, dùng CSS biên dịch sẵn của Astryx).
+- **Component Astryx đã tích hợp:** `Theme` (`neutralTheme`), `ToastViewport`, `Button`, `Card`, `Badge`, `Banner`, `EmptyState`, `Spinner`, `Skeleton`, `Dialog` (`ModalDialog`).
+- **Phạm vi redesign:**
+  - **Checkpoint A (`b3f7616`):** Theme + design tokens Navy/Cyan, bộ component dùng chung, Header mega-menu, Sidebar phân nhóm theo vai trò, trang `/login` và `/signup` dạng split-panel PropTech SaaS.
+  - **Checkpoint B (`fa0c91c`):** `DashboardPage` bổ sung 4 KPI cards lấy số liệu thật từ MySQL (`/api/v1/houses/overview` & `/api/v1/invoices/owner`) cùng `Skeleton` loading và phân biệt rõ phân hệ đã hoạt động vs đang phát triển; `HouseOverviewPage` và `HousesPage` dùng Astryx `Card`, `Badge`, `Skeleton`, `.tm-table` và SVG `MapPinIcon` (không dùng emoji).
+  - **Checkpoint C & D:** `InvoicesPage` và `UtilitiesPage` dùng Astryx `Banner`, `Badge` trạng thái (`DRAFT`/`ISSUED`/`PAID`/`VOID`), `Skeleton`, `.tm-table`; `HomePage` và `FindRoomsPage` đồng bộ Astryx `Badge` (không tạo tin đăng giả).
+- **Kiểm thử tự động & Build:** `npm test --workspace=client` **12/12 PASS**; `npm run lint --workspace=client` **0 errors**; `npm run typecheck --workspace=client` **PASS**; `npm run build --workspace=client` **PASS**.
+- **Kiểm thử trình duyệt Chrome CDP (stack cô lập DB `3307`, backend `3002`, frontend `5180`):** xác minh Home, Login, Dashboard KPI thật (`1 khu · 2 phòng`, `2 đang thuê`), Sidebar phân nhóm, Houses, HouseOverview, Invoices preview (`3.050.000 đ`), mobile `390x844` không tràn ngang; chụp ảnh đối chiếu (`astryx_home_desktop.png`, `astryx_login_desktop.png`, `astryx_dashboard_landlord.png`, `astryx_houses_desktop.png`, `astryx_invoices_desktop.png`, `astryx_dashboard_mobile.png`). Không thay đổi Prisma schema, không thay đổi nghiệp vụ tài chính/phân quyền, không bắt đầu Sprint 08.

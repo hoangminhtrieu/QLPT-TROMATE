@@ -10,6 +10,7 @@
 
 - **Checkpoint 1 — PASS (2026-12-10).** Nghiệm thu trang chủ, menu, biểu mẫu tiêu chí và các liên kết trên Chrome desktop và mobile. Mốc giao diện ban đầu là `594cf4c`. [Test Evidence](TEST_EVIDENCE.md#premium-ui--checkpoint-1-trang-chủ).
 - **Checkpoint 2 — PASS giao diện (2026-12-10).** Trang `/tim-phong` nhận từ khóa, khu vực, giá, diện tích và loại phòng. URL lưu các tiêu chí đã áp dụng. Tin đăng công khai đang phát triển, phụ thuộc US-086 của Sprint 09 và chức năng tìm kiếm Sprint 11. [Test Evidence](TEST_EVIDENCE.md#premium-ui--checkpoint-2-trang-tìm-phòng).
+- **Meta Astryx UI Redesign (Checkpoints A–D) — PASS (2026-12-10).** Đã nâng cấp `client` lên React 19 (`19.3.1`), tích hợp `@astryxdesign/core@0.7.22`, `@astryxdesign/theme-neutral@0.7.22` và `@stylexjs/stylex` với nhận diện Navy + Cyan của TrọMate (`Theme`, `ToastViewport`, `Button`, `Card`, `Badge`, `Banner`, `EmptyState`, `Spinner`, `Skeleton`, `Dialog`). Nâng cấp Sidebar phân nhóm, Auth split-panel (`/login`, `/signup`), Dashboard KPI lấy dữ liệu thật từ MySQL (`/api/v1/houses/overview` & `/api/v1/invoices/owner`), Quản lý khu trọ & tổng quan phòng, Điện nước & Hóa đơn, Trang chủ & Tìm phòng. Không thay đổi Prisma schema, không thay đổi logic tiền/phân quyền, không bắt đầu Sprint 08. [Test Evidence](TEST_EVIDENCE.md#meta-astryx-ui-redesign-checkpoints-ad).
 
 ## Project Overview
 

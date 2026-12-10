@@ -1,12 +1,21 @@
 import { FormEvent, useEffect, useState } from 'react'
 import axios from 'axios'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
+import Badge, { type StatusTone } from '../components/Badge'
 import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
-import Spinner from '../components/Spinner'
+import Skeleton from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
 import { useAuth } from '../services/authContext'
+
+const invoiceBadgeTone: Record<string, StatusTone> = {
+  DRAFT: 'warning',
+  ISSUED: 'info',
+  PAID: 'success',
+  VOID: 'error',
+}
 
 interface InvoiceItemRow {
   id?: number
@@ -225,20 +234,36 @@ export default function InvoicesPage() {
           </div>
 
           {error && <ErrorMessage message={error} />}
-          {notice && <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">{notice}</div>}
+          {notice && <AstryxBanner status="success" title={notice} className="rounded-xl" />}
           {shareUrl && (
-            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-sm text-teal-900 break-all">
-              Liên kết tra cứu (hiệu lực 72h): <a href={shareUrl} target="_blank" rel="noreferrer" className="underline font-semibold">{shareUrl}</a>
-            </div>
+            <AstryxBanner
+              status="info"
+              title="Liên kết tra cứu hóa đơn (hiệu lực 72 giờ)"
+              description={
+                <a href={shareUrl} target="_blank" rel="noreferrer" className="underline font-semibold break-all text-cyan-800">
+                  {shareUrl}
+                </a>
+              }
+              className="rounded-xl"
+            />
           )}
 
           {isLandlord && (
             <>
               {/* Stats */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Card><p className="text-xs text-slate-500">Tổng phải thu</p><p className="text-xl font-bold">{stats.totalBilled.toLocaleString('vi-VN')} đ</p></Card>
-                <Card><p className="text-xs text-slate-500">Đã thu</p><p className="text-xl font-bold text-emerald-700">{stats.totalPaid.toLocaleString('vi-VN')} đ</p></Card>
-                <Card><p className="text-xs text-slate-500">Còn nợ</p><p className="text-xl font-bold text-amber-700">{stats.totalUnpaid.toLocaleString('vi-VN')} đ</p></Card>
+                <Card className="!p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng phải thu</p>
+                  <p className="text-2xl font-bold text-[#0F2942] mt-1">{stats.totalBilled.toLocaleString('vi-VN')} đ</p>
+                </Card>
+                <Card className="!p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Đã thu</p>
+                  <p className="text-2xl font-bold text-emerald-700 mt-1">{stats.totalPaid.toLocaleString('vi-VN')} đ</p>
+                </Card>
+                <Card className="!p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Còn nợ</p>
+                  <p className="text-2xl font-bold text-amber-700 mt-1">{stats.totalUnpaid.toLocaleString('vi-VN')} đ</p>
+                </Card>
               </div>
 
               {/* Create / Preview */}
@@ -273,18 +298,18 @@ export default function InvoicesPage() {
                         {preview.warnings.map((w) => <p key={w}>• {w}</p>)}
                       </div>
                     )}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                          <tr><th className="px-3 py-2">Khoản mục</th><th className="px-3 py-2">SL</th><th className="px-3 py-2">Đơn giá</th><th className="px-3 py-2">Thành tiền</th></tr>
+                    <div className="tm-table-wrap">
+                      <table className="tm-table">
+                        <thead>
+                          <tr><th>Khoản mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody>
                           {preview.items.map((it, idx) => (
                             <tr key={idx}>
-                              <td className="px-3 py-2">{it.description}</td>
-                              <td className="px-3 py-2">{it.quantity}</td>
-                              <td className="px-3 py-2">{it.unitPrice.toLocaleString('vi-VN')}</td>
-                              <td className="px-3 py-2 font-medium">{it.amount.toLocaleString('vi-VN')} đ</td>
+                              <td>{it.description}</td>
+                              <td>{it.quantity}</td>
+                              <td>{it.unitPrice.toLocaleString('vi-VN')}</td>
+                              <td className="font-semibold text-slate-900">{it.amount.toLocaleString('vi-VN')} đ</td>
                             </tr>
                           ))}
                         </tbody>
@@ -331,7 +356,14 @@ export default function InvoicesPage() {
           )}
 
           {loading ? (
-            <div className="flex justify-center py-12"><Spinner /></div>
+            <div className="space-y-4" role="status" aria-label="Đang tải hóa đơn">
+              {[1, 2].map((i) => (
+                <Card key={i} className="space-y-3">
+                  <Skeleton height={20} width="45%" />
+                  <Skeleton height={16} width="70%" />
+                </Card>
+              ))}
+            </div>
           ) : invoices.length === 0 ? (
             <EmptyState title="Chưa có hóa đơn nào" description="Hóa đơn sẽ hiển thị tại đây sau khi được tạo." />
           ) : (
@@ -350,11 +382,9 @@ export default function InvoicesPage() {
                         <p className="text-xs text-slate-600 mt-1">Đã được thay thế bởi {inv.replacedBy.map((r) => r.invoiceCode).join(', ')}</p>
                       )}
                     </div>
-                    <div className="text-right">
-                      <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 mb-1">
-                        {inv.status}
-                      </span>
-                      <p className="text-lg font-bold text-slate-900">{inv.totalAmount.toLocaleString('vi-VN')} đ</p>
+                    <div className="text-right space-y-1">
+                      <Badge label={inv.status} variant={invoiceBadgeTone[inv.status] ?? 'neutral'} />
+                      <p className="text-xl font-bold text-[#0F2942]">{inv.totalAmount.toLocaleString('vi-VN')} đ</p>
                       <p className="text-xs text-slate-500">Đã trả: {inv.paidAmount.toLocaleString('vi-VN')} đ</p>
                     </div>
                   </div>

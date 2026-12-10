@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import Badge from '../components/Badge'
 import Button from '../components/Button'
 import EmptyState from '../components/EmptyState'
 import { ChevronRightIcon, SearchIcon } from '../components/Icons'
@@ -100,7 +101,7 @@ export default function FindRoomsPage() {
           <section aria-labelledby="room-result-heading" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="room-result-heading" ref={resultHeading} tabIndex={-1} className="scroll-mt-20 text-xl text-slate-900 sm:text-2xl">Tin đăng công khai</h2>
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Đang phát triển</span>
+              <Badge label="Đang phát triển" variant="warning" />
             </div>
             <div aria-live="polite" className="mt-4 border-b border-slate-100 pb-4">
               <p className="text-sm text-slate-600">{applied.length ? 'Tiêu chí đã chọn' : 'Bạn chưa chọn tiêu chí.'}</p>

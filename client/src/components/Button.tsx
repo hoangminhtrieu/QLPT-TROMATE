@@ -19,10 +19,10 @@ const astryxVariantMap: Record<Variant, 'primary' | 'secondary' | 'destructive' 
 }
 
 const brandOverrides: Record<Variant, string> = {
-  primary: '!bg-[#0F2942] hover:!bg-[#153A5B] !text-white !rounded-xl shadow-sm',
-  secondary: '!bg-white hover:!bg-slate-50 !text-slate-700 !border !border-slate-200 !rounded-xl',
-  danger: '!bg-red-600 hover:!bg-red-700 !text-white !rounded-xl shadow-sm',
-  ghost: '!bg-transparent hover:!bg-slate-100 !text-slate-600 !rounded-xl',
+  primary: '!bg-[#0F2942] hover:!bg-[#153A5B] !text-white !rounded-xl !px-4 shadow-sm',
+  secondary: '!bg-white hover:!bg-slate-50 !text-slate-700 !border !border-slate-200 !rounded-xl !px-4',
+  danger: '!bg-red-600 hover:!bg-red-700 !text-white !rounded-xl !px-4 shadow-sm',
+  ghost: '!bg-transparent hover:!bg-slate-100 !text-slate-600 !rounded-xl !px-3',
 }
 
 export default function Button({

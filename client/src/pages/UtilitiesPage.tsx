@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react'
 import axios from 'axios'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
+import Badge from '../components/Badge'
 import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
-import Spinner from '../components/Spinner'
+import Skeleton from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
 import { useAuth } from '../services/authContext'
 
@@ -289,14 +291,18 @@ export default function UtilitiesPage() {
           </div>
 
           {error && <ErrorMessage message={error} />}
-          {successMsg && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
-              {successMsg}
-            </div>
-          )}
+          {successMsg && <AstryxBanner status="success" title={successMsg} className="rounded-xl" />}
 
           {loading ? (
-            <div className="flex justify-center py-12"><Spinner /></div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" role="status" aria-label="Đang tải dữ liệu điện nước">
+              {[1, 2].map((i) => (
+                <Card key={i} className="space-y-3">
+                  <Skeleton height={22} width="55%" />
+                  <Skeleton height={40} width="100%" />
+                  <Skeleton height={40} width="100%" />
+                </Card>
+              ))}
+            </div>
           ) : isLandlord ? (
             rooms.length === 0 ? (
               <EmptyState
@@ -485,29 +491,29 @@ export default function UtilitiesPage() {
                   {readings.length === 0 ? (
                     <p className="text-sm text-slate-500">Chưa có chỉ số nào được ghi nhận.</p>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+                    <div className="tm-table-wrap">
+                      <table className="tm-table">
+                        <thead>
                           <tr>
-                            <th className="px-3 py-2">Kỳ</th>
-                            <th className="px-3 py-2">Đồng hồ</th>
-                            <th className="px-3 py-2">Cũ</th>
-                            <th className="px-3 py-2">Mới</th>
-                            <th className="px-3 py-2">Tiêu thụ</th>
-                            <th className="px-3 py-2">Ghi chú / Cảnh báo</th>
+                            <th>Kỳ</th>
+                            <th>Đồng hồ</th>
+                            <th>Cũ</th>
+                            <th>Mới</th>
+                            <th>Tiêu thụ</th>
+                            <th>Ghi chú / Cảnh báo</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody>
                           {readings.map((r) => (
                             <tr key={r.id}>
-                              <td className="px-3 py-2 font-medium">{r.periodMonth}</td>
-                              <td className="px-3 py-2">{r.meter.meterCode} ({r.meter.type})</td>
-                              <td className="px-3 py-2">{r.previousIndex}</td>
-                              <td className="px-3 py-2">{r.currentIndex}</td>
-                              <td className="px-3 py-2 font-semibold">{r.consumption}</td>
-                              <td className="px-3 py-2 text-xs">
-                                {r.isReset && <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 mr-1">Reset: {r.resetReason}</span>}
-                                {r.anomalyFlag && <span className="px-2 py-0.5 rounded bg-red-50 text-red-700">{r.anomalyDetail}</span>}
+                              <td className="font-semibold text-slate-900">{r.periodMonth}</td>
+                              <td>{r.meter.meterCode} ({r.meter.type})</td>
+                              <td>{r.previousIndex}</td>
+                              <td>{r.currentIndex}</td>
+                              <td className="font-bold text-[#0F2942]">{r.consumption}</td>
+                              <td className="space-x-1">
+                                {r.isReset && <Badge label={`Reset: ${r.resetReason}`} variant="info" />}
+                                {r.anomalyFlag && <Badge label={r.anomalyDetail || 'Bất thường'} variant="error" />}
                               </td>
                             </tr>
                           ))}
@@ -553,25 +559,25 @@ export default function UtilitiesPage() {
                 </select>
               </div>
               {tenantData && (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+                <div className="tm-table-wrap">
+                  <table className="tm-table">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2">Kỳ</th>
-                        <th className="px-3 py-2">Loại</th>
-                        <th className="px-3 py-2">Chỉ số cũ → mới</th>
-                        <th className="px-3 py-2">Công thức</th>
-                        <th className="px-3 py-2">Tạm tính</th>
+                        <th>Kỳ</th>
+                        <th>Loại</th>
+                        <th>Chỉ số cũ → mới</th>
+                        <th>Công thức</th>
+                        <th>Tạm tính</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {(tenantData.readings || []).map((r: any) => (
                         <tr key={r.id}>
-                          <td className="px-3 py-2 font-medium">{r.periodMonth}</td>
-                          <td className="px-3 py-2">{r.meter.type}</td>
-                          <td className="px-3 py-2">{r.previousIndex} → {r.currentIndex}</td>
-                          <td className="px-3 py-2 font-mono text-xs">{r.formula}</td>
-                          <td className="px-3 py-2 font-semibold">{Number(r.estimatedAmount).toLocaleString('vi-VN')} đ</td>
+                          <td className="font-semibold text-slate-900">{r.periodMonth}</td>
+                          <td><Badge label={r.meter.type} variant={r.meter.type === 'ELECTRIC' ? 'warning' : 'cyan'} /></td>
+                          <td>{r.previousIndex} → {r.currentIndex}</td>
+                          <td className="font-mono text-xs">{r.formula}</td>
+                          <td className="font-bold text-[#0F2942]">{Number(r.estimatedAmount).toLocaleString('vi-VN')} đ</td>
                         </tr>
                       ))}
                     </tbody>

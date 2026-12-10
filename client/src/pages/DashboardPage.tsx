@@ -45,10 +45,15 @@ export default function DashboardPage() {
   const [overview, setOverview] = useState<HouseOverviewStats | null>(null)
   const [invoiceStats, setInvoiceStats] = useState<InvoiceStats | null>(null)
 
-  const isLandlord = Boolean(user?.roles.includes('LANDLORD'))
-  const isTenant = Boolean(user?.roles.includes('TENANT'))
-  const isCollaborator = Boolean(user?.roles.includes('COLLABORATOR'))
-  const role = isLandlord ? 'landlord' : user?.roles?.[0]?.toLowerCase() || 'guest'
+  const roleList = Array.isArray(user?.roles)
+    ? user.roles
+    : typeof (user?.roles as unknown) === 'string'
+      ? String(user?.roles).split(',').map((r) => r.trim()).filter(Boolean)
+      : []
+  const isLandlord = roleList.includes('LANDLORD')
+  const isTenant = roleList.includes('TENANT')
+  const isCollaborator = roleList.includes('COLLABORATOR')
+  const role = isLandlord ? 'landlord' : roleList[0]?.toLowerCase() || 'guest'
 
   useEffect(() => {
     if (!isLandlord) return
@@ -113,7 +118,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <Badge label={user?.roles?.join(' · ') || 'Guest'} variant="cyan" />
+                  <Badge label={roleList.join(' · ') || 'Guest'} variant="cyan" />
                   <Badge label={user?.status || 'ACTIVE'} variant="success" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">

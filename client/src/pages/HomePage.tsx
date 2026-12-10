@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
+import Badge from '../components/Badge'
 import {
   BarChartIcon,
   BoltIcon,
@@ -104,10 +105,10 @@ export default function HomePage() {
 
         <div className="relative page-container py-16 sm:py-24">
           <div className="max-w-3xl mb-10">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-teal-400/15 text-teal-200 border border-teal-300/30 mb-5">
-              Nền tảng PropTech cho Người thuê & Chủ trọ
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight mb-4">
+            <div className="mb-5">
+              <Badge label="Nền tảng PropTech All-in-One · Meta Astryx UI" variant="cyan" />
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-white mb-4">
               Tìm trọ phù hợp. An tâm mỗi ngày.
             </h1>
             <p className="text-slate-200 text-base sm:text-lg leading-relaxed max-w-2xl">
