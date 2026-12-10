@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import Badge from './Badge'
 import {
   BuildingIcon,
   ChevronRightIcon,
@@ -39,7 +40,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
 
   return (
     <header
-      className="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-50"
+      className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-50 shadow-[0_1px_2px_rgba(15,41,66,0.04)]"
     >
       <div className="page-container">
         <div className="flex items-center justify-between h-16 gap-4">
@@ -133,9 +134,9 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                   </div>
                   <div className="bg-slate-50 rounded-xl p-3.5 flex flex-col justify-between">
                     <div>
-                      <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 mb-2">
-                        Đang phát triển
-                      </span>
+                      <div className="mb-2">
+                        <Badge label="Đang phát triển" variant="warning" />
+                      </div>
                       <p className="text-sm font-semibold text-slate-900 mb-1">
                         Marketplace tìm phòng
                       </p>

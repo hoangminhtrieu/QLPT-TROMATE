@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import HomePage from '../pages/HomePage'
@@ -22,7 +22,7 @@ function renderHome(path = '/') {
 describe('Homepage Marketplace preview', () => {
   it('shows the unavailable state and links to the existing auth pages', () => {
     renderHome()
-    expect(screen.getByRole('status')).toHaveTextContent('Tin đăng công khai chưa khả dụng')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Tin đăng công khai chưa khả dụng')
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/signup')
   })
@@ -56,7 +56,7 @@ describe('Homepage Marketplace preview', () => {
 
   it('reads legacy homepage criteria and routes quick search to the public filters', () => {
     renderHome('/?q=Qu%E1%BA%ADn+1&price=D%C6%B0%E1%BB%9Bi+3+tri%E1%BB%87u#featured-rooms')
-    expect(screen.getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Quận 1 · Dưới 3 triệu')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Quận 1 · Dưới 3 triệu')
 
     const mobileMenu = screen.getByRole('button', { name: 'Menu' })
     fireEvent.click(mobileMenu)

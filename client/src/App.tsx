@@ -1,4 +1,7 @@
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { Theme } from '@astryxdesign/core/theme'
+import { ToastViewport } from '@astryxdesign/core/Toast'
+import { neutralTheme } from '@astryxdesign/theme-neutral/built'
 import { AuthProvider } from './services/authContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
@@ -22,8 +25,10 @@ import './App.css'
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
+    <Theme theme={neutralTheme} mode="light">
+      <ToastViewport />
+      <BrowserRouter>
+        <AuthProvider>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/tim-phong" element={<FindRoomsPage />} />
@@ -93,8 +98,9 @@ function App() {
             </Layout>
           } />
         </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+        </AuthProvider>
+      </BrowserRouter>
+    </Theme>
   )
 }
 
