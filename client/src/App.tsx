@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
 import FindRoomsPage from './pages/FindRoomsPage'
 import OwnerRoomsPage from './pages/OwnerRoomsPage'
+import OwnerContractsPage, { TenantContractsPage } from './pages/ContractsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import DashboardPage from './pages/DashboardPage'
@@ -24,6 +25,8 @@ function App() {
           <Route path="/tim-phong" element={<FindRoomsPage />} />
           <Route path="/login" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/contracts" element={<ProtectedRoute requiredRole="LANDLORD"><OwnerContractsPage /></ProtectedRoute>} />
+          <Route path="/my-contracts" element={<ProtectedRoute requiredRole="TENANT"><TenantContractsPage /></ProtectedRoute>} />
           <Route
             path="/dashboard"
             element={

@@ -7,7 +7,6 @@ import Spinner from '../components/Spinner'
 import {
   BarChartIcon,
   BuildingIcon,
-  FileTextIcon,
   KeyIcon,
   LogOutIcon,
   ReceiptIcon,
@@ -17,7 +16,6 @@ import {
 import { useAuth } from '../services/authContext'
 
 const PLANNED_MODULES = [
-  { icon: FileTextIcon, label: 'Hợp đồng điện tử', sprint: 'Sprint 05' },
   { icon: ReceiptIcon, label: 'Hóa đơn & VietQR', sprint: 'Sprint 07–08' },
   { icon: BarChartIcon, label: 'Báo cáo doanh thu', sprint: 'Sprint 07' },
   { icon: SearchIcon, label: 'Tìm kiếm & Bản đồ', sprint: 'Sprint 11' },
@@ -83,7 +81,11 @@ export default function DashboardPage() {
                     <Button variant="secondary" onClick={() => navigate('/houses/overview')}>
                       Tổng quan phòng
                     </Button>
+                    <Button variant="secondary" onClick={() => navigate('/contracts')}>Quản lý hợp đồng</Button>
                   </>
+                )}
+                {user?.roles.includes('TENANT') && (
+                  <Button variant="secondary" onClick={() => navigate('/my-contracts')}>Hợp đồng của tôi</Button>
                 )}
                 {isCollaborator && (
                   <Button onClick={() => navigate('/rooms')}>

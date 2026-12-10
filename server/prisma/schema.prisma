@@ -160,12 +160,12 @@ model RoomHandover {
   confirmedBy String   @map("confirmed_by") @db.VarChar(100)
   inventory   Json
   room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  contract    Contract?
 
   @@index([roomId, handoverOn])
   @@map("room_handover")
 }
 
-// Contract model (Sprint 03 - Leasing)
 model Contract {
   id          Int      @id @default(autoincrement())
   roomId      Int      @map("room_id")
@@ -177,13 +177,81 @@ model Contract {
   deposit     Float    @default(0)
   billingDay  Int      @map("billing_day") @default(1)
   status      String   @default("DRAFT") @db.VarChar(20)
+  endedOn     DateTime? @map("ended_on") @db.Date
+  endReason   String?   @map("end_reason") @db.VarChar(500)
+  handoverId  Int?      @unique @map("handover_id")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
   invoices    Invoice[]
+  handover    RoomHandover? @relation(fields: [handoverId], references: [id], onDelete: Restrict)
+  occupants   ContractOccupant[]
+  renewals    ContractRenewal[]
+  depositEntries ContractDepositEntry[]
+  dismissedAlerts ContractAlertDismissal[]
 
+  @@index([roomId, status, startDate, endDate])
+  @@index([landlordId, status, endDate])
   @@map("contract")
+}
+
+model ContractOccupant {
+  contractId Int @map("contract_id")
+  tenantId   Int @map("tenant_id")
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@id([contractId, tenantId])
+  @@index([tenantId])
+  @@map("contract_occupant")
+}
+
+model ContractRenewal {
+  id            Int @id @default(autoincrement())
+  contractId    Int @map("contract_id")
+  previousStart DateTime @map("previous_start") @db.Date
+  previousEnd   DateTime @map("previous_end") @db.Date
+  renewedUntil  DateTime @map("renewed_until") @db.Date
+  createdAt     DateTime @default(now()) @map("created_at")
+  contract      Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, id])
+  @@map("contract_renewal")
+}
+
+enum ContractDepositKind {
+  RECEIPT
+  REFUND
+}
+
+model ContractDepositEntry {
+  id          Int @id @default(autoincrement())
+  contractId  Int @map("contract_id")
+  kind        ContractDepositKind
+  amount      Decimal @db.Decimal(15, 0)
+  occurredOn  DateTime @map("occurred_on") @db.Date
+  voucher     String @db.VarChar(100)
+  confirmedBy String @map("confirmed_by") @db.VarChar(100)
+  contract    Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@unique([contractId, kind, voucher])
+  @@map("contract_deposit_entry")
+}
+
+model ContractAlertSetting {
+  landlordId Int @id @map("landlord_id")
+  days       Int
+
+  @@map("contract_alert_setting")
+}
+
+model ContractAlertDismissal {
+  contractId Int @map("contract_id")
+  endDate    DateTime @map("end_date") @db.Date
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@id([contractId, endDate])
+  @@map("contract_alert_dismissal")
 }
 
 // Invoice model (Sprint 03 - Billing)

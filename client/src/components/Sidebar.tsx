@@ -32,7 +32,7 @@ export default function Sidebar({ role }: SidebarProps) {
     items.push(
       { label: 'Quản lý khu trọ', to: '/houses', icon: <BuildingIcon className="w-4 h-4" /> },
       { label: 'Tổng quan phòng', to: '/houses/overview', icon: <KeyIcon className="w-4 h-4" /> },
-      { label: 'Hợp đồng', icon: <FileTextIcon className="w-4 h-4" />, planned: true },
+      { label: 'Hợp đồng', to: '/contracts', icon: <FileTextIcon className="w-4 h-4" /> },
       { label: 'Hóa đơn & VietQR', icon: <ReceiptIcon className="w-4 h-4" />, planned: true },
       { label: 'Báo cáo doanh thu', icon: <BarChartIcon className="w-4 h-4" />, planned: true },
     )
@@ -43,7 +43,7 @@ export default function Sidebar({ role }: SidebarProps) {
   } else {
     items.push(
       { label: 'Tìm phòng trọ', icon: <SearchIcon className="w-4 h-4" />, planned: true },
-      { label: 'Hợp đồng của tôi', icon: <FileTextIcon className="w-4 h-4" />, planned: true },
+      { label: 'Hợp đồng của tôi', to: normalized === 'tenant' ? '/my-contracts' : undefined, icon: <FileTextIcon className="w-4 h-4" /> },
       { label: 'Hóa đơn thanh toán', icon: <ReceiptIcon className="w-4 h-4" />, planned: true },
     )
   }
