@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import HomePage from '../pages/HomePage'
@@ -7,6 +7,21 @@ import FindRoomsPage from '../pages/FindRoomsPage'
 vi.mock('../services/authContext', () => ({
   useAuth: () => ({ user: null }),
 }))
+
+vi.mock('../services/postApi', async () => {
+  const actual = await vi.importActual<typeof import('../services/postApi')>('../services/postApi')
+  return {
+    ...actual,
+    fetchPublicPosts: vi.fn().mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 12,
+      hasMore: false,
+      nextCursor: null,
+    }),
+  }
+})
 
 function renderHome(path = '/') {
   return render(
@@ -20,9 +35,11 @@ function renderHome(path = '/') {
 }
 
 describe('Homepage Marketplace preview', () => {
-  it('shows the unavailable state and links to the existing auth pages', () => {
+  it('shows honest live empty state when no published listings exist and links to auth pages', async () => {
     renderHome()
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Tin đăng công khai chưa khả dụng')
+    await waitFor(() => {
+      expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Chưa có tin đăng công khai nào')
+    })
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/signup')
   })
@@ -42,7 +59,7 @@ describe('Homepage Marketplace preview', () => {
     expect(screen.queryByRole('link', { name: 'Studio khép kín' })).not.toBeInTheDocument()
   })
 
-  it('shows hero criteria in the status section when submitted', () => {
+  it('routes hero search criteria to /tim-phong filters', async () => {
     renderHome()
     fireEvent.change(screen.getByLabelText('Địa điểm'), { target: { value: '  Tân Bình  ' } })
     fireEvent.change(screen.getByLabelText('Giá thuê / tháng'), { target: { value: 'Dưới 3 triệu' } })
@@ -51,12 +68,16 @@ describe('Homepage Marketplace preview', () => {
     expect(screen.getByLabelText('Khu vực')).toHaveValue('Tân Bình')
     expect(screen.getByLabelText('Giá thuê / tháng')).toHaveValue('Dưới 3 triệu')
     expect(screen.getByLabelText('Loại phòng')).toHaveValue('Studio')
-    expect(screen.getByRole('heading', { name: 'Tìm phòng trọ' })).toHaveFocus()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Tìm phòng trọ/i })).toHaveFocus()
+    })
   })
 
-  it('reads legacy homepage criteria and routes quick search to the public filters', () => {
+  it('reads legacy homepage criteria and routes quick search to the public filters', async () => {
     renderHome('/?q=Qu%E1%BA%ADn+1&price=D%C6%B0%E1%BB%9Bi+3+tri%E1%BB%87u#featured-rooms')
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Tiêu chí đã nhập · Quận 1 · Dưới 3 triệu')
+    await waitFor(() => {
+      expect(screen.getByText(/Tiêu chí đã nhập · Quận 1 · Dưới 3 triệu/)).toBeInTheDocument()
+    })
 
     const mobileMenu = screen.getByRole('button', { name: 'Menu' })
     fireEvent.click(mobileMenu)
@@ -67,16 +88,18 @@ describe('Homepage Marketplace preview', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByLabelText('Từ khóa')).toHaveValue('Bình Thạnh & Studio')
     expect(screen.getByLabelText('Giá thuê / tháng')).toHaveValue('')
-    expect(screen.getByRole('heading', { name: 'Tin đăng chưa khả dụng' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Chưa có tin đăng phù hợp')).toBeInTheDocument()
+    })
   })
 
-  it('applies five criteria, removes one, and clears drafts with the reset button', () => {
+  it('applies five criteria, removes one, and clears drafts with the reset button', async () => {
     renderHome('/tim-phong?price=Tr%C3%AAn+8+tri%E1%BB%87u')
     fireEvent.change(screen.getByLabelText('Từ khóa'), { target: { value: '  Có gác  ' } })
     fireEvent.change(screen.getByLabelText('Khu vực'), { target: { value: 'Quận 3' } })
     fireEvent.change(screen.getByLabelText('Diện tích'), { target: { value: '20 - 35 m²' } })
     fireEvent.change(screen.getByLabelText('Loại phòng'), { target: { value: 'Studio' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Xem tiêu chí' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }))
 
     expect(screen.getByRole('list', { name: 'Tiêu chí đã chọn' }).children).toHaveLength(5)
     fireEvent.click(screen.getByRole('button', { name: /Bỏ tiêu chí Diện tích/ }))
@@ -87,6 +110,8 @@ describe('Homepage Marketplace preview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }))
     expect(screen.queryByRole('list', { name: 'Tiêu chí đã chọn' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Khu vực')).toHaveValue('')
-    expect(screen.getByRole('heading', { name: 'Tin đăng chưa khả dụng' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Chưa có tin đăng phù hợp')).toBeInTheDocument()
+    })
   })
 })

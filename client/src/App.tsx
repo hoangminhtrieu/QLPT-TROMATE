@@ -21,6 +21,8 @@ import UtilitiesPage from './pages/UtilitiesPage'
 import InvoicesPage from './pages/InvoicesPage'
 import PublicInvoicePage from './pages/PublicInvoicePage'
 import PaymentsPage from './pages/PaymentsPage'
+import PostDetailPage from './pages/PostDetailPage'
+import MarketplaceManagePage from './pages/MarketplaceManagePage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -33,6 +35,15 @@ function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/tim-phong" element={<FindRoomsPage />} />
+          <Route path="/posts/:id" element={<PostDetailPage />} />
+          <Route
+            path="/marketplace"
+            element={
+              <ProtectedRoute>
+                <MarketplaceManagePage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/login" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/contracts" element={<ProtectedRoute requiredRole="LANDLORD"><OwnerContractsPage /></ProtectedRoute>} />

@@ -4,6 +4,9 @@ import Layout from '../components/Layout'
 import Card from '../components/Card'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
+import ListingCard from '../components/ListingCard'
+import Skeleton from '../components/Skeleton'
+import { fetchPublicPosts, MarketplacePost } from '../services/postApi'
 import {
   BoltIcon,
   BuildingIcon,
@@ -159,6 +162,26 @@ export default function HomePage() {
       heroSection.current?.scrollIntoView?.({ block: 'start' })
     }
   }, [pageLocation])
+
+  const [featuredPosts, setFeaturedPosts] = useState<MarketplacePost[]>([])
+  const [loadingPosts, setLoadingPosts] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPublicPosts({ type: 'FOR_RENT', limit: 6 })
+      .then((res) => {
+        if (!cancelled) setFeaturedPosts(res.items)
+      })
+      .catch(() => {
+        if (!cancelled) setFeaturedPosts([])
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPosts(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleHeroSearch = (e: FormEvent) => {
     e.preventDefault()
@@ -340,7 +363,7 @@ export default function HomePage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/65 via-transparent to-transparent" />
                     <div className="absolute top-3 left-3">
-                      <Badge label="Marketplace · Planned" variant="neutral" />
+                      <Badge label="Marketplace · Live" variant="success" />
                     </div>
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
                       <span className="text-lg font-bold tracking-tight">{cat.title}</span>
@@ -416,48 +439,76 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. MARKETPLACE TRẠNG THÁI THỰC TẾ (Honest PLANNED Banner — zero fake listings) */}
+      {/* 4. MARKETPLACE — LIVE PUBLISHED LISTINGS (Zero fake data) */}
       <section id="featured-rooms" aria-labelledby="marketplace-heading" className="scroll-mt-16 py-14 bg-white border-b border-slate-200/80">
         <div className="page-container">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-cyan-700 mb-1">
-                Marketplace · Sprint 09 & 11
+                Marketplace · Dữ liệu thực
               </p>
               <h2 id="marketplace-heading" ref={marketplaceHeading} tabIndex={-1} className="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900">
-                Tìm phòng trọ
+                Tin phòng trọ mới đăng
               </h2>
             </div>
-            <Badge label="Đang phát triển" variant="warning" />
-          </div>
-
-          <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 !p-6 bg-gradient-to-r from-slate-50 to-cyan-50/40" role="status">
-            <div className="flex items-start gap-4 min-w-0">
-              <div className="rounded-2xl bg-[#0F2942] p-3.5 text-cyan-300 flex-shrink-0">
-                <BuildingIcon aria-hidden="true" className="h-6 w-6" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <h3 className="text-base font-bold text-slate-900">Tin đăng công khai chưa khả dụng</h3>
-                <p className="text-sm text-slate-600">
-                  Tính năng tìm phòng sẽ mở khi Marketplace có dữ liệu tin đăng công khai đồng bộ từ phòng trống thực tế (US-086). TrọMate không hiển thị tin đăng giả.
-                </p>
-                {criteria.length > 0 && (
-                  <p className="break-words text-sm font-semibold text-cyan-800 pt-1">
-                    Tiêu chí đã nhập · {criteria.join(' · ')}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <Badge label="Đang hoạt động" variant="success" />
               <Link
                 to="/tim-phong"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-[#153A5B] text-white text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2942] hover:text-cyan-700"
               >
-                <span>Mở bộ lọc tìm phòng</span>
+                <span>Xem tất cả</span>
                 <ChevronRightIcon className="w-4 h-4" />
               </Link>
             </div>
-          </Card>
+          </div>
+
+          {criteria.length > 0 && (
+            <div role="status" className="mb-5 rounded-xl bg-cyan-50 border border-cyan-200 px-4 py-3 text-sm font-semibold text-cyan-900">
+              Tiêu chí đã nhập · {criteria.join(' · ')}
+            </div>
+          )}
+
+          {loadingPosts ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="rounded-2xl border border-slate-200 p-4 space-y-3">
+                  <Skeleton className="h-44 w-full rounded-xl" />
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              ))}
+            </div>
+          ) : featuredPosts.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredPosts.map((post) => (
+                <ListingCard key={post.id} post={post} />
+              ))}
+            </div>
+          ) : (
+            <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 !p-6 bg-gradient-to-r from-slate-50 to-cyan-50/40" role="status">
+              <div className="flex items-start gap-4 min-w-0">
+                <div className="rounded-2xl bg-[#0F2942] p-3.5 text-cyan-300 flex-shrink-0">
+                  <BuildingIcon aria-hidden="true" className="h-6 w-6" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-base font-bold text-slate-900">Chưa có tin đăng công khai nào</h3>
+                  <p className="text-sm text-slate-600">
+                    Marketplace đã kết nối dữ liệu thực từ hệ thống. Tin phòng sẽ tự động hiển thị tại đây ngay khi chủ trọ hoặc CTV xuất bản (TrọMate không hiển thị tin giả).
+                  </p>
+                </div>
+              </div>
+              <div className="flex-shrink-0 flex flex-wrap gap-2">
+                <Link
+                  to="/tim-phong"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-[#153A5B] text-white text-sm font-semibold transition-colors"
+                >
+                  <span>Mở bộ lọc tìm phòng</span>
+                  <ChevronRightIcon className="w-4 h-4" />
+                </Link>
+              </div>
+            </Card>
+          )}
         </div>
       </section>
 

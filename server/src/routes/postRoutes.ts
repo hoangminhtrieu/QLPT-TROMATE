@@ -1,0 +1,316 @@
+import { NextFunction, Request, Response, Router } from 'express'
+import jwt from 'jsonwebtoken'
+import { PrismaClient } from '@prisma/client'
+import { authMiddleware, AuthRequest } from '../middleware/authMiddleware.js'
+import {
+  createComment,
+  createPost,
+  deleteComment,
+  getPostDetail,
+  listComments,
+  listEligibleRoomsForPosting,
+  listMyPosts,
+  listPublicPosts,
+  listSavedPosts,
+  moderatePost,
+  PostServiceError,
+  publishPost,
+  reportPost,
+  toggleLike,
+  toggleSave,
+  updateComment,
+  updatePost,
+  updatePostStatus,
+} from '../services/postService.js'
+
+const prisma = new PrismaClient()
+const router = Router()
+
+async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  try {
+    const token =
+      req.cookies?.tromate_token ||
+      (req.headers.authorization?.replace('Bearer ', '') ?? null)
+    const jwtSecret = process.env.JWT_SECRET
+    if (!token || !jwtSecret) return next()
+
+    const decoded = jwt.verify(token, jwtSecret) as {
+      id: number
+      email: string
+      roles: string[]
+      tokenVersion: number
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { tokenVersion: true, status: true },
+    })
+
+    if (user && user.tokenVersion === decoded.tokenVersion && user.status === 'ACTIVE') {
+      const authReq = req as AuthRequest
+      authReq.user = {
+        id: decoded.id,
+        email: decoded.email,
+        roles: decoded.roles,
+        token,
+      }
+    }
+  } catch {
+    // Public route: ignore invalid/expired token
+  }
+  next()
+}
+
+function handleError(res: Response, err: unknown) {
+  if (err instanceof PostServiceError) {
+    return res.status(err.status).json({
+      success: false,
+      error: { code: err.code, message: err.message },
+    })
+  }
+  console.error('Post route error:', err)
+  return res.status(500).json({
+    success: false,
+    error: { code: 'INTERNAL_ERROR', message: 'Lỗi xử lý bài đăng Marketplace' },
+  })
+}
+
+function parsePositiveInt(val: string, field = 'id'): number {
+  const n = Number(val)
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new PostServiceError(400, 'INVALID_ID', `${field} không hợp lệ`)
+  }
+  return n
+}
+
+// US-086 & US-087: Public paginated & filterable feed
+router.get('/', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const viewer = (req as AuthRequest).user
+    const data = await listPublicPosts(
+      {
+        q: typeof req.query.q === 'string' ? req.query.q : undefined,
+        location: typeof req.query.location === 'string' ? req.query.location : undefined,
+        region: typeof req.query.region === 'string' ? req.query.region : undefined,
+        type: typeof req.query.type === 'string' ? req.query.type : undefined,
+        roomType: typeof req.query.roomType === 'string' ? req.query.roomType : undefined,
+        minPrice: typeof req.query.minPrice === 'string' ? req.query.minPrice : undefined,
+        maxPrice: typeof req.query.maxPrice === 'string' ? req.query.maxPrice : undefined,
+        minArea: typeof req.query.minArea === 'string' ? req.query.minArea : undefined,
+        maxArea: typeof req.query.maxArea === 'string' ? req.query.maxArea : undefined,
+        sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
+        cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
+        page: typeof req.query.page === 'string' ? req.query.page : undefined,
+        limit: typeof req.query.limit === 'string' ? req.query.limit : undefined,
+      },
+      viewer?.id
+    )
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Authenticated: my authored posts (all statuses including DRAFT/HIDDEN/CLOSED)
+router.get('/mine', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthRequest).user!
+    const status = typeof req.query.status === 'string' ? req.query.status : undefined
+    const items = await listMyPosts(user, status)
+    return res.json({ success: true, data: { items } })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-089: Authenticated user's private saved posts
+router.get('/saved', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthRequest).user!
+    const items = await listSavedPosts(user)
+    return res.json({ success: true, data: { items } })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Eligible AVAILABLE & visible rooms for LANDLORD / CTV to attach to FOR_RENT post
+router.get('/eligible-rooms', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthRequest).user!
+    const items = await listEligibleRoomsForPosting(user)
+    return res.json({ success: true, data: { items } })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-081, US-082, US-083: Create post (DRAFT)
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthRequest).user!
+    const post = await createPost(user, req.body || {})
+    return res.status(201).json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Post detail (public if PUBLISHED & APPROVED; author/ADMIN otherwise)
+router.get('/:id', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const post = await getPostDetail(id, viewer)
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-084: Update post (author only; preserves moderationStatus)
+router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const post = await updatePost(user, id, req.body || {})
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Publish post (DRAFT/HIDDEN -> PUBLISHED)
+router.post('/:id/publish', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const post = await publishPost(user, id)
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-085: Hide post
+router.post('/:id/hide', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const post = await updatePostStatus(user, id, 'HIDDEN')
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-085: Close post
+router.post('/:id/close', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const post = await updatePostStatus(user, id, 'CLOSED')
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-083: Admin moderation (APPROVED / REJECTED)
+router.post('/:id/moderate', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const status = String(req.body?.moderationStatus || '').toUpperCase()
+    if (status !== 'APPROVED' && status !== 'REJECTED') {
+      throw new PostServiceError(400, 'INVALID_MODERATION_STATUS', 'moderationStatus phải là APPROVED hoặc REJECTED')
+    }
+    const post = await moderatePost(user, id, status)
+    return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-088: Toggle like
+router.post('/:id/like', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const result = await toggleLike(user, id)
+    return res.json({ success: true, data: result })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-089: Toggle save
+router.post('/:id/save', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const result = await toggleSave(user, id)
+    return res.json({ success: true, data: result })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-082: Report post
+router.post('/:id/report', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const result = await reportPost(user, id, req.body || {})
+    return res.status(201).json({ success: true, data: result })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-090: Comments list, create, update, delete
+router.get('/:id/comments', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const items = await listComments(id, viewer)
+    return res.json({ success: true, data: { items } })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/:id/comments', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const comment = await createComment(user, id, req.body || {})
+    return res.status(201).json({ success: true, data: comment })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.patch('/comments/:commentId', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const commentId = parsePositiveInt(req.params.commentId, 'commentId')
+    const user = (req as AuthRequest).user!
+    const comment = await updateComment(user, commentId, req.body?.content)
+    return res.json({ success: true, data: comment })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.delete('/comments/:commentId', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const commentId = parsePositiveInt(req.params.commentId, 'commentId')
+    const user = (req as AuthRequest).user!
+    const result = await deleteComment(user, commentId)
+    return res.json({ success: true, data: result })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+export default router

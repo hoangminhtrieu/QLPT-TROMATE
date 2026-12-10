@@ -37,6 +37,11 @@ model User {
   resetTokens  ResetPasswordToken[]
   collaborators HouseCollaborator[]
   sessions     Session[]
+  posts        Post[]
+  postLikes    PostLike[]
+  savedPosts   SavedPost[]
+  comments     Comment[]
+  postReports  PostReport[]
 
   @@map("user")
 }
@@ -138,6 +143,7 @@ model Room {
   photos      RoomPhoto[]
   handovers   RoomHandover[]
   utilityMeters UtilityMeter[]
+  posts       Post[]
   utilityAdjustments UtilityAdjustment[]
 
   @@unique([houseId, roomNumber], map: "room_house_id_room_number_key")
@@ -525,4 +531,122 @@ model UtilityAdjustment {
 
   @@index([roomId, periodMonth])
   @@map("utility_adjustments")
+}
+
+// Sprint 09 — Marketplace Posts, Photos, Likes, Saves, Comments & Reports (US-081..US-090)
+model Post {
+  id               Int       @id @default(autoincrement())
+  authorId         Int       @map("author_id")
+  roomId           Int?      @map("room_id")
+  type             String    @db.VarChar(20) // FOR_RENT | ROOMMATE | REVIEW
+  title            String    @db.VarChar(150)
+  content          String    @db.Text
+  price            Decimal?  @db.Decimal(12, 2)
+  area             Decimal?  @db.Decimal(8, 2)
+  location         String    @db.VarChar(255)
+  roomType         String?   @map("room_type") @db.VarChar(50)
+  amenities        Json?
+  shareScope       String?   @map("share_scope") @db.VarChar(255)
+  rating           Int?
+  status           String    @default("DRAFT") @db.VarChar(20) // DRAFT | PUBLISHED | HIDDEN | CLOSED
+  moderationStatus String    @default("APPROVED") @map("moderation_status") @db.VarChar(20) // APPROVED | PENDING_REVIEW | REJECTED
+  moderatedBy      Int?      @map("moderated_by")
+  moderatedAt      DateTime? @map("moderated_at")
+  likesCount       Int       @default(0) @map("likes_count")
+  savesCount       Int       @default(0) @map("saves_count")
+  commentsCount    Int       @default(0) @map("comments_count")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  author   User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  room     Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  photos   PostPhoto[]
+  likes    PostLike[]
+  saves    SavedPost[]
+  comments Comment[]
+  reports  PostReport[]
+
+  @@index([type, status, moderationStatus, createdAt])
+  @@index([authorId, status])
+  @@index([roomId])
+  @@index([price])
+  @@map("post")
+}
+
+model PostPhoto {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  url       String   @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, sortOrder])
+  @@map("post_photo")
+}
+
+model PostLike {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+  @@map("post_like")
+}
+
+model SavedPost {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+  @@map("saved_post")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  postId    Int      @map("post_id")
+  authorId  Int      @map("author_id")
+  parentId  Int?     @map("parent_id")
+  content   String   @db.Text
+  isDeleted Boolean  @default(false) @map("is_deleted")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([postId, parentId, createdAt])
+  @@index([authorId])
+  @@map("comment")
+}
+
+model PostReport {
+  id         Int      @id @default(autoincrement())
+  postId     Int      @map("post_id")
+  reporterId Int      @map("reporter_id")
+  reason     String   @db.VarChar(100)
+  detail     String?  @db.VarChar(500)
+  status     String   @default("OPEN") @db.VarChar(20)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reporterId])
+  @@index([postId, status])
+  @@map("post_report")
 }

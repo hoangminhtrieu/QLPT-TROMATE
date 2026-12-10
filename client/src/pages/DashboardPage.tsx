@@ -99,12 +99,14 @@ export default function DashboardPage() {
     { icon: BoltIcon, title: 'Điện nước & chỉ số', desc: 'Tạo đồng hồ, chốt chỉ số tự nạp kỳ trước, reset và phụ phí.', to: '/utilities' },
     { icon: ReceiptIcon, title: 'Hóa đơn & công nợ', desc: 'Xem trước, lập nháp, phát hành bất biến, thay thế và chia sẻ.', to: '/invoices' },
     { icon: BarChartIcon, title: 'Thanh toán & VietQR', desc: 'Đối soát chuyển khoản, ghi thu từng phần, nhắc nợ và báo cáo doanh thu.', to: '/payments' },
+    { icon: KeyIcon, title: 'Marketplace & tin đăng', desc: 'Tạo bài cho thuê từ phòng trống, xuất bản, ẩn/đóng và xem bài đã lưu.', to: '/marketplace' },
   ]
 
   const tenantModules = [
     { icon: FileTextIcon, title: 'Hợp đồng của tôi', desc: 'Xem điều khoản hợp đồng, tiền cọc và gửi yêu cầu quyền riêng tư.', to: '/my-contracts' },
     { icon: BoltIcon, title: 'Điện nước & chỉ số', desc: 'Theo dõi minh bạch chỉ số cũ→mới, đơn giá và công thức tính.', to: '/utilities' },
     { icon: ReceiptIcon, title: 'Hóa đơn thanh toán', desc: 'Xem hóa đơn đã phát hành, chi tiết từng khoản và lịch sử thay thế.', to: '/invoices' },
+    { icon: KeyIcon, title: 'Marketplace & bài đã lưu', desc: 'Tìm phòng, đăng tìm ở ghép, review phòng trọ và quản lý bài đã lưu.', to: '/marketplace' },
   ]
 
   return (

@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Hoàn thành Sprint 08: 10/10 US PASS — Thanh toán, VietQR, Đối soát, Nhắc nợ & Báo cáo thu)
-**Current Sprint**: Sprint 08 (Thanh toán & VietQR) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 09
+**Last Updated**: 2026-12-10 (Hoàn thành Sprint 09: 10/10 US PASS — Marketplace bài đăng, phân trang/lọc công khai, thích/lưu/bình luận)
+**Current Sprint**: Sprint 09 (Bài đăng & mạng xã hội / Marketplace) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 10
 
 ---
 
@@ -26,6 +26,18 @@
 ---
 
 ## Sprint Status
+
+### Sprint 09 — Bài đăng & mạng xã hội / Marketplace (hoàn thành 2026-12-10)
+
+- **PASS (10/10):** US-081–090. Triển khai đầy đủ API `/api/v1/posts` và giao diện Astryx Marketplace (`HomePage`, `/tim-phong`, `/posts/:id`, `/marketplace`) dùng dữ liệu thực MySQL, không tin giả, không lộ email/SĐT/CCCD/hợp đồng.
+- **Migration:** `20261211000200_sprint09_marketplace_posts` (không phá hủy — tạo `post`, `post_photo`, `post_like`, `saved_post`, `comment`, `post_report`) đã áp dụng sạch trên cả `tromate_test` (`3307`) và `tromate` (`3306`) — 24/24 migrations.
+- **Tính năng hoạt động thật:**
+  - `US-081`: Tạo bài `FOR_RENT` ở trạng thái `DRAFT`, bắt buộc tiêu đề/giá/vị trí, validate ảnh (chặn `javascript:`/định dạng lạ), hỗ trợ liên kết phòng `AVAILABLE` & không ẩn, kiểm tra quyền chủ trọ và CTV (`HouseCollaborator`).
+  - `US-082` & `US-083`: Tạo bài ở ghép `ROOMMATE` (bắt buộc mô tả + phạm vi chia sẻ, có báo cáo bài chống trùng `409`); tạo bài `REVIEW` (bắt buộc nội dung ≥ 20 ký tự + 1–5 sao, vào trạng thái `PENDING_REVIEW` chờ quản trị viên duyệt).
+  - `US-084` & `US-085`: Chỉ tác giả được sửa bài, tự động lưu `updatedAt` và giữ nguyên `moderationStatus`; ẩn (`HIDDEN`) / đóng (`CLOSED`) loại ngay khỏi bảng tin công khai nhưng giữ lịch sử cho tác giả.
+  - `US-086` & `US-087`: Bảng tin công khai có cursor pagination chống lặp trang, chỉ trả bài `PUBLISHED` + `APPROVED` và tự động loại phòng đã ẩn hoặc chuyển `OCCUPIED`; lọc theo từ khóa, khu vực, loại bài, khoảng giá (`minPrice <= maxPrice`), diện tích & loại phòng.
+  - `US-088`, `US-089`, `US-090`: Like/Unlike unique `(postId, userId)` cập nhật đếm tức thì; Save/Unsave unique kèm tab `Bài đã lưu` chỉ chủ tài khoản thấy; Bình luận & trả lời nhiều cấp xác thực `parentId`, lọc mã độc XSS, cho phép tác giả sửa/xóa bình luận.
+- **Kiểm thử:** `posts.test.ts` **4/4 PASS**, toàn bộ server **267/267 PASS** (25 files, DB test `3307`), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS, Chrome CDP E2E **11/11 PASS** trên stack cô lập (`3002`/`5180`/`3307`). Xem [Test Evidence](TEST_EVIDENCE.md#sprint-09--marketplace-bài-đăng--mạng-xã-hội-us-081-đến-us-090).
 
 ### Sprint 08 — Thanh toán & VietQR (hoàn thành 2026-12-10)
 

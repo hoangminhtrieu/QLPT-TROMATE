@@ -1372,3 +1372,24 @@ None. All tests pass.
 - **Migration:** `20261211000100_sprint08_payments_and_reminders` (không phá hủy, áp dụng sạch trên cả `tromate_test` và `tromate`).
 - **Automated Tests:** `server/src/test/payments.test.ts` **9/9 PASS** (kiểm chứng EMVCo NAPAS 247 VietQR + CRC-16, không tự PAID khi sinh QR, chặn thiếu tài khoản ngân hàng, báo chuyển khoản `PENDING_VERIFICATION`, chặn overpayment & trùng `bankReference`, xác nhận đồng thời `[200, 409]`, thanh toán từng phần `PARTIALLY_PAID` → `PAID`, đảo giao dịch `REVERSED` có `AuditLog`, lọc chưa đối soát, nhắc nợ chống gửi trùng, báo cáo thu chỉ tính `CONFIRMED`). Toàn bộ server **263/263 PASS** (24 files), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS.
 - **Trình duyệt Chrome CDP E2E (11/11 PASS):** Chủ trọ phát hành hóa đơn `3.050.000 đ` → kiểm tra chia sẻ thiết bị (`US-078`) → Khách thuê mở `VietQrModal` xem mã QR quét thật + sao chép số tiền (`US-071`, `US-072`) + gửi báo chuyển khoản `1.500.000 đ` (`PENDING_VERIFICATION`, `US-073`) → Chủ trọ vào `/payments` xác nhận thu (`PARTIALLY_PAID`, còn nợ `1.550.000 đ`, `US-074`, `US-075`, `US-077`) → xem báo cáo thực thu `1.500.000 đ` / phải thu `3.050.000 đ` / còn nợ `1.550.000 đ` (`US-080`) → kiểm tra mobile `390x844` không tràn ngang, `0` lỗi JS/mạng (`sp8_tenant_vietqr_modal.png`, `sp8_landlord_reconcile.png`, `sp8_landlord_report.png`).
+
+
+---
+
+### Sprint 09 — Marketplace: Bài đăng & Mạng xã hội (US-081 đến US-090)
+
+**2026-12-10 — US-081–090 PASS (10/10)**
+
+- **Migration không phá hủy:** `20261211000200_sprint09_marketplace_posts` (6 bảng `post`, `post_photo`, `post_like`, `saved_post`, `comment`, `post_report`) áp dụng sạch trên `tromate_test` (`127.0.0.1:3307`) và `tromate` (`127.0.0.1:3306`) — 24/24 migrations.
+- **Backend HTTP + MySQL Integration (`server/src/test/posts.test.ts` — 4/4 PASS, toàn bộ server 267/267 PASS trên 25 files, DB test `3307`):**
+  - `US-081`: Chặn ảnh `javascript:`, chặn thiếu giá, chặn phòng ẩn (`ROOM_HIDDEN`) và phòng đã thuê (`ROOM_NOT_AVAILABLE`), chặn chủ trọ khác (`403`), cho phép CTV được phân quyền tạo bài `FOR_RENT` ở trạng thái `DRAFT`, không lộ `email`/`phone`.
+  - `US-082` & `US-083`: `ROOMMATE` yêu cầu `shareScope`, hỗ trợ báo cáo bài (chặn báo cáo lặp `409`); `REVIEW` bắt buộc 1–5 sao & nội dung ≥ 20 ký tự, mặc định `PENDING_REVIEW`, chỉ `ADMIN` mới được duyệt `APPROVED` để lên bảng tin công khai.
+  - `US-084` & `US-085`: Chỉ tác giả sửa được bài (`403` cho người khác), bảo toàn `moderationStatus`; ẩn/đóng loại khỏi bảng tin công khai nhưng giữ lịch sử ở `/api/v1/posts/mine`.
+  - `US-086` & `US-087`: Cursor pagination không trùng lặp item giữa các trang; chặn `minPrice > maxPrice` (`400 INVALID_PRICE_RANGE`); lọc chính xác theo khu vực + khoảng giá; phòng chuyển `OCCUPIED` tự biến mất khỏi bảng tin công khai.
+  - `US-088`, `US-089`, `US-090`: Like/Unlike & Save/Unsave unique cập nhật đếm chính xác; `/api/v1/posts/saved` riêng tư cho chủ tài khoản; bình luận lọc `<script>` chống XSS, kiểm tra `parentId` cùng bài, tác giả sửa & xóa bình luận hợp lệ.
+- **Client & Workspace Quality:** `npm run lint` (0 errors), `npm run typecheck` (0 errors), `npm run build` PASS, `client` Vitest **12/12 PASS**.
+- **Chrome CDP Browser E2E (stack cô lập `3002`/`5180`/`3307` — 11/11 PASS):**
+  - Chủ trọ tạo bài `FOR_RENT` (`DRAFT`) → xuất bản (`PUBLISHED`) tại `/marketplace` (`sp9_marketplace_manage.png`).
+  - Khách vãng lai mở `/` thấy tin thật trên trang chủ (`sp9_home_live_listings.png`), mở `/tim-phong` lọc Quận 7 + 3–5 triệu (`sp9_findrooms_desktop.png`), mở `/posts/:id` xem chi tiết không lộ email chủ trọ (`sp9_post_detail.png`).
+  - Khách thuê bấm Thích (`Đã thích (1)`), Lưu tin (`Đã lưu`), gửi bình luận và xác minh bài đã lưu hiển thị tại tab `Bài đã lưu` trên `/marketplace`.
+  - Mobile `390px` `/tim-phong` 0 tràn ngang, 0 lỗi JS console, 0 lỗi network 4xx/5xx ngoài ý muốn, đã dọn sạch dữ liệu test (`{"cleaned":2}`).

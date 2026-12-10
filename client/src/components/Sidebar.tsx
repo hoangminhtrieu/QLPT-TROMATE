@@ -44,6 +44,7 @@ export default function Sidebar({ role }: SidebarProps) {
         items: [
           { label: 'Quản lý khu trọ', to: '/houses', icon: <BuildingIcon className="w-4 h-4" /> },
           { label: 'Tổng quan phòng', to: '/houses/overview', icon: <KeyIcon className="w-4 h-4" /> },
+          { label: 'Đăng & quản lý tin', to: '/marketplace', icon: <SearchIcon className="w-4 h-4" /> },
         ],
       },
       {
@@ -65,13 +66,19 @@ export default function Sidebar({ role }: SidebarProps) {
   } else if (normalized === 'collaborator') {
     groups.push({
       heading: 'Nguồn phòng cộng tác',
-      items: [{ label: 'Nguồn phòng được giao', to: '/rooms', icon: <KeyIcon className="w-4 h-4" /> }],
+      items: [
+        { label: 'Nguồn phòng được giao', to: '/rooms', icon: <KeyIcon className="w-4 h-4" /> },
+        { label: 'Đăng & quản lý tin', to: '/marketplace', icon: <SearchIcon className="w-4 h-4" /> },
+      ],
     })
   } else {
     groups.push(
       {
         heading: 'Tìm kiếm chỗ ở',
-        items: [{ label: 'Tìm phòng trọ', to: '/tim-phong', icon: <SearchIcon className="w-4 h-4" /> }],
+        items: [
+          { label: 'Tìm phòng trọ', to: '/tim-phong', icon: <SearchIcon className="w-4 h-4" /> },
+          { label: 'Bài đăng & đã lưu', to: '/marketplace', icon: <FileTextIcon className="w-4 h-4" /> },
+        ],
       },
       {
         heading: 'Không gian cư dân',
