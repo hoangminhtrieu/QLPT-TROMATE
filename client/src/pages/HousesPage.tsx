@@ -419,6 +419,7 @@ export default function HousesPage() {
                       </Button>
                       {!controlsLocked && !showForm && (
                         <>
+                          <Link className="btn-secondary" to={'/houses/' + h.id + '/rooms'}>Quản lý phòng</Link>
                           <Link className="btn-secondary" to={'/houses/' + h.id + '/electric'}>Giá điện</Link>
                           <Link className="btn-secondary" to={'/houses/' + h.id + '/water'}>Giá nước</Link>
                           <Link className="btn-secondary" to={'/houses/' + h.id + '/service-fees'}>Phí dịch vụ</Link>

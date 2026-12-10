@@ -124,6 +124,7 @@ model Room {
   roomNumber  String   @map("room_number") @db.VarChar(50)
   monthlyRent Float    @map("monthly_rent")
   area        Float?   @db.Float
+  capacity    Int?
   status      String   @default("AVAILABLE") @db.VarChar(20)
   isHidden    Boolean  @default(false) @map("is_hidden")
   description String?  @db.Text
@@ -133,6 +134,7 @@ model Room {
   house       House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
   contracts   Contract[]
 
+  @@unique([houseId, roomNumber], map: "room_house_id_room_number_key")
   @@map("room")
 }
 

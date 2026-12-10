@@ -3,6 +3,7 @@ import { AuthProvider } from './services/authContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
 import FindRoomsPage from './pages/FindRoomsPage'
+import OwnerRoomsPage from './pages/OwnerRoomsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import DashboardPage from './pages/DashboardPage'
@@ -54,6 +55,10 @@ function App() {
           <Route
             path="/houses/:id/staff"
             element={<ProtectedRoute requiredRole="LANDLORD"><HouseStaffPage /></ProtectedRoute>}
+          />
+          <Route
+            path="/houses/:id/rooms"
+            element={<ProtectedRoute requiredRole="LANDLORD"><OwnerRoomsPage /></ProtectedRoute>}
           />
           <Route
             path="/rooms"

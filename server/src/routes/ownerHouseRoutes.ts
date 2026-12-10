@@ -9,6 +9,7 @@ import { validate } from '../utils/validation.js'
 import houseRateRoutes from './houseRateRoutes.js'
 import houseFeeRoutes from './houseFeeRoutes.js'
 import houseStaffRoutes from './houseStaffRoutes.js'
+import ownerRoomRoutes from './ownerRoomRoutes.js'
 import { getHouseOverview } from '../services/houseOverview.js'
 
 const router = Router()
@@ -176,5 +177,6 @@ router.patch('/:id/deactivate', async (req: AuthRequest, res, next) => {
 router.use('/:id/utility-rates', houseRateRoutes)
 router.use('/:id/service-fees', houseFeeRoutes)
 router.use('/:id/staff', houseStaffRoutes)
+router.use('/:id/rooms', ownerRoomRoutes)
 
 export default router
