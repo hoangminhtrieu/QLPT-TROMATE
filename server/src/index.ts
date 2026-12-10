@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import dotenv from 'dotenv'
 import { PrismaClient } from '@prisma/client'
 import cookieParser from 'cookie-parser'
+import { createServer } from 'node:http'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import authRoutes from './routes/authRoutes.js'
 import userRoutes from './routes/userRoutes.js'
@@ -17,6 +18,8 @@ import paymentRoutes from './routes/paymentRoutes.js'
 import postRoutes from './routes/postRoutes.js'
 import syncRoutes from './routes/syncRoutes.js'
 import partnershipRoutes from './routes/partnershipRoutes.js'
+import chatRoutes from './routes/chatRoutes.js'
+import { attachChatSocket } from './socket/chatSocket.js'
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
@@ -78,6 +81,7 @@ app.use('/api/v1/payments', paymentRoutes)
 app.use('/api/v1/posts', postRoutes)
 app.use('/api/v1/sync', syncRoutes)
 app.use('/api/v1/partnerships', partnershipRoutes)
+app.use('/api/v1/chat', chatRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {
@@ -111,7 +115,9 @@ async function startServer() {
     await prisma.$connect()
     console.log('✅ Database connected')
 
-    app.listen(PORT, () => {
+    const httpServer = createServer(app)
+    attachChatSocket(httpServer)
+    httpServer.listen(PORT, () => {
       console.log(`✅ Server running on http://localhost:${PORT}`)
       console.log(`✅ Environment: ${process.env.NODE_ENV || 'development'}`)
     })

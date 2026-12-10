@@ -100,6 +100,7 @@ export default function DashboardPage() {
     { icon: ReceiptIcon, title: 'Hóa đơn & công nợ', desc: 'Xem trước, lập nháp, phát hành bất biến, thay thế và chia sẻ.', to: '/invoices' },
     { icon: BarChartIcon, title: 'Thanh toán & VietQR', desc: 'Đối soát chuyển khoản, ghi thu từng phần, nhắc nợ và báo cáo doanh thu.', to: '/payments' },
     { icon: KeyIcon, title: 'Marketplace & tin đăng', desc: 'Tạo bài cho thuê từ phòng trống, xuất bản, ẩn/đóng và xem bài đã lưu.', to: '/marketplace' },
+    { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Trao đổi realtime với người tìm trọ theo từng bài đăng, báo cáo & chặn spam.', to: '/chat' },
   ]
 
   const tenantModules = [

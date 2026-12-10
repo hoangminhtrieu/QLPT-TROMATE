@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Hoàn thành Sprint 10: 10/10 US PASS + gỡ BLOCKED US-037 — Đồng bộ 1 chạm, Auto-RENTED, needs_update & Đối tác CTV)
-**Current Sprint**: Sprint 10 (Đồng bộ 1 chạm & CTV) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 11
+**Last Updated**: 2026-12-10 (Hoàn thành Sprint 11: 10/10 US PASS — Bản đồ Split-View, tìm kiếm bán kính, làm mờ vị trí & Chat realtime)
+**Current Sprint**: Sprint 11 (Bản đồ, tìm kiếm & chat) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 12
 
 ---
 
@@ -26,6 +26,16 @@
 ---
 
 ## Sprint Status
+
+### Sprint 11 — Bản đồ, tìm kiếm & chat (hoàn thành 2026-12-10)
+
+- **PASS (10/10):** US-101–110. Giữ nguyên `US-040` ở trạng thái `PARTIAL` theo đúng yêu cầu; chưa bắt đầu Sprint 12.
+- **Migration:** `20261211000400_sprint11_map_and_chat` (không phá hủy — thêm `latitude`, `longitude`, `blur_location` trên `post`, tạo `conversation`, `message`, `user_block`, `chat_report`) đã áp dụng sạch trên `tromate_test` (`3307`) và `tromate` (`3306`) — 26/26 migrations.
+- **Tính năng hoạt động thật:**
+  - `US-101` & `US-102`: Bản đồ **Split-View Leaflet** trên `/tim-phong` đồng bộ danh sách ↔ ghim giá (`4.5 tr`), hiển thị attribution `© OpenStreetMap contributors`, mobile dùng tab `Danh sách` / `Bản đồ giá`, loại trừ tuyệt đối tin `RENTED`.
+  - `US-103`, `US-104`, `US-105`, `US-106`: Tìm kiếm bán kính dùng `MySQL ST_Distance_Sphere(POINT(lng, lat), POINT(centerLng, centerLat))`, gợi ý địa chỉ có debounce 300ms + TTL cache + nhập tọa độ thủ công khi lỗi API, lọc kết hợp giá + bán kính + tiện ích, làm mờ tọa độ ~180m bảo vệ vị trí chủ nhà và hiển thị khoảng cách `km`.
+  - `US-107`, `US-108`, `US-109`, `US-110`: Hội thoại gắn bài đăng từ `/posts/:id`, Socket.IO xác thực JWT + lưu MySQL + resync khi reconnect, hộp thư `/chat` phân trang kèm đếm `unread` chính xác và đánh dấu đã đọc, báo cáo spam & chặn người dùng có lý do (ngăn gửi tin mới `403 USER_BLOCKED`).
+- **Kiểm thử:** `mapAndChat.test.ts` **2/2 PASS**, toàn bộ server **272/272 PASS** (27 files, DB test `3307`), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS, Chrome CDP E2E **9/9 PASS** trên stack cô lập (`3002`/`5180`/`3307`). Xem [Test Evidence](TEST_EVIDENCE.md#sprint-11--bản-đồ-tìm-kiếm--chat-us-101-đến-us-110).
 
 ### Sprint 10 — Đồng bộ 1 chạm & CTV (hoàn thành 2026-12-10)
 

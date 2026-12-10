@@ -23,6 +23,7 @@ import PublicInvoicePage from './pages/PublicInvoicePage'
 import PaymentsPage from './pages/PaymentsPage'
 import PostDetailPage from './pages/PostDetailPage'
 import MarketplaceManagePage from './pages/MarketplaceManagePage'
+import ChatPage from './pages/ChatPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -41,6 +42,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <MarketplaceManagePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/chat"
+            element={
+              <ProtectedRoute>
+                <ChatPage />
               </ProtectedRoute>
             }
           />

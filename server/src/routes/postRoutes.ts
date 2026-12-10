@@ -6,6 +6,7 @@ import {
   createComment,
   createPost,
   deleteComment,
+  geocodeSearch,
   getPostDetail,
   listComments,
   listEligibleRoomsForPosting,
@@ -98,6 +99,10 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
         maxPrice: typeof req.query.maxPrice === 'string' ? req.query.maxPrice : undefined,
         minArea: typeof req.query.minArea === 'string' ? req.query.minArea : undefined,
         maxArea: typeof req.query.maxArea === 'string' ? req.query.maxArea : undefined,
+        amenities: typeof req.query.amenities === 'string' ? req.query.amenities : undefined,
+        lat: typeof req.query.lat === 'string' ? req.query.lat : undefined,
+        lng: typeof req.query.lng === 'string' ? req.query.lng : undefined,
+        radiusKm: typeof req.query.radiusKm === 'string' ? req.query.radiusKm : undefined,
         sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
         cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
         page: typeof req.query.page === 'string' ? req.query.page : undefined,
@@ -105,6 +110,17 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
       },
       viewer?.id
     )
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-104: Address autocomplete with debounce/cache + fallback
+router.get('/geocode', async (req: Request, res: Response) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : ''
+    const data = await geocodeSearch(q)
     return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)

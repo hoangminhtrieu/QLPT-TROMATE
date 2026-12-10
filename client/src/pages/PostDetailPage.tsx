@@ -22,6 +22,7 @@ import {
   updateCommentApi,
 } from '../services/postApi'
 import { submitReferralLeadApi } from '../services/syncApi'
+import { startConversationApi } from '../services/chatApi'
 
 const TYPE_LABEL: Record<string, string> = {
   FOR_RENT: 'Cho thuê phòng',
@@ -58,6 +59,7 @@ export default function PostDetailPage() {
   const [submittingReport, setSubmittingReport] = useState(false)
 
   // Referral lead form state (US-099 & US-100)
+  const [startingChat, setStartingChat] = useState(false)
   const [leadName, setLeadName] = useState('')
   const [leadContact, setLeadContact] = useState('')
   const [leadNote, setLeadNote] = useState('')
@@ -183,6 +185,21 @@ export default function PostDetailPage() {
       setReportError(err?.response?.data?.error?.message || 'Không thể gửi báo cáo')
     } finally {
       setSubmittingReport(false)
+    }
+  }
+
+  async function handleStartChat() {
+    if (!post) return
+    if (!user) return navigate('/login')
+    setStartingChat(true)
+    setError(null)
+    try {
+      const conv = await startConversationApi(post.id)
+      navigate(`/chat?c=${conv.id}`)
+    } catch (err: any) {
+      setError(err?.response?.data?.error?.message || 'Không thể bắt đầu cuộc hội thoại')
+    } finally {
+      setStartingChat(false)
     }
   }
 
@@ -524,6 +541,16 @@ export default function PostDetailPage() {
                         {post.isSaved ? '★ Đã lưu' : '☆ Lưu tin'}
                       </Button>
                     </div>
+
+                    {(!user || user.id !== post.authorId) && (
+                      <Button
+                        onClick={() => void handleStartChat()}
+                        loading={startingChat}
+                        className="w-full"
+                      >
+                        Nhắn tin với người đăng
+                      </Button>
+                    )}
 
                     <button
                       type="button"

@@ -167,6 +167,8 @@ const PUBLIC_POST_INCLUDE = {
           id: true,
           name: true,
           address: true,
+          latitude: true,
+          longitude: true,
           status: true,
         },
       },
@@ -176,13 +178,41 @@ const PUBLIC_POST_INCLUDE = {
 
 type RawPostWithRelations = Prisma.PostGetPayload<{ include: typeof PUBLIC_POST_INCLUDE }>
 
+export function computeBlurredCoords(postId: number, lat: number | null, lng: number | null, blur: boolean) {
+  if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return { displayLat: null, displayLng: null, isLocationBlurred: false }
+  }
+  if (!blur) {
+    return { displayLat: Number(lat.toFixed(6)), displayLng: Number(lng.toFixed(6)), isLocationBlurred: false }
+  }
+  // Deterministic ~180m blur offset so exact private coordinates are never leaked (US-106)
+  const angle = ((postId * 2654435761) % 360) * (Math.PI / 180)
+  const deltaLat = Math.cos(angle) * 0.0016
+  const deltaLng = (Math.sin(angle) * 0.0016) / Math.max(0.2, Math.cos((lat * Math.PI) / 180))
+  return {
+    displayLat: Number((lat + deltaLat).toFixed(5)),
+    displayLng: Number((lng + deltaLng).toFixed(5)),
+    isLocationBlurred: true,
+  }
+}
+
 function serializePost(
   post: RawPostWithRelations,
-  viewerState?: { likedIds: Set<number>; savedIds: Set<number> }
+  viewerState?: { likedIds: Set<number>; savedIds: Set<number>; distanceMap?: Map<number, number> }
 ) {
   const mergedAmenities = Array.isArray(post.amenities)
     ? (post.amenities as string[])
     : []
+  const rawLat = post.latitude ?? post.room?.house.latitude ?? null
+  const rawLng = post.longitude ?? post.room?.house.longitude ?? null
+  const { displayLat, displayLng, isLocationBlurred } = computeBlurredCoords(
+    post.id,
+    rawLat,
+    rawLng,
+    post.blurLocation
+  )
+  const distMeters = viewerState?.distanceMap?.get(post.id)
+  const distanceKm = distMeters !== undefined ? Number((distMeters / 1000).toFixed(1)) : null
 
   return {
     id: post.id,
@@ -194,6 +224,11 @@ function serializePost(
     price: post.price !== null ? Number(post.price) : null,
     area: post.area !== null ? Number(post.area) : null,
     location: post.location,
+    displayLat,
+    displayLng,
+    isLocationBlurred,
+    distanceKm,
+    distanceLabel: distanceKm !== null ? `${distanceKm.toFixed(1)} km` : null,
     roomType: post.roomType,
     amenities: mergedAmenities,
     shareScope: post.shareScope,
@@ -267,6 +302,9 @@ export async function createPost(
     price?: number | string | null
     area?: number | string | null
     location?: string
+    latitude?: number | string | null
+    longitude?: number | string | null
+    blurLocation?: boolean
     roomType?: string | null
     roomId?: number | string | null
     amenities?: string[]
@@ -364,6 +402,15 @@ export async function createPost(
       price,
       area,
       location,
+      latitude:
+        input.latitude !== undefined && input.latitude !== null && input.latitude !== ''
+          ? Number(input.latitude)
+          : null,
+      longitude:
+        input.longitude !== undefined && input.longitude !== null && input.longitude !== ''
+          ? Number(input.longitude)
+          : null,
+      blurLocation: input.blurLocation !== undefined ? Boolean(input.blurLocation) : true,
       roomType,
       amenities: amenities && amenities.length > 0 ? amenities : Prisma.JsonNull,
       shareScope,
@@ -395,6 +442,9 @@ export async function updatePost(
     price?: number | string | null
     area?: number | string | null
     location?: string
+    latitude?: number | string | null
+    longitude?: number | string | null
+    blurLocation?: boolean
     roomType?: string | null
     amenities?: string[]
     shareScope?: string | null
@@ -595,6 +645,10 @@ export async function listPublicPosts(
     maxPrice?: string | number
     minArea?: string | number
     maxArea?: string | number
+    amenities?: string
+    lat?: string | number
+    lng?: string | number
+    radiusKm?: string | number
     sort?: string
     cursor?: string | number
     page?: string | number
@@ -680,6 +734,60 @@ export async function listPublicPosts(
     andConditions.push({ area: areaFilter })
   }
 
+  // US-103 & US-105: Spatial radius filter via MySQL ST_Distance_Sphere(POINT(lng, lat), POINT(centerLng, centerLat))
+  const distanceMap = new Map<number, number>()
+  const hasCenter =
+    query.lat !== undefined && query.lat !== '' && query.lng !== undefined && query.lng !== ''
+  if (hasCenter) {
+    const centerLat = Number(query.lat)
+    const centerLng = Number(query.lng)
+    if (
+      !Number.isFinite(centerLat) ||
+      !Number.isFinite(centerLng) ||
+      centerLat < -90 ||
+      centerLat > 90 ||
+      centerLng < -180 ||
+      centerLng > 180
+    ) {
+      throw new PostServiceError(400, 'INVALID_COORDINATES', 'Tọa độ tìm kiếm (lat/lng) không hợp lệ')
+    }
+    const radiusKm =
+      query.radiusKm !== undefined && query.radiusKm !== '' ? Number(query.radiusKm) : 10
+    if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 100) {
+      throw new PostServiceError(400, 'INVALID_RADIUS', 'Bán kính tìm kiếm phải lớn hơn 0 và tối đa 100 km')
+    }
+    const maxMeters = radiusKm * 1000
+    const spatialRows = await prisma.$queryRaw<Array<{ id: number; dist_m: number }>>`
+      SELECT p.id,
+        ST_Distance_Sphere(
+          POINT(COALESCE(p.longitude, h.longitude), COALESCE(p.latitude, h.latitude)),
+          POINT(${centerLng}, ${centerLat})
+        ) AS dist_m
+      FROM post p
+      LEFT JOIN room r ON p.room_id = r.id
+      LEFT JOIN house h ON r.house_id = h.id
+      WHERE p.status = 'PUBLISHED'
+        AND p.moderation_status = 'APPROVED'
+        AND COALESCE(p.latitude, h.latitude) IS NOT NULL
+        AND COALESCE(p.longitude, h.longitude) IS NOT NULL
+      HAVING dist_m <= ${maxMeters}
+      ORDER BY dist_m ASC
+    `
+    const matchedIds: number[] = []
+    for (const row of spatialRows) {
+      const idNum = Number(row.id)
+      matchedIds.push(idNum)
+      distanceMap.set(idNum, Number(row.dist_m))
+    }
+    andConditions.push({ id: { in: matchedIds.length > 0 ? matchedIds : [-1] } })
+  }
+
+  // US-105: Combined amenities filter (every requested amenity must be present)
+  const requestedAmenities = (query.amenities || '')
+    .split(',')
+    .map((a) => a.trim().toLowerCase())
+    .filter(Boolean)
+
   const sort = query.sort || 'newest'
   let orderBy: Prisma.PostOrderByWithRelationInput[] = [{ id: 'desc' }]
   if (sort === 'price_asc') orderBy = [{ price: 'asc' }, { id: 'desc' }]
@@ -687,7 +795,6 @@ export async function listPublicPosts(
   else if (sort === 'area_desc') orderBy = [{ area: 'desc' }, { id: 'desc' }]
 
   const baseWhere: Prisma.PostWhereInput = { AND: andConditions }
-  const total = await prisma.post.count({ where: baseWhere })
 
   let cursorId: number | null = null
   let page = 1
@@ -703,21 +810,49 @@ export async function listPublicPosts(
     }
   }
 
-  const findWhere: Prisma.PostWhereInput =
-    cursorId !== null && sort === 'newest'
-      ? { AND: [...andConditions, { id: { lt: cursorId } }] }
-      : baseWhere
+  let sliced: RawPostWithRelations[]
+  let total: number
+  let hasMore: boolean
 
-  const rows = await prisma.post.findMany({
-    where: findWhere,
-    orderBy,
-    skip: cursorId !== null ? 0 : (page - 1) * limit,
-    take: limit + 1,
-    include: PUBLIC_POST_INCLUDE,
-  })
+  if (requestedAmenities.length > 0) {
+    const allMatched = await prisma.post.findMany({
+      where: baseWhere,
+      orderBy,
+      include: PUBLIC_POST_INCLUDE,
+    })
+    const filtered = allMatched.filter((p) => {
+      const postAms = Array.isArray(p.amenities)
+        ? (p.amenities as string[]).map((a) => String(a).toLowerCase())
+        : []
+      return requestedAmenities.every((reqAm) => postAms.some((pa) => pa.includes(reqAm)))
+    })
+    total = filtered.length
+    const startIdx = cursorId !== null ? Math.max(0, filtered.findIndex((p) => p.id < cursorId)) : (page - 1) * limit
+    const windowRows = filtered.slice(startIdx, startIdx + limit + 1)
+    hasMore = windowRows.length > limit
+    sliced = hasMore ? windowRows.slice(0, limit) : windowRows
+  } else {
+    total = await prisma.post.count({ where: baseWhere })
+    const findWhere: Prisma.PostWhereInput =
+      cursorId !== null && sort === 'newest'
+        ? { AND: [...andConditions, { id: { lt: cursorId } }] }
+        : baseWhere
 
-  const hasMore = rows.length > limit
-  const sliced = hasMore ? rows.slice(0, limit) : rows
+    const rows = await prisma.post.findMany({
+      where: findWhere,
+      orderBy,
+      skip: cursorId !== null ? 0 : (page - 1) * limit,
+      take: limit + 1,
+      include: PUBLIC_POST_INCLUDE,
+    })
+    hasMore = rows.length > limit
+    sliced = hasMore ? rows.slice(0, limit) : rows
+  }
+
+  if (hasCenter && sort === 'distance_asc') {
+    sliced.sort((a, b) => (distanceMap.get(a.id) ?? 1e12) - (distanceMap.get(b.id) ?? 1e12))
+  }
+
   const nextCursor = hasMore && sliced.length > 0 ? sliced[sliced.length - 1].id : null
 
   const interactions = await getViewerInteractions(
@@ -726,12 +861,71 @@ export async function listPublicPosts(
   )
 
   return {
-    items: sliced.map((p) => serializePost(p, interactions)),
+    items: sliced.map((p) => serializePost(p, { ...interactions, distanceMap })),
     total,
     page,
     limit,
     hasMore,
     nextCursor,
+  }
+}
+
+// US-104: Address autocomplete with TTL cache & Vietnam fallback
+const GEOCODE_CACHE = new Map<string, { expiresAt: number; items: Array<{ label: string; lat: number; lng: number }> }>()
+const FALLBACK_PLACES = [
+  { label: 'Quận 7, TP. Hồ Chí Minh', lat: 10.7340, lng: 106.7218 },
+  { label: 'Quận Bình Thạnh, TP. Hồ Chí Minh', lat: 10.8106, lng: 106.7091 },
+  { label: 'TP. Thủ Đức, TP. Hồ Chí Minh', lat: 10.8494, lng: 106.7537 },
+  { label: 'Quận 1, TP. Hồ Chí Minh', lat: 10.7757, lng: 106.7004 },
+  { label: 'Quận 3, TP. Hồ Chí Minh', lat: 10.7844, lng: 106.6844 },
+  { label: 'Quận Tân Bình, TP. Hồ Chí Minh', lat: 10.8015, lng: 106.6526 },
+  { label: 'Quận 10, TP. Hồ Chí Minh', lat: 10.7745, lng: 106.6679 },
+  { label: 'Quận Gò Vấp, TP. Hồ Chí Minh', lat: 10.8387, lng: 106.6653 },
+  { label: 'Quận Cầu Giấy, Hà Nội', lat: 21.0362, lng: 105.7906 },
+  { label: 'Quận Hải Châu, Đà Nẵng', lat: 16.0678, lng: 108.2208 },
+]
+
+export async function geocodeSearch(queryText: string) {
+  const q = sanitizePlainText(queryText).trim()
+  if (q.length < 2) return { items: [], source: 'cache' as const }
+
+  const cacheKey = q.toLowerCase()
+  const cached = GEOCODE_CACHE.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return { items: cached.items, source: 'cache' as const }
+  }
+
+  const localMatches = FALLBACK_PLACES.filter((p) => p.label.toLowerCase().includes(cacheKey))
+
+  try {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 2500)
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=vn&q=${encodeURIComponent(q)}`
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'TroMate-PropTech/1.0 (student-project)' },
+    })
+    clearTimeout(timer)
+    if (resp.ok) {
+      const data = (await resp.json()) as Array<{ display_name: string; lat: string; lon: string }>
+      const items = data.map((d) => ({
+        label: d.display_name,
+        lat: Number(d.lat),
+        lng: Number(d.lon),
+      }))
+      const merged = items.length > 0 ? items : localMatches
+      if (GEOCODE_CACHE.size > 200) GEOCODE_CACHE.clear()
+      GEOCODE_CACHE.set(cacheKey, { expiresAt: Date.now() + 10 * 60 * 1000, items: merged })
+      return { items: merged, source: items.length > 0 ? ('nominatim' as const) : ('fallback' as const) }
+    }
+  } catch {
+    // Graceful fallback when offline or rate-limited (US-104 AC)
+  }
+
+  return {
+    items: localMatches,
+    source: 'fallback' as const,
+    fallbackNotice: 'Dịch vụ gợi ý địa chỉ đang bận — bạn có thể chọn gợi ý nhanh hoặc nhập tọa độ thủ công.',
   }
 }
 

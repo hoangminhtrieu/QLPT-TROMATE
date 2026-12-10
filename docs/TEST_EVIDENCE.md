@@ -1411,3 +1411,20 @@ None. All tests pass.
   - Chủ trọ mở `/houses/:id/rooms` → bấm `Đăng tin 1 chạm` → xem trước `OneClickSyncModal` (`sp10_one_click_modal.png`) → bấm `Xuất bản 1 chạm` → bài xuất hiện ngay trên `/tim-phong` và `/marketplace`.
   - Tab `Đối tác CTV & Giới thiệu` hiển thị danh sách khu trọ thật, form mời CTV và bảng lịch sử giới thiệu (`sp10_ctv_partnerships.png`).
   - Mobile `390px` `/marketplace` 0 tràn ngang, 0 lỗi JS console, 0 lỗi 4xx/5xx, đã dọn sạch dữ liệu test (`{"cleaned":1}`).
+
+
+---
+
+### Sprint 11 — Bản đồ, tìm kiếm & chat (US-101 đến US-110)
+
+**2026-12-10 — US-101–110 PASS (10/10)**
+
+- **Migration không phá hủy:** `20261211000400_sprint11_map_and_chat` áp dụng sạch trên `tromate_test` (`127.0.0.1:3307`) và `tromate` (`127.0.0.1:3306`) — 26/26 migrations.
+- **Backend HTTP + MySQL Spatial + Socket.IO (`server/src/test/mapAndChat.test.ts` — 2/2 PASS, toàn bộ server 272/272 PASS trên 27 files, DB test `3307`):**
+  - `US-101`..`US-106`: Truy vấn `ST_Distance_Sphere(POINT(lng, lat), POINT(centerLng, centerLat))` lọc đúng bài trong bán kính 5 km, loại bài xa (~14 km) và loại bài `RENTED`; lọc kết hợp giá + bán kính + tiện ích (`Máy lạnh,Wi-Fi`); tọa độ trả về đã làm mờ (`isLocationBlurred=true`, `displayLat !== rawLat`) kèm `distanceLabel` định dạng `km`; geocode `/api/v1/posts/geocode` có cache TTL & fallback.
+  - `US-107`..`US-110`: Tạo hội thoại gắn bài đăng, chặn tự chat (`400`), chặn người ngoài đọc tin (`403`), gửi tin lưu MySQL, đếm `unreadCount` chính xác và về `0` sau khi đọc, báo cáo & chặn người gửi spam có lý do chặn gửi tin mới (`403 USER_BLOCKED`).
+- **Client & Workspace Quality:** `npm run lint` (0 errors), `npm run typecheck` (0 errors), `npm run build` PASS, `client` Vitest **12/12 PASS**.
+- **Chrome CDP Browser E2E (stack cô lập `3002`/`5180`/`3307` — 9/9 PASS):**
+  - `/tim-phong` chế độ Bản đồ Split-View hiển thị ghim giá `4.5 tr`, khoảng cách `~1.1 km` và attribution `© OpenStreetMap contributors` (`sp11_split_view_map.png`).
+  - Người tìm trọ mở `/posts/:id` → bấm `Nhắn tin với người đăng` → gửi tin trên `/chat` (`sp11_chat_realtime.png`) → Chủ trọ mở `/chat` thấy `Chưa đọc: 1` → mở đọc về `Chưa đọc: 0` → bấm `Chặn` khóa khung soạn tin.
+  - Mobile `390px` `/tim-phong` 0 tràn ngang, 0 lỗi JS console, 0 lỗi 4xx/5xx ngoài ý muốn, đã dọn sạch dữ liệu test (`{"cleaned":2}`).

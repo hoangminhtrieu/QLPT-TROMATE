@@ -8,9 +8,11 @@ import ErrorMessage from '../components/ErrorMessage'
 import ListingCard from '../components/ListingCard'
 import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
+import SplitViewMap from '../components/SplitViewMap'
 import { ChevronRightIcon, GridIcon, MapPinIcon, SearchIcon } from '../components/Icons'
 import Layout from '../components/Layout'
 import { useAuth } from '../services/authContext'
+import { GeocodePlace, geocodeSearchApi } from '../services/chatApi'
 import {
   areaRangeFromPreset,
   fetchPublicPosts,
@@ -35,8 +37,11 @@ const POST_TYPE_LABELS: Record<string, string> = {
   REVIEW: 'Review phòng trọ',
 }
 
+const AMENITY_OPTIONS = ['Máy lạnh', 'Wi-Fi', 'Ban công', 'Chỗ để xe']
+
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Mới nhất' },
+  { value: 'distance_asc', label: 'Gần tâm tìm kiếm nhất' },
   { value: 'price_asc', label: 'Giá thấp đến cao' },
   { value: 'price_desc', label: 'Giá cao đến thấp' },
   { value: 'area_desc', label: 'Diện tích lớn nhất' },
@@ -51,9 +56,51 @@ export default function FindRoomsPage() {
   const pageHeading = useRef<HTMLHeadingElement>(null)
   const resultHeading = useRef<HTMLHeadingElement>(null)
 
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'split'>('grid')
+  const [mobileMapTab, setMobileMapTab] = useState<'list' | 'map'>('list')
+  const [selectedPostId, setSelectedPostId] = useState<number | null>(null)
   const [sortBy, setSortBy] = useState('newest')
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
+
+  // US-103, US-104, US-105: Map center autocomplete (debounced), radius & amenities
+  const [geoQuery, setGeoQuery] = useState('')
+  const [geoSuggestions, setGeoSuggestions] = useState<GeocodePlace[]>([])
+  const [geoNotice, setGeoNotice] = useState<string | null>(null)
+  const [manualCoordMode, setManualCoordMode] = useState(false)
+  const [manualLat, setManualLat] = useState('')
+  const [manualLng, setManualLng] = useState('')
+
+  const activeLat = params.get('lat') ? Number(params.get('lat')) : null
+  const activeLng = params.get('lng') ? Number(params.get('lng')) : null
+  const activeRadius = params.get('radiusKm') ? Number(params.get('radiusKm')) : 5
+  const activeCenter =
+    activeLat !== null && activeLng !== null && Number.isFinite(activeLat) && Number.isFinite(activeLng)
+      ? { lat: activeLat, lng: activeLng }
+      : null
+  const activeAmenities = (params.get('amenities') || '')
+    .split(',')
+    .map((a) => a.trim())
+    .filter(Boolean)
+
+  useEffect(() => {
+    if (geoQuery.trim().length < 2) {
+      setGeoSuggestions([])
+      setGeoNotice(null)
+      return
+    }
+    const timer = setTimeout(() => {
+      void geocodeSearchApi(geoQuery.trim())
+        .then((res) => {
+          setGeoSuggestions(res.items)
+          setGeoNotice(res.fallbackNotice || null)
+        })
+        .catch(() => {
+          setGeoSuggestions([])
+          setGeoNotice('Không thể gọi gợi ý địa chỉ — bạn có thể nhập tọa độ thủ công.')
+        })
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [geoQuery])
 
   const [posts, setPosts] = useState<MarketplacePost[]>([])
   const [total, setTotal] = useState(0)
@@ -79,6 +126,10 @@ export default function FindRoomsPage() {
       const areaPreset = params.get('area')?.trim() || ''
       const minPriceParam = params.get('minPrice')?.trim()
       const maxPriceParam = params.get('maxPrice')?.trim()
+      const latParam = params.get('lat')?.trim()
+      const lngParam = params.get('lng')?.trim()
+      const radiusParam = params.get('radiusKm')?.trim()
+      const amenitiesParam = params.get('amenities')?.trim()
 
       const presetPrice = priceRangeFromPreset(pricePreset)
       const presetArea = areaRangeFromPreset(areaPreset)
@@ -92,6 +143,10 @@ export default function FindRoomsPage() {
         maxPrice: maxPriceParam ? Number(maxPriceParam) : presetPrice.maxPrice,
         minArea: presetArea.minArea,
         maxArea: presetArea.maxArea,
+        lat: latParam ? Number(latParam) : undefined,
+        lng: lngParam ? Number(lngParam) : undefined,
+        radiusKm: latParam && lngParam ? Number(radiusParam || 5) : undefined,
+        amenities: amenitiesParam || undefined,
         sort: sortBy,
         limit: 12,
         cursor: cursor ?? undefined,
@@ -193,9 +248,49 @@ export default function FindRoomsPage() {
     const maxPrice = String(form.get('maxPrice') ?? '').trim()
     if (minPrice) next.set('minPrice', minPrice)
     if (maxPrice) next.set('maxPrice', maxPrice)
+    if (params.get('lat') && params.get('lng')) {
+      next.set('lat', params.get('lat')!)
+      next.set('lng', params.get('lng')!)
+      next.set('radiusKm', String(form.get('radiusKm') || params.get('radiusKm') || '5'))
+    }
+    const chosenAms = form.getAll('amenities').map((v) => String(v).trim()).filter(Boolean)
+    if (chosenAms.length > 0) next.set('amenities', chosenAms.join(','))
     setParams(next)
     setMobileFilterOpen(false)
     resultHeading.current?.focus()
+  }
+
+  function selectGeocodeCenter(place: GeocodePlace) {
+    const next = new URLSearchParams(params)
+    next.set('lat', String(place.lat))
+    next.set('lng', String(place.lng))
+    if (!next.get('radiusKm')) next.set('radiusKm', '5')
+    setParams(next)
+    setGeoQuery(place.label)
+    setGeoSuggestions([])
+    setViewMode('split')
+  }
+
+  function applyManualCenter() {
+    const la = Number(manualLat)
+    const ln = Number(manualLng)
+    if (!Number.isFinite(la) || !Number.isFinite(ln)) return
+    const next = new URLSearchParams(params)
+    next.set('lat', String(la))
+    next.set('lng', String(ln))
+    if (!next.get('radiusKm')) next.set('radiusKm', '5')
+    setParams(next)
+    setManualCoordMode(false)
+    setViewMode('split')
+  }
+
+  function clearCenter() {
+    const next = new URLSearchParams(params)
+    next.delete('lat')
+    next.delete('lng')
+    next.delete('radiusKm')
+    setParams(next)
+    setGeoQuery('')
   }
 
   function removeFilter(name: string) {
@@ -273,6 +368,107 @@ export default function FindRoomsPage() {
             placeholder="10000000"
             className="input-field min-h-11 bg-slate-50 focus:bg-white"
           />
+        </div>
+      </div>
+
+      {/* US-103, US-104: Search center autocomplete + radius + manual fallback */}
+      <div className="form-group border-t border-slate-100 pt-3">
+        <label htmlFor={`${idPrefix}-geo`} className="label">Tìm quanh địa điểm (bản đồ)</label>
+        <input
+          id={`${idPrefix}-geo`}
+          type="text"
+          value={geoQuery}
+          onChange={(e) => setGeoQuery(e.target.value)}
+          placeholder="Nhập quận, trường học (VD: Quận 7)..."
+          className="input-field min-h-10 bg-slate-50 focus:bg-white text-xs"
+        />
+        {geoSuggestions.length > 0 && (
+          <ul className="mt-1 rounded-xl border border-slate-200 bg-white shadow-md divide-y divide-slate-100 max-h-40 overflow-y-auto">
+            {geoSuggestions.map((g) => (
+              <li key={`${g.lat}-${g.lng}-${g.label}`}>
+                <button
+                  type="button"
+                  onClick={() => selectGeocodeCenter(g)}
+                  className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-cyan-50"
+                >
+                  {g.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {geoNotice && <p className="text-[11px] text-amber-700 mt-1">{geoNotice}</p>}
+        <div className="flex items-center justify-between mt-1.5">
+          <button
+            type="button"
+            onClick={() => setManualCoordMode((v) => !v)}
+            className="text-[11px] font-semibold text-cyan-700 hover:underline"
+          >
+            {manualCoordMode ? 'Ẩn nhập tọa độ' : 'Nhập tọa độ thủ công'}
+          </button>
+          {activeCenter && (
+            <button type="button" onClick={clearCenter} className="text-[11px] font-semibold text-rose-600 hover:underline">
+              Xóa tâm bản đồ
+            </button>
+          )}
+        </div>
+        {manualCoordMode && (
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <input
+              type="number"
+              step="any"
+              placeholder="Lat (10.734)"
+              value={manualLat}
+              onChange={(e) => setManualLat(e.target.value)}
+              className="input-field text-xs"
+            />
+            <input
+              type="number"
+              step="any"
+              placeholder="Lng (106.721)"
+              value={manualLng}
+              onChange={(e) => setManualLng(e.target.value)}
+              className="input-field text-xs"
+            />
+            <Button type="button" size="sm" variant="secondary" onClick={applyManualCenter} className="col-span-2">
+              Đặt tâm tìm kiếm
+            </Button>
+          </div>
+        )}
+        {activeCenter && (
+          <div className="mt-2">
+            <label htmlFor={`${idPrefix}-radius`} className="label">Bán kính tìm kiếm</label>
+            <select
+              id={`${idPrefix}-radius`}
+              name="radiusKm"
+              defaultValue={String(activeRadius)}
+              className="input-field min-h-10 bg-slate-50 text-xs"
+            >
+              <option value="2">Trong vòng 2 km</option>
+              <option value="5">Trong vòng 5 km</option>
+              <option value="10">Trong vòng 10 km</option>
+              <option value="20">Trong vòng 20 km</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* US-105: Amenities combined filter */}
+      <div className="form-group border-t border-slate-100 pt-3">
+        <span className="label">Tiện ích</span>
+        <div className="grid grid-cols-2 gap-1.5 pt-1">
+          {AMENITY_OPTIONS.map((am) => (
+            <label key={am} className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                name="amenities"
+                value={am}
+                defaultChecked={activeAmenities.includes(am)}
+                className="rounded border-slate-300 text-cyan-600"
+              />
+              <span>{am}</span>
+            </label>
+          ))}
         </div>
       </div>
 
@@ -409,7 +605,18 @@ export default function FindRoomsPage() {
                         viewMode === 'list' ? 'bg-white text-[#0F2942] shadow-sm' : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      <MapPinIcon className="w-4 h-4" />
+                      Danh sách
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('split')}
+                      aria-label="Bản đồ Split-View"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                        viewMode === 'split' ? 'bg-white text-[#0F2942] shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <MapPinIcon className="w-3.5 h-3.5" />
+                      <span>Bản đồ</span>
                     </button>
                   </div>
                 </div>
@@ -475,23 +682,74 @@ export default function FindRoomsPage() {
                 </Card>
               ) : (
                 <>
-                  <div
-                    className={
-                      viewMode === 'grid'
-                        ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5'
-                        : 'flex flex-col gap-4'
-                    }
-                  >
-                    {posts.map((post) => (
-                      <ListingCard
-                        key={post.id}
-                        post={post}
-                        layout={viewMode}
-                        onToggleLike={handleToggleLike}
-                        onToggleSave={handleToggleSave}
-                      />
-                    ))}
-                  </div>
+                  {viewMode === 'split' ? (
+                    <div className="space-y-4">
+                      {/* US-101 AC: Mobile uses tab/list toggle for Split-View */}
+                      <div className="flex lg:hidden gap-2">
+                        <Button
+                          size="sm"
+                          variant={mobileMapTab === 'list' ? 'primary' : 'secondary'}
+                          onClick={() => setMobileMapTab('list')}
+                          className="flex-1"
+                        >
+                          Danh sách ({posts.length})
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={mobileMapTab === 'map' ? 'primary' : 'secondary'}
+                          onClick={() => setMobileMapTab('map')}
+                          className="flex-1"
+                        >
+                          Bản đồ giá
+                        </Button>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <div className={`lg:col-span-6 space-y-4 ${mobileMapTab === 'map' ? 'hidden lg:block' : ''}`}>
+                          {posts.map((post) => (
+                            <ListingCard
+                              key={post.id}
+                              post={post}
+                              layout="list"
+                              selected={post.id === selectedPostId}
+                              onSelect={setSelectedPostId}
+                              onToggleLike={handleToggleLike}
+                              onToggleSave={handleToggleSave}
+                            />
+                          ))}
+                        </div>
+                        <div className={`lg:col-span-6 lg:sticky top-20 ${mobileMapTab === 'list' ? 'hidden lg:block' : ''}`}>
+                          <SplitViewMap
+                            posts={posts}
+                            selectedPostId={selectedPostId}
+                            onSelectPost={setSelectedPostId}
+                            center={activeCenter}
+                            radiusKm={activeCenter ? activeRadius : null}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className={
+                        viewMode === 'grid'
+                          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5'
+                          : 'flex flex-col gap-4'
+                      }
+                    >
+                      {posts.map((post) => (
+                        <ListingCard
+                          key={post.id}
+                          post={post}
+                          layout={viewMode}
+                          selected={post.id === selectedPostId}
+                          onSelect={setSelectedPostId}
+                          onToggleLike={handleToggleLike}
+                          onToggleSave={handleToggleSave}
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   {hasMore && (
                     <div className="flex justify-center pt-4">

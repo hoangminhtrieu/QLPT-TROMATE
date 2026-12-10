@@ -17,6 +17,11 @@ export default defineConfig({
         // VITE_API_TARGET lets an isolated end-to-end stack point at a second backend (e.g. one using the test database)
         target: process.env.VITE_API_TARGET ?? 'http://localhost:3001',
         changeOrigin: true
+      },
+      '/socket.io': {
+        target: process.env.VITE_API_TARGET ?? 'http://localhost:3001',
+        changeOrigin: true,
+        ws: true
       }
     }
   },

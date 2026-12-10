@@ -14,6 +14,11 @@ export interface MarketplacePost {
   price: number | null
   area: number | null
   location: string
+  displayLat?: number | null
+  displayLng?: number | null
+  isLocationBlurred?: boolean
+  distanceKm?: number | null
+  distanceLabel?: string | null
   roomType: string | null
   amenities: string[]
   shareScope: string | null

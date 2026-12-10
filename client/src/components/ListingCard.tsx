@@ -6,6 +6,8 @@ import type { MarketplacePost } from '../services/postApi'
 interface ListingCardProps {
   post: MarketplacePost
   layout?: 'grid' | 'list'
+  selected?: boolean
+  onSelect?: (postId: number) => void
   onToggleLike?: (postId: number) => void
   onToggleSave?: (postId: number) => void
 }
@@ -16,7 +18,7 @@ const TYPE_META: Record<string, { label: string; variant: 'cyan' | 'info' | 'war
   REVIEW: { label: 'Review', variant: 'warning' },
 }
 
-export default function ListingCard({ post, layout = 'grid', onToggleLike, onToggleSave }: ListingCardProps) {
+export default function ListingCard({ post, layout = 'grid', selected = false, onSelect, onToggleLike, onToggleSave }: ListingCardProps) {
   const cover = post.photos[0]?.url || '/images/hero-residence.jpg'
   const meta = TYPE_META[post.type] || { label: post.type, variant: 'cyan' as const }
 
@@ -47,9 +49,10 @@ export default function ListingCard({ post, layout = 'grid', onToggleLike, onTog
 
   return (
     <article
-      className={`group rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-lg hover:border-cyan-200 transition-all duration-300 flex ${
-        layout === 'list' ? 'flex-col sm:flex-row' : 'flex-col'
-      }`}
+      onMouseEnter={() => onSelect?.(post.id)}
+      className={`group rounded-2xl bg-white border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex ${
+        selected ? 'border-cyan-500 ring-2 ring-cyan-200' : 'border-slate-200/90 hover:border-cyan-200'
+      } ${layout === 'list' ? 'flex-col sm:flex-row' : 'flex-col'}`}
     >
       {imageSection}
 
@@ -83,6 +86,11 @@ export default function ListingCard({ post, layout = 'grid', onToggleLike, onTog
           <p className="flex items-center gap-1.5 text-xs text-slate-600 line-clamp-1">
             <MapPinIcon className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
             <span>{post.location}</span>
+            {post.distanceLabel && (
+              <span className="ml-auto shrink-0 rounded-full bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[11px] font-bold text-cyan-800">
+                ~{post.distanceLabel}
+              </span>
+            )}
           </p>
 
           {post.shareScope && (
