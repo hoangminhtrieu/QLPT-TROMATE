@@ -23,6 +23,13 @@
 - **15 test backend mục tiêu.** Kiểm tra trùng số phòng khi hai yêu cầu chạy đồng thời, số âm, phân quyền và sở hữu, giá hợp đồng cũ, trạng thái phòng, bảo trì khi hợp đồng đang hiệu lực và thứ tự lịch sử. Migration Prisma PASS. Kiểm tra chỉ đọc trên DB dev hiện tại có 0 nhóm số phòng trùng.
 - Lint PASS với cảnh báo có sẵn, typecheck và build PASS.
 
+**2026-12-10 — US-033, US-034, US-039 PASS**
+
+- **Chrome và MySQL cách ly.** Tải hai ảnh JPEG, xem ảnh, đổi thứ tự và xác nhận cảnh báo thiếu ảnh được gỡ. Nhập tiện ích, thêm tài sản và lưu kiểm kê.
+- **API và MySQL.** Kiểm tra MIME, giới hạn ảnh 2 MB, quyền ảnh theo chủ trọ, sắp xếp và đường dẫn ảnh đã xóa trả 404. Kiểm tra ngày/người xác nhận của biên bản và xác nhận snapshot tài sản cũ còn nguyên sau khi sửa kiểm kê.
+- **Kiểm tra cuối.** 18 test backend mục tiêu PASS. Toàn bộ test đã theo dõi PASS (134 backend, 11 client). Migration MySQL, lint, typecheck và build PASS. Windows khóa DLL Prisma đang dùng. Mã Prisma Client đã sinh và DLL hiện có trùng SHA-256 với bản Prisma định ghi.
+- **US-037 và US-040 chưa nghiệm thu.** Đã kiểm tra lưu cờ ẩn và dữ liệu quản trị, cập nhật số ảnh thật và cảnh báo thiếu ảnh. Tiêu chí danh sách công khai và chặn phát hành bài đồng bộ chờ Marketplace.
+
 ### Premium UI — Checkpoint 1 Trang chủ
 
 **2026-12-10 — PASS**

@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Sprint 04, 5/10 US PASS)
-**Current Sprint**: Sprint 04 (Phòng & tài sản) — IN PROGRESS
+**Last Updated**: 2026-12-10 (Sprint 04, 8/10 US PASS)
+**Current Sprint**: Sprint 04 (Phòng & tài sản) — 8/10 US PASS, 2 US chờ Marketplace
 
 ---
 
@@ -13,14 +13,14 @@
 
 ## Project Overview
 
-**Status**: Sprint 03 hoàn thành. Sprint 04 đang triển khai.
+**Status**: Sprint 03 hoàn thành. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
 **Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 35 US + Frontend
+**Completed**: 38 US + Frontend
 **In Progress**: 0 US
-**Blocked**: 0 US
-**Not Started**: 90 US
+**Blocked**: 2 US
+**Not Started**: 85 US
 
-**Progress**: 28.0% (35/125 US)
+**Progress**: 30.4% (38/125 US)
 
 ---
 
@@ -28,8 +28,9 @@
 
 ### Sprint 04 — Phòng & tài sản
 
-- **PASS:** US-031 thêm phòng, US-032 sửa mô tả/giá/sức chứa, US-035 sơ đồ trạng thái phòng, US-036 bảo trì, US-038 lịch sử hợp đồng.
-- **Chưa nghiệm thu:** US-033, US-034, US-037, US-039, US-040. [Test Evidence](TEST_EVIDENCE.md#sprint-04--quản-lý-phòng).
+- **PASS:** US-031 thêm phòng, US-032 sửa mô tả/giá/sức chứa, US-033 ảnh phòng, US-034 kiểm kê, US-035 sơ đồ trạng thái, US-036 bảo trì, US-038 lịch sử hợp đồng, US-039 biên bản bàn giao.
+- **US-037 — BLOCKED:** Chủ trọ lưu/bỏ cờ ẩn và vẫn xem được phòng trong quản lý. Tiêu chí loại phòng ẩn khỏi danh sách công khai chờ API Marketplace.
+- **US-040 — BLOCKED:** Chủ trọ thấy cảnh báo thiếu giá, diện tích và ảnh. Tiêu chí chặn phát hành bài đồng bộ thiếu trường chờ luồng phát hành Marketplace. [Test Evidence](TEST_EVIDENCE.md#sprint-04--quản-lý-phòng).
 
 ### Sprint 03 — Khu trọ & cấu hình
 
