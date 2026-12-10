@@ -60,10 +60,16 @@ export function addRoomPhoto(scope: RoomScope, bytes: Buffer, contentType: strin
     if (room.photos.length >= maxRoomPhotos) {
       throw new RoomError(409, 'PHOTO_LIMIT', `Mỗi phòng lưu tối đa ${maxRoomPhotos} ảnh`)
     }
-    return tx.roomPhoto.create({
+    const created = await tx.roomPhoto.create({
       data: { roomId: scope.id, content: bytes, contentType, position: (room.photos[0]?.position ?? 0) + 1 },
       select: photoFields,
     })
+    // US-095: Flag linked PUBLISHED listings when room photos change, without overwriting author edits
+    await tx.post.updateMany({
+      where: { roomId: scope.id, status: 'PUBLISHED' },
+      data: { needsUpdate: true, needsUpdateReason: 'Ảnh phòng vừa được thêm mới' },
+    })
+    return created
   })
 }
 
@@ -77,6 +83,10 @@ export async function getRoomPhoto(scope: RoomScope, id: number) {
 export async function deleteRoomPhoto(scope: RoomScope, id: number) {
   const result = await prisma.roomPhoto.deleteMany({ where: { id, room: roomWhere(scope) } })
   if (!result.count) missingPhoto()
+  await prisma.post.updateMany({
+    where: { roomId: scope.id, status: 'PUBLISHED' },
+    data: { needsUpdate: true, needsUpdateReason: 'Ảnh phòng vừa bị xóa' },
+  })
 }
 
 export function reorderRoomPhotos(scope: RoomScope, ids: number[]) {

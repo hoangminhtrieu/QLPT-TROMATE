@@ -15,6 +15,8 @@ import utilityRoutes from './routes/utilityRoutes.js'
 import invoiceRoutes from './routes/invoiceRoutes.js'
 import paymentRoutes from './routes/paymentRoutes.js'
 import postRoutes from './routes/postRoutes.js'
+import syncRoutes from './routes/syncRoutes.js'
+import partnershipRoutes from './routes/partnershipRoutes.js'
 
 // Load environment variables
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
@@ -74,6 +76,8 @@ app.use('/api/v1/utilities', utilityRoutes)
 app.use('/api/v1/invoices', invoiceRoutes)
 app.use('/api/v1/payments', paymentRoutes)
 app.use('/api/v1/posts', postRoutes)
+app.use('/api/v1/sync', syncRoutes)
+app.use('/api/v1/partnerships', partnershipRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

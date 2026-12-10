@@ -8,7 +8,13 @@ import EmptyState from '../components/EmptyState'
 import ErrorMessage from '../components/ErrorMessage'
 import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
+import CtvPartnershipsTab from '../components/CtvPartnershipsTab'
 import { useAuth } from '../services/authContext'
+import {
+  dismissUpdateWarningApi,
+  oneClickPublishRoomApi,
+  reopenSyncedPostApi,
+} from '../services/syncApi'
 import {
   closePostApi,
   createPostApi,
@@ -28,6 +34,7 @@ import {
 const STATUS_BADGE: Record<string, { label: string; variant: 'neutral' | 'success' | 'warning' | 'error' }> = {
   DRAFT: { label: 'Bản nháp (DRAFT)', variant: 'neutral' },
   PUBLISHED: { label: 'Đang hiển thị (PUBLISHED)', variant: 'success' },
+  RENTED: { label: 'Đã cho thuê (RENTED)', variant: 'warning' },
   HIDDEN: { label: 'Đã ẩn (HIDDEN)', variant: 'warning' },
   CLOSED: { label: 'Đã đóng (CLOSED)', variant: 'error' },
 }
@@ -47,9 +54,10 @@ export default function MarketplaceManagePage() {
       ? rawRoles.split(',').map((r) => r.trim()).filter(Boolean)
       : []
   const canPostForRent = roles.some((r) => ['LANDLORD', 'CTV', 'ADMIN'].includes(r))
+  const isLandlord = roles.includes('LANDLORD') || roles.includes('ADMIN')
   const isAdmin = roles.includes('ADMIN')
 
-  const [activeTab, setActiveTab] = useState<'mine' | 'saved'>('mine')
+  const [activeTab, setActiveTab] = useState<'mine' | 'saved' | 'ctv'>('mine')
   const [myPosts, setMyPosts] = useState<MarketplacePost[]>([])
   const [savedPosts, setSavedPosts] = useState<MarketplacePost[]>([])
   const [eligibleRooms, setEligibleRooms] = useState<EligibleRoomOption[]>([])
@@ -266,9 +274,24 @@ export default function MarketplaceManagePage() {
           >
             Bài đã lưu ({savedPosts.length})
           </button>
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeTab === 'ctv'}
+            onClick={() => setActiveTab('ctv')}
+            className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+              activeTab === 'ctv'
+                ? 'border-[#0F2942] text-[#0F2942]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Đối tác CTV & Giới thiệu
+          </button>
         </div>
 
-        {loading ? (
+        {activeTab === 'ctv' ? (
+          <CtvPartnershipsTab isLandlord={isLandlord} onPostCreated={() => void loadAll()} />
+        ) : loading ? (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full rounded-xl" />
             <Skeleton className="h-24 w-full rounded-xl" />
@@ -295,7 +318,41 @@ export default function MarketplaceManagePage() {
                           <Badge label={post.type} variant="cyan" />
                           <Badge label={st.label} variant={st.variant} />
                           <Badge label={mod.label} variant={mod.variant} />
+                          {post.needsUpdate && <Badge label="Cần cập nhật (needs_update)" variant="warning" />}
+                          {post.referralCode && <Badge label={`Ref: ${post.referralCode}`} variant="info" />}
                         </div>
+                        {post.needsUpdate && (
+                          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              <strong>Phòng nguồn vừa thay đổi: </strong>
+                              {post.needsUpdateReason || 'Giá hoặc ảnh phòng vừa cập nhật.'}
+                            </span>
+                            <div className="flex gap-1.5">
+                              {post.roomId && (
+                                <Button
+                                  size="sm"
+                                  onClick={() =>
+                                    void runAction(
+                                      () => oneClickPublishRoomApi(post.roomId!, { updateExisting: true }),
+                                      'Đã đồng bộ giá & thông tin mới nhất từ phòng nguồn.'
+                                    )
+                                  }
+                                >
+                                  Cập nhật từ phòng
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  void runAction(() => dismissUpdateWarningApi(post.id), 'Đã bỏ qua cảnh báo cập nhật.')
+                                }
+                              >
+                                Bỏ qua
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                         <Link
                           to={`/posts/${post.id}`}
                           className="block text-base font-bold text-slate-900 hover:text-cyan-700"
@@ -323,6 +380,19 @@ export default function MarketplaceManagePage() {
                             onClick={() => void runAction(() => publishPostApi(post.id), 'Đã xuất bản bài đăng lên bảng tin công khai.')}
                           >
                             Xuất bản
+                          </Button>
+                        )}
+                        {post.roomId && post.status === 'RENTED' && (
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              void runAction(
+                                () => reopenSyncedPostApi(post.id, true, true),
+                                'Đã xác nhận xem trước và mở lại bài đăng (có ghi AuditLog).'
+                              )
+                            }
+                          >
+                            Mở lại bài đăng
                           </Button>
                         )}
                         {post.status === 'PUBLISHED' && (

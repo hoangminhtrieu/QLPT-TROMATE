@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 export type PostType = 'FOR_RENT' | 'ROOMMATE' | 'REVIEW'
-export type PostStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN' | 'CLOSED'
+export type PostStatus = 'DRAFT' | 'PUBLISHED' | 'HIDDEN' | 'CLOSED' | 'RENTED'
 export type ModerationStatus = 'APPROVED' | 'PENDING_REVIEW' | 'REJECTED'
 
 export interface MarketplacePost {
@@ -20,6 +20,9 @@ export interface MarketplacePost {
   rating: number | null
   status: PostStatus
   moderationStatus: ModerationStatus
+  needsUpdate?: boolean
+  needsUpdateReason?: string | null
+  referralCode?: string | null
   likesCount: number
   savesCount: number
   commentsCount: number

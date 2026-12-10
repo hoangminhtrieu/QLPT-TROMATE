@@ -1393,3 +1393,21 @@ None. All tests pass.
   - Khách vãng lai mở `/` thấy tin thật trên trang chủ (`sp9_home_live_listings.png`), mở `/tim-phong` lọc Quận 7 + 3–5 triệu (`sp9_findrooms_desktop.png`), mở `/posts/:id` xem chi tiết không lộ email chủ trọ (`sp9_post_detail.png`).
   - Khách thuê bấm Thích (`Đã thích (1)`), Lưu tin (`Đã lưu`), gửi bình luận và xác minh bài đã lưu hiển thị tại tab `Bài đã lưu` trên `/marketplace`.
   - Mobile `390px` `/tim-phong` 0 tràn ngang, 0 lỗi JS console, 0 lỗi network 4xx/5xx ngoài ý muốn, đã dọn sạch dữ liệu test (`{"cleaned":2}`).
+
+
+---
+
+### Sprint 10 — Đồng bộ 1 chạm & CTV (US-091 đến US-100 + US-037)
+
+**2026-12-10 — US-091–100 PASS (10/10) + US-037 UNBLOCKED → DONE**
+
+- **Migration không phá hủy:** `20261211000300_sprint10_sync_and_ctv` áp dụng sạch trên `tromate_test` (`127.0.0.1:3307`) và `tromate` (`127.0.0.1:3306`) — 25/25 migrations.
+- **Backend HTTP + MySQL + Concurrency (`server/src/test/syncAndCtv.test.ts` — 3/3 PASS, toàn bộ server 270/270 PASS trên 26 files, DB test `3307`):**
+  - `US-091`, `US-092`, `US-093`, `US-037`, `US-040`: Preview chỉ trả trường công khai (không CCCD/hợp đồng), chặn người ngoài (`403`), chặn phòng thiếu ảnh (`400 ROOM_INCOMPLETE_FOR_SYNC`), chặn phòng ẩn (`400 ROOM_HIDDEN`), hai yêu cầu xuất bản 1 chạm đồng thời trả đúng `[201, 409]`, `updateExisting: true` cập nhật tại chỗ không tạo bản trùng, tạo `ListingRoomLink`.
+  - `US-094`, `US-095`, `US-096`: Sửa giá phòng gắn cờ `needsUpdate=true` mà giữ nguyên tiêu đề & giá bài đã đăng; kích hoạt hợp đồng `ACTIVE` tự chuyển bài sang `RENTED` và ẩn khỏi feed công khai; trả phòng xong mở lại yêu cầu `confirmPreview: true` và ghi `AuditLog` (`POST_REOPENED`).
+  - `US-097`, `US-098`, `US-099`, `US-100`: Invite (`INVITED`) → Accept (`ACTIVE`) → Revoke (`REVOKED`), kho nguồn phòng chỉ hiện khi `ACTIVE` và không chứa phòng ẩn/tài chính; CTV đăng bài có `referralCode` duy nhất và bị `403` khi thử sửa phòng; lead ghi nhận timestamp, chuyển `CONVERTED` vẫn giữ `commissionStatus === 'UNPAID'` (không tự `PAID`).
+- **Client & Workspace Quality:** `npm run lint` (0 errors), `npm run typecheck` (0 errors), `npm run build` PASS, `client` Vitest **12/12 PASS**.
+- **Chrome CDP Browser E2E (stack cô lập `3002`/`5180`/`3307` — 9/9 PASS):**
+  - Chủ trọ mở `/houses/:id/rooms` → bấm `Đăng tin 1 chạm` → xem trước `OneClickSyncModal` (`sp10_one_click_modal.png`) → bấm `Xuất bản 1 chạm` → bài xuất hiện ngay trên `/tim-phong` và `/marketplace`.
+  - Tab `Đối tác CTV & Giới thiệu` hiển thị danh sách khu trọ thật, form mời CTV và bảng lịch sử giới thiệu (`sp10_ctv_partnerships.png`).
+  - Mobile `390px` `/marketplace` 0 tràn ngang, 0 lỗi JS console, 0 lỗi 4xx/5xx, đã dọn sạch dữ liệu test (`{"cleaned":1}`).

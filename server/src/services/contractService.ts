@@ -145,6 +145,22 @@ export function activateContract(landlordId: number, id: number) {
     }
     await tx.contract.update({ where: { id }, data: { status: 'ACTIVE' } })
     await tx.room.update({ where: { id: contract.roomId }, data: { status: 'OCCUPIED' } })
+    // US-094: Auto-mark any PUBLISHED listing linked to this room as RENTED
+    const rentedPosts = await tx.post.updateMany({
+      where: { roomId: contract.roomId, status: 'PUBLISHED' },
+      data: { status: 'RENTED' },
+    })
+    if (rentedPosts.count > 0) {
+      await tx.auditLog.create({
+        data: {
+          userId: landlordId,
+          action: 'POST_AUTO_RENTED',
+          resource: 'post',
+          resourceId: contract.roomId,
+          changes: JSON.stringify({ contractId: id, roomId: contract.roomId, updatedPosts: rentedPosts.count }),
+        },
+      })
+    }
   })
 }
 

@@ -62,8 +62,24 @@ export async function createOwnerRoom(
 }
 
 export async function editOwnerRoom(houseId: number, ownerId: number, id: number, input: RoomDetails) {
-  const result = await prisma.room.updateMany({ where: { id, ...ownedRoom(houseId, ownerId) }, data: input })
-  if (!result.count) throw new RoomError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
+  const existing = await prisma.room.findFirst({
+    where: { id, ...ownedRoom(houseId, ownerId) },
+    select: { id: true, monthlyRent: true },
+  })
+  if (!existing) throw new RoomError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
+
+  await prisma.room.update({ where: { id }, data: input })
+
+  // US-095: Flag linked PUBLISHED listings as needs_update when price changes, without overwriting author edits
+  if (existing.monthlyRent !== input.monthlyRent) {
+    await prisma.post.updateMany({
+      where: { roomId: id, status: 'PUBLISHED' },
+      data: {
+        needsUpdate: true,
+        needsUpdateReason: `Giá thuê phòng đã đổi từ ${existing.monthlyRent.toLocaleString('vi-VN')} đ sang ${input.monthlyRent.toLocaleString('vi-VN')} đ`,
+      },
+    })
+  }
 }
 
 export async function setRoomVisibility(houseId: number, ownerId: number, id: number, isHidden: boolean) {
@@ -103,6 +119,12 @@ export async function setRoomMaintenance(houseId: number, ownerId: number, id: n
         throw new RoomError(409, 'ACTIVE_CONTRACT', 'Cần xử lý hợp đồng đang hiệu lực trước khi đưa phòng vào bảo trì')
       }
       await tx.room.update({ where: { id }, data: { status: maintenance ? 'MAINTENANCE' : 'AVAILABLE' } })
+      if (maintenance) {
+        await tx.post.updateMany({
+          where: { roomId: id, status: 'PUBLISHED' },
+          data: { status: 'HIDDEN' },
+        })
+      }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {

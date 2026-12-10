@@ -21,6 +21,7 @@ import {
   toggleSaveApi,
   updateCommentApi,
 } from '../services/postApi'
+import { submitReferralLeadApi } from '../services/syncApi'
 
 const TYPE_LABEL: Record<string, string> = {
   FOR_RENT: 'Cho thuê phòng',
@@ -55,6 +56,13 @@ export default function PostDetailPage() {
   const [reportSuccess, setReportSuccess] = useState<string | null>(null)
   const [reportError, setReportError] = useState<string | null>(null)
   const [submittingReport, setSubmittingReport] = useState(false)
+
+  // Referral lead form state (US-099 & US-100)
+  const [leadName, setLeadName] = useState('')
+  const [leadContact, setLeadContact] = useState('')
+  const [leadNote, setLeadNote] = useState('')
+  const [leadSubmitting, setLeadSubmitting] = useState(false)
+  const [leadSuccess, setLeadSuccess] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     if (!Number.isInteger(postId) || postId <= 0) {
@@ -175,6 +183,30 @@ export default function PostDetailPage() {
       setReportError(err?.response?.data?.error?.message || 'Không thể gửi báo cáo')
     } finally {
       setSubmittingReport(false)
+    }
+  }
+
+  async function handleSubmitLead(e: FormEvent) {
+    e.preventDefault()
+    if (!post?.referralCode) return
+    setLeadSubmitting(true)
+    setError(null)
+    setLeadSuccess(null)
+    try {
+      await submitReferralLeadApi({
+        referralCode: post.referralCode,
+        seekerName: leadName.trim(),
+        seekerContact: leadContact.trim(),
+        note: leadNote.trim() || undefined,
+      })
+      setLeadSuccess('Đã gửi yêu cầu xem phòng kèm mã giới thiệu tới chủ trọ và CTV.')
+      setLeadName('')
+      setLeadContact('')
+      setLeadNote('')
+    } catch (err: any) {
+      setError(err?.response?.data?.error?.message || 'Không thể gửi yêu cầu xem phòng')
+    } finally {
+      setLeadSubmitting(false)
     }
   }
 
@@ -507,6 +539,51 @@ export default function PostDetailPage() {
                     </button>
                   </div>
                 </Card>
+
+                {post.referralCode && (
+                  <Card title="Liên hệ xem phòng (Mã giới thiệu)">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs bg-cyan-50 border border-cyan-200 rounded-lg px-3 py-2">
+                        <span className="text-cyan-900 font-medium">Mã giới thiệu CTV</span>
+                        <span className="font-mono font-bold text-cyan-800">{post.referralCode}</span>
+                      </div>
+                      {leadSuccess ? (
+                        <p className="text-sm text-emerald-700 font-medium">{leadSuccess}</p>
+                      ) : (
+                        <form onSubmit={(e) => void handleSubmitLead(e)} className="space-y-2.5">
+                          <input
+                            type="text"
+                            required
+                            minLength={2}
+                            placeholder="Họ và tên của bạn *"
+                            value={leadName}
+                            onChange={(e) => setLeadName(e.target.value)}
+                            className="input-field text-sm"
+                          />
+                          <input
+                            type="text"
+                            required
+                            minLength={5}
+                            placeholder="Số điện thoại / Zalo liên hệ *"
+                            value={leadContact}
+                            onChange={(e) => setLeadContact(e.target.value)}
+                            className="input-field text-sm"
+                          />
+                          <textarea
+                            rows={2}
+                            placeholder="Thời gian muốn xem phòng (tùy chọn)"
+                            value={leadNote}
+                            onChange={(e) => setLeadNote(e.target.value)}
+                            className="input-field text-sm"
+                          />
+                          <Button type="submit" size="sm" loading={leadSubmitting} className="w-full">
+                            Gửi yêu cầu xem phòng
+                          </Button>
+                        </form>
+                      )}
+                    </div>
+                  </Card>
+                )}
               </aside>
             </div>
           )}

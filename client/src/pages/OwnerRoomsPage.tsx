@@ -8,6 +8,7 @@ import ErrorMessage from '../components/ErrorMessage'
 import Layout from '../components/Layout'
 import RoomInventoryPanel from '../components/RoomInventoryPanel'
 import RoomPhotosPanel from '../components/RoomPhotosPanel'
+import OneClickSyncModal from '../components/OneClickSyncModal'
 import Spinner from '../components/Spinner'
 import { roomError } from '../services/roomApiError'
 
@@ -116,6 +117,7 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
   const [editor, setEditor] = useState<Room | 'create' | null>(null)
   const [history, setHistory] = useState<Room | null>(null)
   const [panel, setPanel] = useState<{ kind: 'photos' | 'inventory'; room: Room } | null>(null)
+  const [syncRoomId, setSyncRoomId] = useState<number | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -220,6 +222,11 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
                         <Button type="button" variant="secondary" onClick={() => setHistory(room)}>Lịch sử</Button>
                         <Button type="button" variant="secondary" onClick={() => setPanel({ kind: 'photos', room })}>Ảnh phòng</Button>
                         <Button type="button" variant="secondary" onClick={() => setPanel({ kind: 'inventory', room })}>Kiểm kê</Button>
+                        {room.status === 'AVAILABLE' && !room.isHidden && (
+                          <Button type="button" size="sm" onClick={() => setSyncRoomId(room.id)}>
+                            Đăng tin 1 chạm
+                          </Button>
+                        )}
                         <Button type="button" variant="secondary" disabled={pending} onClick={() => void runAction(
                           () => axios.patch(`${baseUrl}/${room.id}/visibility`, { isHidden: !room.isHidden }),
                           room.isHidden ? 'Đã bỏ đánh dấu ẩn.' : 'Đã đánh dấu ẩn trong quản lý. Marketplace đang phát triển.',
@@ -239,6 +246,11 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
           )}
         </div>
       </div>
+      <OneClickSyncModal
+        roomId={syncRoomId}
+        onClose={() => setSyncRoomId(null)}
+        onPublished={() => setMessage('Đã đồng bộ và xuất bản tin đăng 1 chạm lên Marketplace.')}
+      />
     </Layout>
   )
 }

@@ -144,6 +144,7 @@ model Room {
   handovers   RoomHandover[]
   utilityMeters UtilityMeter[]
   posts       Post[]
+  listingLinks ListingRoomLink[]
   utilityAdjustments UtilityAdjustment[]
 
   @@unique([houseId, roomNumber], map: "room_house_id_room_number_key")
@@ -420,15 +421,20 @@ model PaymentReminderLog {
 // House Collaborator model (US-017 - CTV access control)
 // CTV (Collaborators) can be assigned to houses by LANDLORD/ADMIN
 model HouseCollaborator {
-  id          Int      @id @default(autoincrement())
-  userId      Int      @map("user_id")
-  houseId     Int      @map("house_id")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  houseId    Int       @map("house_id")
+  status     String    @default("ACTIVE") @db.VarChar(20) // INVITED | ACTIVE | REVOKED
+  invitedBy  Int?      @map("invited_by")
+  acceptedAt DateTime? @map("accepted_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   house House @relation(fields: [houseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, houseId])
+  @@index([houseId, status])
   @@map("house_collaborators")
 }
 
@@ -548,23 +554,29 @@ model Post {
   amenities        Json?
   shareScope       String?   @map("share_scope") @db.VarChar(255)
   rating           Int?
-  status           String    @default("DRAFT") @db.VarChar(20) // DRAFT | PUBLISHED | HIDDEN | CLOSED
+  status           String    @default("DRAFT") @db.VarChar(20) // DRAFT | PUBLISHED | HIDDEN | CLOSED | RENTED
   moderationStatus String    @default("APPROVED") @map("moderation_status") @db.VarChar(20) // APPROVED | PENDING_REVIEW | REJECTED
   moderatedBy      Int?      @map("moderated_by")
   moderatedAt      DateTime? @map("moderated_at")
+  needsUpdate      Boolean   @default(false) @map("needs_update")
+  needsUpdateReason String?  @map("needs_update_reason") @db.VarChar(255)
+  syncSnapshot     Json?     @map("sync_snapshot")
+  referralCode     String?   @unique @map("referral_code") @db.VarChar(40)
   likesCount       Int       @default(0) @map("likes_count")
   savesCount       Int       @default(0) @map("saves_count")
   commentsCount    Int       @default(0) @map("comments_count")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  author   User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
-  room     Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
-  photos   PostPhoto[]
-  likes    PostLike[]
-  saves    SavedPost[]
-  comments Comment[]
-  reports  PostReport[]
+  author        User              @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  room          Room?             @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  photos        PostPhoto[]
+  likes         PostLike[]
+  saves         SavedPost[]
+  comments      Comment[]
+  reports       PostReport[]
+  roomLinks     ListingRoomLink[]
+  referralLeads ReferralLead[]
 
   @@index([type, status, moderationStatus, createdAt])
   @@index([authorId, status])
@@ -649,4 +661,47 @@ model PostReport {
   @@unique([postId, reporterId])
   @@index([postId, status])
   @@map("post_report")
+}
+
+// Sprint 10 — 1-Click Sync & CTV Referral Tracking (US-091..US-100)
+model ListingRoomLink {
+  id        Int      @id @default(autoincrement())
+  roomId    Int      @map("room_id")
+  postId    Int      @map("post_id")
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, postId])
+  @@index([postId])
+  @@map("listing_room_link")
+}
+
+model ReferralLead {
+  id                    Int       @id @default(autoincrement())
+  referralCode          String    @map("referral_code") @db.VarChar(40)
+  postId                Int       @map("post_id")
+  roomId                Int?      @map("room_id")
+  houseId               Int       @map("house_id")
+  landlordId            Int       @map("landlord_id")
+  ctvId                 Int       @map("ctv_id")
+  seekerId              Int?      @map("seeker_id")
+  seekerName            String    @map("seeker_name") @db.VarChar(120)
+  seekerContact         String    @map("seeker_contact") @db.VarChar(120)
+  note                  String?   @db.VarChar(500)
+  status                String    @default("NEW") @db.VarChar(20) // NEW | CONTACTED | VIEWED | CONVERTED | CANCELLED
+  commissionAmount      Decimal?  @map("commission_amount") @db.Decimal(12, 2)
+  commissionStatus      String    @default("UNPAID") @map("commission_status") @db.VarChar(30) // UNPAID | PENDING_CONFIRMATION | PAID
+  commissionConfirmedAt DateTime? @map("commission_confirmed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([landlordId, createdAt])
+  @@index([ctvId, createdAt])
+  @@index([referralCode])
+  @@map("referral_lead")
 }

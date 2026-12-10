@@ -5,7 +5,7 @@ const prisma = new PrismaClient()
 export const POST_TYPES = ['FOR_RENT', 'ROOMMATE', 'REVIEW'] as const
 export type PostType = (typeof POST_TYPES)[number]
 
-export const POST_STATUSES = ['DRAFT', 'PUBLISHED', 'HIDDEN', 'CLOSED'] as const
+export const POST_STATUSES = ['DRAFT', 'PUBLISHED', 'HIDDEN', 'CLOSED', 'RENTED'] as const
 export type PostStatus = (typeof POST_STATUSES)[number]
 
 export const MODERATION_STATUSES = ['APPROVED', 'PENDING_REVIEW', 'REJECTED'] as const
@@ -110,8 +110,8 @@ async function assertRoomEligibleForPost(roomId: number, actor: PostActor) {
   let isCollaborator = false
 
   if (!isAdmin && !isOwner) {
-    const collab = await prisma.houseCollaborator.findUnique({
-      where: { userId_houseId: { userId: actor.id, houseId: room.houseId } },
+    const collab = await prisma.houseCollaborator.findFirst({
+      where: { userId: actor.id, houseId: room.houseId, status: 'ACTIVE' },
     })
     isCollaborator = Boolean(collab)
   }
@@ -200,6 +200,9 @@ function serializePost(
     rating: post.rating,
     status: post.status,
     moderationStatus: post.moderationStatus,
+    needsUpdate: post.needsUpdate,
+    needsUpdateReason: post.needsUpdateReason,
+    referralCode: post.referralCode,
     likesCount: post.likesCount,
     savesCount: post.savesCount,
     commentsCount: post.commentsCount,
@@ -1076,7 +1079,7 @@ export async function listEligibleRoomsForPosting(actor: PostActor) {
       status: 'ACTIVE',
       OR: [
         { ownerId: actor.id },
-        { collaborators: { some: { userId: actor.id } } },
+        { collaborators: { some: { userId: actor.id, status: 'ACTIVE' } } },
       ],
     }
   }

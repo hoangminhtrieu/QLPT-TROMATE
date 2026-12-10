@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Hoàn thành Sprint 09: 10/10 US PASS — Marketplace bài đăng, phân trang/lọc công khai, thích/lưu/bình luận)
-**Current Sprint**: Sprint 09 (Bài đăng & mạng xã hội / Marketplace) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 10
+**Last Updated**: 2026-12-10 (Hoàn thành Sprint 10: 10/10 US PASS + gỡ BLOCKED US-037 — Đồng bộ 1 chạm, Auto-RENTED, needs_update & Đối tác CTV)
+**Current Sprint**: Sprint 10 (Đồng bộ 1 chạm & CTV) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 11
 
 ---
 
@@ -26,6 +26,16 @@
 ---
 
 ## Sprint Status
+
+### Sprint 10 — Đồng bộ 1 chạm & CTV (hoàn thành 2026-12-10)
+
+- **PASS (10/10):** US-091–100 + gỡ **BLOCKED → DONE cho US-037** (phòng ẩn không xuất hiện trên bảng tin công khai, không đăng 1 chạm được và không hiện trong kho CTV, dữ liệu quản trị giữ nguyên). Với **US-040**, cơ chế cảnh báo thiếu giá/diện tích/ảnh và chặn phát hành đồng bộ (`400 ROOM_INCOMPLETE_FOR_SYNC`) đã PASS test tự động nhưng giữ trạng thái `PARTIAL` theo yêu cầu đối chiếu bằng chứng ảnh bàn giao thực tế.
+- **Migration:** `20261211000300_sprint10_sync_and_ctv` (không phá hủy — thêm cột `status/invited_by/accepted_at/revoked_at` trên `house_collaborators`, thêm `needs_update/needs_update_reason/sync_snapshot/referral_code` trên `post`, tạo `listing_room_link` và `referral_lead`) đã áp dụng sạch trên cả `tromate_test` (`3307`) và `tromate` (`3306`) — 25/25 migrations.
+- **Tính năng hoạt động thật:**
+  - `US-091`, `US-092`, `US-093`: Xem trước tin từ phòng trống (chỉ trường công khai, không lộ CCCD/hợp đồng), xuất bản 1 chạm từ `/houses/:id/rooms` với khóa hàng `FOR UPDATE`, chống đăng trùng đồng thời (`[201, 409]`) và cho phép cập nhật tại chỗ (`updateExisting: true`).
+  - `US-094`, `US-095`, `US-096`: Kích hoạt hợp đồng `ACTIVE` tự chuyển bài gắn phòng sang `RENTED` + `AuditLog`; sửa giá/ảnh phòng tự gắn cờ `needs_update` mà không ghi đè nội dung tác giả đã biên tập; mở lại bài `RENTED` yêu cầu phòng `AVAILABLE` + xác nhận xem trước + `AuditLog`.
+  - `US-097`, `US-098`, `US-099`, `US-100`: Luồng mời/chấp nhận/thu hồi CTV theo khu trọ không lộ số liệu tài chính; kho nguồn phòng CTV chỉ hiển thị phòng `AVAILABLE` không ẩn thuộc liên kết `ACTIVE`; CTV đăng bài kèm `referralCode` duy nhất (không có quyền sửa phòng); người tìm trọ gửi lead ghi nhận timestamp, trạng thái & hoa hồng `UNPAID` (không tự động xác nhận `PAID`).
+- **Kiểm thử:** `syncAndCtv.test.ts` **3/3 PASS**, toàn bộ server **270/270 PASS** (26 files, DB test `3307`), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS, Chrome CDP E2E **9/9 PASS** trên stack cô lập (`3002`/`5180`/`3307`). Xem [Test Evidence](TEST_EVIDENCE.md#sprint-10--đồng-bộ-1-chạm--ctv-us-091-đến-us-100--us-037).
 
 ### Sprint 09 — Bài đăng & mạng xã hội / Marketplace (hoàn thành 2026-12-10)
 
