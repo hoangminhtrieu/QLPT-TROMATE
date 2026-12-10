@@ -135,3 +135,12 @@ export function LogOutIcon({ className = 'w-5 h-5', ...props }: IconProps) {
     </svg>
   )
 }
+
+export function MapPinIcon({ className = 'w-5 h-5', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className} aria-hidden="true" {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z" />
+      <circle cx="12" cy="11" r="2.2" />
+    </svg>
+  )
+}

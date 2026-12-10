@@ -3,10 +3,12 @@ import axios from 'axios'
 import { Link, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
+import Badge from '../components/Badge'
 import Button from '../components/Button'
 import ErrorMessage from '../components/ErrorMessage'
-import Spinner from '../components/Spinner'
+import Skeleton from '../components/Skeleton'
 import EmptyState from '../components/EmptyState'
+import { MapPinIcon } from '../components/Icons'
 import HouseBankAccountForm from '../components/HouseBankAccountForm'
 
 interface House {
@@ -353,8 +355,14 @@ export default function HousesPage() {
           </form>
 
           {loading ? (
-            <div className="flex justify-center py-12">
-              <Spinner />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" role="status" aria-label="Đang tải khu trọ">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="space-y-3">
+                  <Skeleton height={22} width="65%" />
+                  <Skeleton height={16} width="90%" />
+                  <Skeleton height={34} width="100%" />
+                </Card>
+              ))}
             </div>
           ) : listError ? (
             <div className="space-y-3">
@@ -371,14 +379,18 @@ export default function HousesPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {list.houses.map((h) => (
-                <Card key={h.id}>
-                  <div className="flex items-start justify-between mb-2">
-                    <h3 className="font-semibold text-lg">{h.name}</h3>
-                    {h.status === 'INACTIVE'
-                      ? <span className="badge-neutral text-xs">Đã ngưng hoạt động</span>
-                      : <span className="badge-success text-xs">{h.status === 'ACTIVE' ? 'Đang hoạt động' : h.status}</span>}
+                <Card key={h.id} hover>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <h3 className="font-bold text-lg text-slate-900">{h.name}</h3>
+                    <Badge
+                      label={h.status === 'INACTIVE' ? 'Đã ngưng hoạt động' : h.status === 'ACTIVE' ? 'Đang hoạt động' : h.status}
+                      variant={h.status === 'ACTIVE' ? 'success' : 'neutral'}
+                    />
                   </div>
-                  <p className="text-sm text-gray-600 mb-2">📍 {h.address}</p>
+                  <p className="text-sm text-slate-600 mb-2 flex items-start gap-1.5">
+                    <MapPinIcon className="w-4 h-4 text-cyan-700 mt-0.5 flex-shrink-0" />
+                    <span>{h.address}</span>
+                  </p>
                   {h.latitude !== undefined && h.longitude !== undefined && (
                     <p className="text-xs text-gray-500">
                       Tọa độ: {h.latitude}, {h.longitude}
