@@ -3,15 +3,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Card from '../components/Card'
 import Badge from '../components/Badge'
+import Button from '../components/Button'
 import {
-  BarChartIcon,
   BoltIcon,
   BuildingIcon,
   CheckCircleIcon,
+  ChevronRightIcon,
   FileTextIcon,
   GridIcon,
   HomeIcon,
   KeyIcon,
+  MapPinIcon,
   ReceiptIcon,
   SearchIcon,
   ShieldCheckIcon,
@@ -23,37 +25,106 @@ const ROOM_CATEGORIES = [
   {
     id: 'phong-don',
     title: 'Phòng đơn',
-    desc: 'Gọn gàng, tối ưu chi phí cho sinh viên và người đi làm.',
+    subtitle: 'Tối ưu ngân sách sinh viên & người đi làm',
+    desc: 'Không gian gọn gàng, điện nước chốt công tơ riêng theo từng kỳ.',
+    image: '/images/hero-residence.jpg',
+    imagePos: 'object-center',
     icon: HomeIcon,
-    tag: 'Sprint 11 · Planned',
   },
   {
     id: 'studio',
     title: 'Studio',
-    desc: 'Không gian khép kín hiện đại, đầy đủ tiện nghi cơ bản.',
+    subtitle: 'Khép kín hiện đại, ngập ánh sáng tự nhiên',
+    desc: 'Thiết kế mở gồm giường, bếp nhỏ và khu vệ sinh riêng biệt.',
+    image: '/images/cat-mini-apt.jpg',
+    imagePos: 'object-left',
     icon: KeyIcon,
-    tag: 'Sprint 11 · Planned',
   },
   {
     id: 'can-ho-mini',
     title: 'Căn hộ mini',
-    desc: 'Diện tích rộng rãi, tách biệt khu bếp và sinh hoạt.',
+    subtitle: 'Rộng rãi, tách biệt tiếp khách & nghỉ ngơi',
+    desc: 'Phù hợp cặp đôi hoặc nhóm bạn cần không gian sống tiện nghi.',
+    image: '/images/cat-mini-apt.jpg',
+    imagePos: 'object-right',
     icon: BuildingIcon,
-    tag: 'Sprint 11 · Planned',
   },
   {
     id: 'phong-o-ghep',
     title: 'Phòng ở ghép',
-    desc: 'Chia sẻ chi phí thuê và điện nước minh bạch theo đầu người.',
+    subtitle: 'Chia sẻ chi phí minh bạch theo đầu người',
+    desc: 'Hợp đồng ghi nhận đầy đủ người ở cùng và phân bổ chi phí rõ ràng.',
+    image: '/images/hero-proptech.jpg',
+    imagePos: 'object-center',
     icon: UsersIcon,
-    tag: 'Sprint 11 · Planned',
   },
 ]
 
-const TRUE_RENT_ITEMS = [
-  { label: 'Tiền phòng cố định', detail: 'Niêm yết rõ theo tháng, không phát sinh ẩn', icon: HomeIcon },
-  { label: 'Điện theo công tơ', detail: 'Đơn giá kWh cấu hình trực tiếp theo từng khu trọ', icon: BoltIcon },
-  { label: 'Nước & Dịch vụ', detail: 'Phí nước, rác, wifi, gửi xe tính toán minh bạch', icon: ReceiptIcon },
+const FEATURED_DISTRICTS = [
+  {
+    name: 'Quận 7',
+    highlight: 'Phú Mỹ Hưng · Đại học Tôn Đức Thắng · RMIT',
+    image: '/images/district-hcm.jpg',
+    span: 'lg:col-span-6 lg:row-span-2 min-h-[280px] lg:min-h-[380px]',
+  },
+  {
+    name: 'Bình Thạnh',
+    highlight: 'Kết nối nhanh Quận 1 · Gần HUTECH, Ngoại Thương',
+    image: '/images/hero-proptech.jpg',
+    span: 'lg:col-span-6 min-h-[180px]',
+  },
+  {
+    name: 'Thủ Đức',
+    highlight: 'Khu Công nghệ cao · Làng Đại học Quốc gia',
+    image: '/images/hero-residence.jpg',
+    span: 'lg:col-span-3 min-h-[180px]',
+  },
+  {
+    name: 'Quận 3 & Tân Bình',
+    highlight: 'Khu dân cư trung tâm · Gần sân bay & văn phòng',
+    image: '/images/cat-mini-apt.jpg',
+    span: 'lg:col-span-3 min-h-[180px]',
+  },
+]
+
+const RENTAL_JOURNEY = [
+  {
+    step: '01',
+    title: 'Chọn tiêu chí & khu vực',
+    desc: 'Lọc theo quận, khoảng giá thuê, diện tích và loại hình phòng phù hợp nhu cầu.',
+    status: 'Bộ lọc sẵn sàng',
+    tone: 'info' as const,
+  },
+  {
+    step: '02',
+    title: 'Ước tính chi phí TrueRent',
+    desc: 'Đối chiếu trước tiền phòng, điện, nước và phí dịch vụ để tránh phát sinh ẩn.',
+    status: 'Minh bạch chi phí',
+    tone: 'cyan' as const,
+  },
+  {
+    step: '03',
+    title: 'Ký hợp đồng & bàn giao',
+    desc: 'Lưu điều khoản giá thuê, tiền cọc, danh sách người ở cùng và biên bản tài sản.',
+    status: 'Đã hoạt động',
+    tone: 'success' as const,
+  },
+  {
+    step: '04',
+    title: 'Theo dõi điện nước & hóa đơn',
+    desc: 'Xem chỉ số cũ→mới, công thức tính và hóa đơn phát hành bất biến hàng tháng.',
+    status: 'Đã hoạt động',
+    tone: 'success' as const,
+  },
+]
+
+const LANDLORD_LIVE_MODULES = [
+  { icon: BuildingIcon, name: 'Khu trọ & Cấu hình', detail: 'Đơn giá điện/nước theo ngày, ngân hàng, CTV', live: true },
+  { icon: KeyIcon, name: 'Phòng & Tài sản', detail: 'Sơ đồ trạng thái, ảnh phòng & biên bản bàn giao', live: true },
+  { icon: FileTextIcon, name: 'Hợp đồng & Cư dân', detail: 'Kích hoạt, gia hạn, đặt cọc & quyền riêng tư', live: true },
+  { icon: BoltIcon, name: 'Điện nước & Chỉ số', detail: 'Tự nạp kỳ trước, reset có bằng chứng, cảnh báo', live: true },
+  { icon: ReceiptIcon, name: 'Hóa đơn & Công nợ', detail: 'Decimal chính xác, snapshot bất biến, share link', live: true },
+  { icon: CheckCircleIcon, name: 'Thanh toán VietQR', detail: 'Ghi nhận chuyển khoản & đối soát (Sprint 08)', live: false },
 ]
 
 export default function HomePage() {
@@ -62,9 +133,21 @@ export default function HomePage() {
   const navigate = useNavigate()
   const heroSection = useRef<HTMLElement>(null)
   const marketplaceHeading = useRef<HTMLHeadingElement>(null)
+
   const [location, setLocation] = useState('')
   const [priceRange, setPriceRange] = useState('')
   const [roomType, setRoomType] = useState('')
+
+  // Interactive TrueRent illustrative calculator (clearly labeled as illustrative)
+  const [estRent, setEstRent] = useState(3500000)
+  const [estKwh, setEstKwh] = useState(80)
+  const [estWaterM3, setEstWaterM3] = useState(6)
+  const [estService, setEstService] = useState(150000)
+
+  const estElectricCost = estKwh * 3500
+  const estWaterCost = estWaterM3 * 15000
+  const estTotal = estRent + estElectricCost + estWaterCost + estService
+
   const searchParams = new URLSearchParams(pageLocation.search)
   const criteria = [searchParams.get('q'), searchParams.get('price'), searchParams.get('type')].filter(Boolean)
 
@@ -90,64 +173,85 @@ export default function HomePage() {
 
   return (
     <Layout role="guest" showSidebar={false}>
-      {/* B. HERO FULL-WIDTH */}
-      <section ref={heroSection} className="relative scroll-mt-16 bg-[#0B1F33] text-white overflow-hidden">
+      {/* 1. FULL-BLEED EDITORIAL ARCHITECTURAL HERO */}
+      <section ref={heroSection} className="relative scroll-mt-16 min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden bg-[#0F2942]">
         <img
-          src="/images/hero-residence.jpg"
-          alt="Không gian khu căn hộ và nhà trọ hiện đại"
-          className="absolute inset-0 w-full h-full object-cover opacity-35"
+          src="/images/hero-proptech.jpg"
+          alt="Khu căn hộ dịch vụ và nhà trọ hiện đại tràn ngập ánh sáng tự nhiên"
+          className="absolute inset-0 w-full h-full object-cover object-center"
           loading="eager"
           onError={(e) => {
-            e.currentTarget.style.display = 'none'
+            e.currentTarget.src = '/images/hero-residence.jpg'
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F33]/95 via-[#0F2942]/85 to-[#0D5C63]/75" />
+        {/* Balanced directional scrim: keeps photography bright & vibrant while ensuring crisp headline contrast */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#091A2B]/85 via-[#0F2942]/55 to-[#091A2B]/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/70 via-transparent to-[#091A2B]/20" />
 
-        <div className="relative page-container py-16 sm:py-24">
-          <div className="max-w-3xl mb-10">
-            <div className="mb-5">
-              <Badge label="Nền tảng PropTech All-in-One · Meta Astryx UI" variant="cyan" />
+        <div className="relative page-container w-full py-16 sm:py-20 lg:py-24">
+          <div className="max-w-2xl space-y-5 mb-10">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white">
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span>TrọMate · Nền tảng PropTech All-in-One</span>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-white mb-4">
-              Tìm trọ phù hợp. An tâm mỗi ngày.
+            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white leading-[1.08] drop-shadow-sm">
+              Tìm trọ phù hợp.
+              <span className="block text-cyan-300 mt-1">An tâm mỗi ngày.</span>
             </h1>
-            <p className="text-slate-200 text-base sm:text-lg leading-relaxed max-w-2xl">
-              TrọMate kết nối nhu cầu tìm phòng minh bạch với hệ thống quản lý khu trọ,
-              biểu giá điện nước và phân quyền cộng tác viên chuẩn hóa.
+            <p className="text-base sm:text-lg text-slate-100 leading-relaxed max-w-xl drop-shadow-sm">
+              Kết nối trải nghiệm tìm phòng minh bạch chi phí TrueRent cùng hệ thống quản trị khu trọ, hợp đồng, điện nước và hóa đơn chuẩn mực.
             </p>
+
+            {/* Quick Category Pills */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-medium text-slate-200 mr-1">Phổ biến:</span>
+              {['Phòng đơn', 'Studio', 'Căn hộ mini', 'Phòng ở ghép'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setRoomType(preset)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-md transition-all border ${
+                    roomType === preset
+                      ? 'bg-cyan-400 text-[#091A2B] border-cyan-300'
+                      : 'bg-white/15 text-white border-white/25 hover:bg-white/25'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Search Bar */}
+          {/* Elevated Floating Search Panel */}
           <form
             onSubmit={handleHeroSearch}
             aria-label="Xem tiêu chí tìm phòng"
             aria-describedby="hero-search-note"
-            className="bg-white rounded-2xl p-3 sm:p-4 shadow-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-slate-900"
+            className="bg-white/95 backdrop-blur-xl rounded-2xl p-4 sm:p-5 shadow-[0_24px_60px_-15px_rgba(9,26,43,0.45)] border border-white/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 text-slate-900"
           >
             <div className="lg:col-span-4">
-              <label htmlFor="hero-location" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1 px-1">
-                Địa điểm
-              </label>
-              <input
-                id="hero-location"
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Quận, phường, gần trường..."
-                maxLength={120}
-                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-500 focus:outline-none"
-              />
+              <label htmlFor="hero-location" className="label">Địa điểm</label>
+              <div className="relative">
+                <MapPinIcon className="w-4 h-4 text-cyan-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="hero-location"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Quận, phường, gần trường học..."
+                  maxLength={120}
+                  className="input-field pl-10"
+                />
+              </div>
             </div>
 
             <div className="lg:col-span-3">
-              <label htmlFor="hero-price" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1 px-1">
-                Giá thuê / tháng
-              </label>
+              <label htmlFor="hero-price" className="label">Giá thuê / tháng</label>
               <select
                 id="hero-price"
                 value={priceRange}
                 onChange={(e) => setPriceRange(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-500 focus:outline-none"
+                className="input-field"
               >
                 <option value="">Tất cả mức giá</option>
                 <option value="Dưới 3 triệu">Dưới 3 triệu</option>
@@ -158,14 +262,12 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-3">
-              <label htmlFor="hero-type" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1 px-1">
-                Loại phòng
-              </label>
+              <label htmlFor="hero-type" className="label">Loại phòng</label>
               <select
                 id="hero-type"
                 value={roomType}
                 onChange={(e) => setRoomType(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-teal-500 focus:outline-none"
+                className="input-field"
               >
                 <option value="">Tất cả loại phòng</option>
                 <option value="Phòng đơn">Phòng đơn</option>
@@ -176,111 +278,248 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-2 flex items-end">
-              <button
-                type="submit"
-                className="w-full h-[42px] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-[#0F2942] hover:bg-[#153A5B] text-white text-sm font-semibold transition-colors"
-              >
-                <SearchIcon className="w-4 h-4" />
-                <span>Xem tiêu chí</span>
-              </button>
+              <Button type="submit" size="lg" className="w-full h-[42px]">
+                <span className="inline-flex items-center gap-2">
+                  <SearchIcon className="w-4 h-4" />
+                  <span>Xem tiêu chí</span>
+                </span>
+              </Button>
             </div>
-            <p id="hero-search-note" className="text-xs text-slate-600 sm:col-span-2 lg:col-span-12 px-1">
-              Tìm kiếm phòng công khai đang phát triển.
-            </p>
+
+            <div id="hero-search-note" className="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
+              <span>Tìm kiếm phòng công khai đang phát triển (Sprint 09 & 11) — bạn có thể lưu & chia sẻ bộ lọc trước tại trang Tìm phòng.</span>
+              <Link to="/tim-phong" className="font-semibold text-cyan-700 hover:text-cyan-800 inline-flex items-center gap-1">
+                <span>Mở bộ lọc đầy đủ</span>
+                <ChevronRightIcon className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </form>
         </div>
       </section>
 
-      {/* C. PHÒNG TRỌ NỔI BẬT (Honest PLANNED State) */}
-      <section id="featured-rooms" aria-labelledby="marketplace-heading" className="scroll-mt-16 py-16 bg-[#FAF9F6] border-b border-slate-200">
+      {/* 2. KHÁM PHÁ THEO LOẠI HÌNH PHÒNG (Photo-rich 4-column visual grid) */}
+      <section id="discovery" className="scroll-mt-16 py-16 sm:py-20 bg-white border-b border-slate-200/80">
         <div className="page-container">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
-                Marketplace · Sprint 11
-              </span>
-              <h2 id="marketplace-heading" ref={marketplaceHeading} tabIndex={-1} className="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900">
-                Tìm phòng trọ
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-widest text-cyan-700 mb-2">
+                Không gian sống phù hợp nhu cầu
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                Khám phá theo loại hình phòng
               </h2>
+              <p className="text-slate-600 text-sm sm:text-base mt-2">
+                Phân loại trực quan giúp người thuê chọn nhanh mô hình chỗ ở đúng ngân sách và thói quen sinh hoạt.
+              </p>
             </div>
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-              Đang phát triển
-            </span>
+            <Link
+              to="/tim-phong"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2942] hover:text-cyan-700 transition-colors"
+            >
+              <span>Xem tất cả bộ lọc</span>
+              <ChevronRightIcon className="w-4 h-4" />
+            </Link>
           </div>
 
-          <Card className="flex items-start gap-4" role="status">
-            <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
-              <BuildingIcon aria-hidden="true" className="h-6 w-6" />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <h3 className="font-semibold text-slate-900">Tin đăng công khai chưa khả dụng</h3>
-              <p className="text-sm text-slate-600">Tính năng tìm phòng sẽ mở khi Marketplace có dữ liệu tin đăng công khai.</p>
-              <Link to="/tim-phong" className="inline-block text-sm font-semibold text-teal-700 hover:underline">Mở bộ lọc tìm phòng</Link>
-              {criteria.length > 0 && (
-                <p className="break-words text-sm text-teal-800">Tiêu chí đã nhập · {criteria.join(' · ')}</p>
-              )}
-            </div>
-          </Card>
-        </div>
-      </section>
-
-      {/* D. KHÁM PHÁ THEO NHU CẦU */}
-      <section id="discovery" className="scroll-mt-16 py-16 bg-white border-b border-slate-200">
-        <div className="page-container">
-          <div className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
-              Khám phá theo nhu cầu
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">
-              Phân nhóm chỗ ở rõ ràng giúp người tìm trọ lọc nhanh theo ngân sách và thói quen sinh hoạt.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {ROOM_CATEGORIES.map((cat) => {
               const Icon = cat.icon
               return (
-                <Card key={cat.id} id={cat.id} className="scroll-mt-20 flex flex-col justify-between">
-                  <div>
-                    <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-4">
-                      <Icon className="w-5 h-5" />
+                <Link
+                  key={cat.id}
+                  id={cat.id}
+                  to={`/tim-phong?type=${encodeURIComponent(cat.title)}`}
+                  className="group scroll-mt-20 rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:border-cyan-200 transition-all duration-300 flex flex-col"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                    <img
+                      src={cat.image}
+                      alt={cat.title}
+                      loading="lazy"
+                      className={`w-full h-full object-cover ${cat.imagePos} group-hover:scale-105 transition-transform duration-500`}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/65 via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3">
+                      <Badge label="Marketplace · Planned" variant="neutral" />
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 mb-1.5">{cat.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed mb-4">{cat.desc}</p>
+                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+                      <span className="text-lg font-bold tracking-tight">{cat.title}</span>
+                      <span className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center group-hover:bg-cyan-400 group-hover:text-[#091A2B] transition-colors">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                    </div>
                   </div>
-                  <span className="text-[11px] font-medium text-slate-500">{cat.tag}</span>
-                </Card>
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
+                    <div>
+                      <p className="text-xs font-semibold text-cyan-800">{cat.subtitle}</p>
+                      <p className="text-xs text-slate-600 leading-relaxed mt-1">{cat.desc}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2942] group-hover:text-cyan-700 pt-1">
+                      <span>Lọc loại phòng này</span>
+                      <ChevronRightIcon className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
               )
             })}
           </div>
         </div>
       </section>
 
-      {/* E. TRỌMATE TRUE RENT */}
-      <section id="truerent" className="scroll-mt-16 py-16 bg-[#FAF9F6] border-b border-slate-200">
+      {/* 3. KHÁM PHÁ KHU VỰC (NextCore-inspired Editorial Bento Grid) */}
+      <section id="areas" className="scroll-mt-16 py-16 sm:py-20 bg-[#F8FAFC] border-b border-slate-200/80">
+        <div className="page-container">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-widest text-cyan-700 mb-2">
+                Điểm đến nổi bật
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+                Khám phá khu vực trọng điểm
+              </h2>
+              <p className="text-slate-600 text-sm sm:text-base mt-2">
+                Chọn nhanh khu vực gần trường đại học, khu văn phòng hoặc trục giao thông chính để thiết lập bộ lọc tìm phòng.
+              </p>
+            </div>
+            <Badge label="Tìm kiếm bản đồ · Sprint 11" variant="warning" />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
+            {FEATURED_DISTRICTS.map((area) => (
+              <Link
+                key={area.name}
+                to={`/tim-phong?region=${encodeURIComponent(area.name)}`}
+                className={`group relative rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 ${area.span}`}
+              >
+                <img
+                  src={area.image}
+                  alt={`Khu vực ${area.name}`}
+                  loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/85 via-[#091A2B]/30 to-transparent" />
+                <div className="relative h-full p-6 flex flex-col justify-between text-white">
+                  <div className="flex justify-end">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1 text-[11px] font-semibold">
+                      <MapPinIcon className="w-3.5 h-3.5 text-cyan-300" />
+                      <span>TP.HCM</span>
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{area.name}</h3>
+                    <p className="text-xs sm:text-sm text-slate-200 mt-1">{area.highlight}</p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. MARKETPLACE TRẠNG THÁI THỰC TẾ (Honest PLANNED Banner — zero fake listings) */}
+      <section id="featured-rooms" aria-labelledby="marketplace-heading" className="scroll-mt-16 py-14 bg-white border-b border-slate-200/80">
+        <div className="page-container">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-cyan-700 mb-1">
+                Marketplace · Sprint 09 & 11
+              </p>
+              <h2 id="marketplace-heading" ref={marketplaceHeading} tabIndex={-1} className="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900">
+                Tìm phòng trọ
+              </h2>
+            </div>
+            <Badge label="Đang phát triển" variant="warning" />
+          </div>
+
+          <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 !p-6 bg-gradient-to-r from-slate-50 to-cyan-50/40" role="status">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="rounded-2xl bg-[#0F2942] p-3.5 text-cyan-300 flex-shrink-0">
+                <BuildingIcon aria-hidden="true" className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-base font-bold text-slate-900">Tin đăng công khai chưa khả dụng</h3>
+                <p className="text-sm text-slate-600">
+                  Tính năng tìm phòng sẽ mở khi Marketplace có dữ liệu tin đăng công khai đồng bộ từ phòng trống thực tế (US-086). TrọMate không hiển thị tin đăng giả.
+                </p>
+                {criteria.length > 0 && (
+                  <p className="break-words text-sm font-semibold text-cyan-800 pt-1">
+                    Tiêu chí đã nhập · {criteria.join(' · ')}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex-shrink-0">
+              <Link
+                to="/tim-phong"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F2942] hover:bg-[#153A5B] text-white text-sm font-semibold transition-colors"
+              >
+                <span>Mở bộ lọc tìm phòng</span>
+                <ChevronRightIcon className="w-4 h-4" />
+              </Link>
+            </div>
+          </Card>
+        </div>
+      </section>
+
+      {/* 5. QUY TRÌNH THUÊ TRỌ 4 BƯỚC */}
+      <section id="journey" className="scroll-mt-16 py-16 sm:py-20 bg-[#F8FAFC] border-b border-slate-200/80">
+        <div className="page-container">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-bold uppercase tracking-widest text-cyan-700 mb-2">
+              Hành trình khép kín
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+              Quy trình thuê và ở trọ minh bạch cùng TrọMate
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2">
+              Từ lúc tìm kiếm phòng trống đến khi nhận hóa đơn điện nước hàng tháng, mọi bước đều chuẩn hóa dữ liệu.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {RENTAL_JOURNEY.map((item) => (
+              <Card key={item.step} hover className="relative flex flex-col justify-between !p-6">
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-3xl font-extrabold text-cyan-600/30 tracking-tight">{item.step}</span>
+                    <Badge label={item.status} variant={item.tone} />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mb-2">{item.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. TRỌMATE TRUE RENT — Interactive Illustrative Estimator + Real Billing Explanation */}
+      <section id="truerent" className="scroll-mt-16 py-16 sm:py-20 bg-white border-b border-slate-200/80">
         <div className="page-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6">
-              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-teal-700 mb-2">
-                TrọMate TrueRent · Minh họa cấu trúc chi phí
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">
-                Biết trước tổng chi phí thực tế mỗi tháng
+            <div className="lg:col-span-5 space-y-5">
+              <Badge label="TrọMate TrueRent · Công cụ ước tính minh họa" variant="cyan" />
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                Minh bạch tổng chi phí thuê thực tế mỗi tháng
               </h2>
-              <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
-                Thay vì chỉ xem giá phòng niêm yết, TrueRent minh họa đầy đủ các khoản cấu thành chi phí hàng tháng
-                (tiền phòng + điện + nước + dịch vụ). Tính năng tính toán tự động sẽ kích hoạt theo Sprint 06–07.
+              <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+                Không chỉ xem giá phòng niêm yết. Trên TrọMate, động cơ tính điện nước & hóa đơn (Sprint 06–07 đã hoạt động) tự động tổng hợp giá hợp đồng, điện, nước và phí dịch vụ bằng số học Decimal chính xác đến từng đồng.
               </p>
-              <div className="space-y-3">
-                {TRUE_RENT_ITEMS.map((item) => {
-                  const Icon = item.icon
+              <div className="space-y-3 pt-1">
+                {[
+                  { icon: HomeIcon, title: 'Tiền phòng theo hợp đồng', desc: 'Lấy trực tiếp từ snapshot hợp đồng, không bị đổi khi chủ trọ đổi giá phòng trống.' },
+                  { icon: BoltIcon, title: 'Điện nước chốt chỉ số minh bạch', desc: 'Khách thuê xem trực tiếp chỉ số cũ → mới, đơn giá hiệu lực và công thức tính.' },
+                  { icon: ReceiptIcon, title: 'Hóa đơn ISSUED bất biến', desc: 'Đóng băng dữ liệu khi phát hành; điều chỉnh bằng hủy có lý do và lập bản thay thế.' },
+                ].map((pt) => {
+                  const Icon = pt.icon
                   return (
-                    <div key={item.label} className="flex items-start gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
-                      <div className="w-9 h-9 rounded-lg bg-[#0F2942] text-teal-300 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-4 h-4" />
+                    <div key={pt.title} className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                      <div className="w-10 h-10 rounded-xl bg-[#0F2942] text-cyan-300 flex items-center justify-center flex-shrink-0">
+                        <Icon className="w-5 h-5" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">{item.label}</p>
-                        <p className="text-xs text-slate-600">{item.detail}</p>
+                        <p className="text-sm font-bold text-slate-900">{pt.title}</p>
+                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{pt.desc}</p>
                       </div>
                     </div>
                   )
@@ -288,103 +527,112 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6">
-              <Card className="bg-white border-slate-200 p-6 sm:p-8">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            {/* Interactive Estimator Card */}
+            <div className="lg:col-span-7">
+              <Card className="!p-6 sm:!p-8 border-cyan-200/80 shadow-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Ví dụ cấu trúc hóa đơn
+                    <p className="text-xs font-bold uppercase tracking-wider text-cyan-700">
+                      Ước tính nhanh chi phí tháng (Minh họa)
                     </p>
-                    <h3 className="text-lg font-bold text-slate-900">Bảng kê TrueRent (Minh họa)</h3>
+                    <h3 className="text-xl font-bold text-slate-900 mt-0.5">Bảng kê TrueRent</h3>
                   </div>
-                  <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                    Sprint 06–07
-                  </span>
+                  <Badge label="Động cơ hóa đơn đã hoạt động" variant="success" />
                 </div>
-                <dl className="space-y-3 text-sm">
-                  <div className="flex justify-between py-1">
-                    <dt className="text-slate-600">Tiền thuê phòng</dt>
-                    <dd className="font-medium text-slate-900">Theo hợp đồng</dd>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                  <div className="form-group">
+                    <label htmlFor="est-rent" className="label">Tiền phòng / tháng (đ)</label>
+                    <input
+                      id="est-rent"
+                      type="number"
+                      min={0}
+                      step={100000}
+                      value={estRent}
+                      onChange={(e) => setEstRent(Math.max(0, Number(e.target.value) || 0))}
+                      className="input-field font-semibold"
+                    />
                   </div>
-                  <div className="flex justify-between py-1">
-                    <dt className="text-slate-600">Tiền điện (kWh × đơn giá khu trọ)</dt>
-                    <dd className="font-medium text-slate-900">Cấu hình tại US-026</dd>
+                  <div className="form-group">
+                    <label htmlFor="est-service" className="label">Phí dịch vụ (Wifi, rác, xe)</label>
+                    <input
+                      id="est-service"
+                      type="number"
+                      min={0}
+                      step={50000}
+                      value={estService}
+                      onChange={(e) => setEstService(Math.max(0, Number(e.target.value) || 0))}
+                      className="input-field font-semibold"
+                    />
                   </div>
-                  <div className="flex justify-between py-1">
-                    <dt className="text-slate-600">Tiền nước (m³ hoặc đầu người)</dt>
-                    <dd className="font-medium text-slate-900">Cấu hình tại US-027</dd>
+                  <div className="form-group">
+                    <label htmlFor="est-kwh" className="label">Điện tiêu thụ (kWh × 3.500 đ)</label>
+                    <input
+                      id="est-kwh"
+                      type="number"
+                      min={0}
+                      value={estKwh}
+                      onChange={(e) => setEstKwh(Math.max(0, Number(e.target.value) || 0))}
+                      className="input-field font-semibold"
+                    />
                   </div>
-                  <div className="flex justify-between py-1">
-                    <dt className="text-slate-600">Phí dịch vụ (Wifi, rác, giữ xe)</dt>
-                    <dd className="font-medium text-slate-900">Cấu hình tại US-028</dd>
+                  <div className="form-group">
+                    <label htmlFor="est-water" className="label">Nước tiêu thụ (m³ × 15.000 đ)</label>
+                    <input
+                      id="est-water"
+                      type="number"
+                      min={0}
+                      value={estWaterM3}
+                      onChange={(e) => setEstWaterM3(Math.max(0, Number(e.target.value) || 0))}
+                      className="input-field font-semibold"
+                    />
                   </div>
-                  <div className="border-t border-slate-200 pt-3 flex justify-between items-center">
-                    <dt className="font-bold text-slate-900">Tổng chi phí dự kiến</dt>
-                    <dd className="font-bold text-teal-700">Tổng hợp minh bạch</dd>
+                </div>
+
+                <div className="rounded-2xl bg-[#0F2942] text-white p-5 space-y-2.5">
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Tiền phòng cố định</span>
+                    <span>{estRent.toLocaleString('vi-VN')} đ</span>
                   </div>
-                </dl>
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Tiền điện ({estKwh} kWh × 3.500 đ)</span>
+                    <span>{estElectricCost.toLocaleString('vi-VN')} đ</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Tiền nước ({estWaterM3} m³ × 15.000 đ)</span>
+                    <span>{estWaterCost.toLocaleString('vi-VN')} đ</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-slate-300">
+                    <span>Phí dịch vụ định kỳ</span>
+                    <span>{estService.toLocaleString('vi-VN')} đ</span>
+                  </div>
+                  <div className="border-t border-white/15 pt-3 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-cyan-200">Tổng ước tính TrueRent / tháng</span>
+                    <span className="text-2xl font-extrabold text-white">{estTotal.toLocaleString('vi-VN')} đ</span>
+                  </div>
+                </div>
               </Card>
             </div>
           </div>
         </div>
       </section>
 
-      {/* F. TIN CẬY VÀ MINH BẠCH */}
-      <section id="trust" className="scroll-mt-16 py-16 bg-white border-b border-slate-200">
+      {/* 7. DÀNH CHO CHỦ TRỌ & ĐỘI NGŨ VẬN HÀNH (Rich Navy Split Showcase) */}
+      <section id="landlord-section" className="scroll-mt-16 py-16 sm:py-20 bg-gradient-to-br from-[#091A2B] via-[#0F2942] to-[#134263] text-white">
         <div className="page-container">
-          <div className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
-              Tin cậy và minh bạch dữ liệu
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">
-              Mọi thao tác thay đổi dữ liệu khu trọ và phân quyền cộng tác viên đều được kiểm soát theo vai trò.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card>
-              <ShieldCheckIcon className="w-6 h-6 text-teal-600 mb-3" />
-              <h3 className="font-bold text-slate-900 mb-1.5">Kiểm soát quyền sở hữu</h3>
-              <p className="text-sm text-slate-600">
-                Chỉ chủ trọ sở hữu khu trọ mới có quyền chỉnh sửa, ngưng hoạt động hoặc cấu hình tài khoản ngân hàng.
-              </p>
-            </Card>
-            <Card>
-              <UsersIcon className="w-6 h-6 text-teal-600 mb-3" />
-              <h3 className="font-bold text-slate-900 mb-1.5">Cộng tác viên đúng phạm vi</h3>
-              <p className="text-sm text-slate-600">
-                Cộng tác viên chỉ xem được nguồn phòng thuộc khu trọ đã được chủ trọ cấp phép trên hệ thống.
-              </p>
-            </Card>
-            <Card>
-              <CheckCircleIcon className="w-6 h-6 text-teal-600 mb-3" />
-              <h3 className="font-bold text-slate-900 mb-1.5">Trạng thái phòng cập nhật</h3>
-              <p className="text-sm text-slate-600">
-                Theo dõi trực tiếp các khu trọ đang hoạt động hoặc ngưng hoạt động từ dữ liệu MySQL thực tế.
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* G. DÀNH CHO CHỦ TRỌ (Dark Navy Section) */}
-      <section id="landlord-section" className="scroll-mt-16 py-16 bg-[#0F2942] text-white">
-        <div className="page-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8">
-              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-teal-300 mb-2">
-                Dành cho Chủ trọ
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold mb-3">
-                Quản lý khu trọ, cấu hình điện nước và đội ngũ cộng tác viên
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <Badge label="Dành cho Chủ trọ & Cộng tác viên" variant="cyan" />
+              <h2 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
+                Vận hành toàn bộ khu trọ trên một nền tảng SaaS thực tế
               </h2>
-              <p className="text-slate-300 text-sm sm:text-base max-w-2xl mb-6">
-                Các chức năng quản lý khu trọ, giá điện, giá nước, phí dịch vụ, tài khoản ngân hàng
-                và phân quyền cộng tác viên đã kết nối trực tiếp với MySQL và sẵn sàng sử dụng.
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Từ quản lý khu trọ, phòng, tài sản bàn giao, hợp đồng cư dân đến chốt điện nước và phát hành hóa đơn — tất cả đã kết nối trực tiếp MySQL và kiểm thử nghiệm thu hoàn chỉnh.
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 pt-2">
                 <Link
                   to={landlordTarget}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-semibold text-sm transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-[#091A2B] font-bold text-sm transition-colors shadow-lg"
                 >
                   <GridIcon className="w-4 h-4" />
                   <span>{user ? 'Mở Dashboard quản lý' : 'Đăng nhập Chủ trọ'}</span>
@@ -392,35 +640,67 @@ export default function HomePage() {
                 {!user && (
                   <Link
                     to="/signup"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm transition-colors"
                   >
-                    Tạo tài khoản mới
+                    Tạo tài khoản miễn phí
                   </Link>
                 )}
               </div>
             </div>
-            <div className="lg:col-span-4 grid grid-cols-2 gap-3 text-xs">
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10">
-                <BuildingIcon className="w-5 h-5 text-teal-300 mb-2" />
-                <p className="font-semibold">Khu trọ</p>
-                <p className="text-slate-300 mt-0.5">Đã hoạt động</p>
-              </div>
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10">
-                <BoltIcon className="w-5 h-5 text-teal-300 mb-2" />
-                <p className="font-semibold">Điện & Nước</p>
-                <p className="text-slate-300 mt-0.5">Đã hoạt động</p>
-              </div>
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10">
-                <FileTextIcon className="w-5 h-5 text-slate-400 mb-2" />
-                <p className="font-semibold">Hợp đồng</p>
-                <p className="text-slate-400 mt-0.5">Sprint 05</p>
-              </div>
-              <div className="bg-white/10 rounded-xl p-4 border border-white/10">
-                <BarChartIcon className="w-5 h-5 text-slate-400 mb-2" />
-                <p className="font-semibold">Hóa đơn VietQR</p>
-                <p className="text-slate-400 mt-0.5">Sprint 07–08</p>
-              </div>
+
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {LANDLORD_LIVE_MODULES.map((m) => {
+                const Icon = m.icon
+                return (
+                  <div
+                    key={m.name}
+                    className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 hover:bg-white/15 transition-colors"
+                  >
+                    <div className="flex items-center justify-between mb-2.5">
+                      <Icon className="w-5 h-5 text-cyan-300" />
+                      <Badge label={m.live ? 'Hoạt động' : 'Sprint 08'} variant={m.live ? 'success' : 'warning'} />
+                    </div>
+                    <p className="text-sm font-bold text-white">{m.name}</p>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{m.detail}</p>
+                  </div>
+                )
+              })}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. TIN CẬY, BẢO MẬT & FINAL CTA */}
+      <section id="trust" className="scroll-mt-16 py-16 bg-white">
+        <div className="page-container space-y-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card hover className="!p-6">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center mb-4">
+                <ShieldCheckIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-1.5">Kiểm soát quyền sở hữu nghiêm ngặt</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Mọi thao tác khu trọ, phòng, hợp đồng và hóa đơn đều kiểm tra ownership trực tiếp trên máy chủ.
+              </p>
+            </Card>
+            <Card hover className="!p-6">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center mb-4">
+                <UsersIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-1.5">Phân quyền cộng tác viên đúng phạm vi</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                CTV chỉ xem danh sách phòng trống tại khu trọ được cấp phép, không thể đọc hợp đồng hay dữ liệu khách thuê.
+              </p>
+            </Card>
+            <Card hover className="!p-6">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center mb-4">
+                <CheckCircleIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-1.5">Dữ liệu tài chính chuẩn hóa DECIMAL</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Hóa đơn lưu trữ chuẩn DECIMAL(12,2), khóa snapshot bất biến và bảo vệ chống trùng kỳ hiệu lực ở mức CSDL.
+              </p>
+            </Card>
           </div>
         </div>
       </section>

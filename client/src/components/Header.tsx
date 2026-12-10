@@ -132,25 +132,29 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                       ))}
                     </ul>
                   </div>
-                  <div className="bg-slate-50 rounded-xl p-3.5 flex flex-col justify-between">
-                    <div>
-                      <div className="mb-2">
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex flex-col justify-between">
+                    <div className="relative h-24 overflow-hidden">
+                      <img src="/images/cat-mini-apt.jpg" alt="Không gian phòng trọ TrọMate" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/70 to-transparent" />
+                      <div className="absolute top-2 left-2">
                         <Badge label="Đang phát triển" variant="warning" />
                       </div>
+                    </div>
+                    <div className="p-3">
                       <p className="text-sm font-semibold text-slate-900 mb-1">
                         Marketplace tìm phòng
                       </p>
                       <p className="text-xs text-slate-600 leading-relaxed">
                         Tìm kiếm theo bản đồ và lọc giá thuê thuộc kế hoạch Sprint 11.
                       </p>
+                      <Link
+                        to="/tim-phong"
+                        onClick={() => setOpenMenu(null)}
+                        className="text-xs font-semibold text-cyan-700 hover:underline mt-2.5 inline-block"
+                      >
+                        Mở bộ lọc tìm phòng →
+                      </Link>
                     </div>
-                    <Link
-                      to="/tim-phong"
-                      onClick={() => setOpenMenu(null)}
-                      className="text-xs font-semibold text-teal-700 hover:underline mt-3 inline-block"
-                    >
-                      Mở bộ lọc tìm phòng →
-                    </Link>
                   </div>
                 </div>
               )}
