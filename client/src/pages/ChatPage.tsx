@@ -272,8 +272,13 @@ export default function ChatPage() {
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-sm text-slate-900 truncate">
-                            {conv.otherUser?.fullName || 'Người dùng'}
+                          <span className="font-bold text-sm text-slate-900 truncate flex items-center gap-1.5">
+                            {(conv.isDemoConversation || conv.post.isDemo) && (
+                              <span className="shrink-0">
+                                <Badge label="DEMO" variant="warning" />
+                              </span>
+                            )}
+                            <span className="truncate">{conv.otherUser?.fullName || 'Người dùng'}</span>
                           </span>
                           {(conv.unreadCount ?? 0) > 0 && (
                             <span className="rounded-full bg-cyan-600 text-white text-[11px] font-bold px-2 py-0.5">
@@ -355,6 +360,21 @@ export default function ChatPage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Demo Sandbox Isolation Banner */}
+                  {(activeConv.isDemoConversation || activeConv.post.isDemo) && (
+                    <div
+                      role="note"
+                      className="mt-2.5 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 flex items-start sm:items-center gap-2.5"
+                    >
+                      <span className="shrink-0">
+                        <Badge label="DEMO" variant="warning" />
+                      </span>
+                      <span>
+                        Cuộc hội thoại minh họa — tin nhắn chỉ lưu trong tài khoản chủ nhà mẫu cô lập, không gửi đến người dùng thật.
+                      </span>
+                    </div>
+                  )}
 
                   {/* Message List */}
                   <div className="flex-1 overflow-y-auto py-4 space-y-3 pr-1">

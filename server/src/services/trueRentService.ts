@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../index.js'
+import { isDemoModeEnabled } from '../utils/demoMode.js'
 import { dec, lineAmount, plainMoney, roundQuantity, roundVnd, sumMoney } from '../utils/money.js'
 import { PostActor, PostServiceError } from './postService.js'
 
@@ -103,6 +104,7 @@ export async function estimatePostTrueRent(
       authorId: true,
       roomId: true,
       type: true,
+      isDemo: true,
       title: true,
       status: true,
       moderationStatus: true,
@@ -143,7 +145,8 @@ export async function estimatePostTrueRent(
   const isPubliclyVisible =
     post.status === 'PUBLISHED' &&
     post.moderationStatus === 'APPROVED' &&
-    (!post.room || (!post.room.isHidden && post.room.house.status === 'ACTIVE'))
+    (!post.room || (!post.room.isHidden && post.room.house.status === 'ACTIVE')) &&
+    (!post.isDemo || isDemoModeEnabled())
 
   if (!isPubliclyVisible && !isAuthorOrAdmin) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Bài đăng không còn hiển thị công khai')

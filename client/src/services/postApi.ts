@@ -9,6 +9,9 @@ export interface MarketplacePost {
   authorId: number
   roomId: number | null
   type: PostType
+  isDemo?: boolean
+  detectedArea?: string | null
+  detectedAreaCode?: string | null
   title: string
   content: string
   price: number | null
@@ -90,8 +93,42 @@ export interface PublicFeedResponse {
   total: number
   page: number
   limit: number
+  totalPages?: number
   hasMore: boolean
   nextCursor: number | null
+  demoMode?: boolean
+}
+
+export interface HcmcDistrictStat {
+  code: string
+  name: string
+  shortLabel: string
+  zone: 'CENTRAL' | 'EAST_THUDUC' | 'SOUTH' | 'NORTH_WEST' | 'SUBURBAN'
+  zoneLabel: string
+  legacyNote: string
+  wards2025: string[]
+  highlights: string
+  centerLat: number
+  centerLng: number
+  count: number
+  demoCount: number
+  realCount: number
+  minPrice: number | null
+  maxPrice: number | null
+}
+
+export interface HcmcDistrictDiscoveryResponse {
+  demoMode: boolean
+  totalListings: number
+  totalDemoListings: number
+  totalRealListings: number
+  areas: HcmcDistrictStat[]
+}
+
+export interface RelatedPostsResponse {
+  areaName: string | null
+  sameArea: MarketplacePost[]
+  similarPrice: MarketplacePost[]
 }
 
 export function priceRangeFromPreset(preset: string): { minPrice?: number; maxPrice?: number } {
@@ -126,6 +163,16 @@ export function areaRangeFromPreset(preset: string): { minArea?: number; maxArea
 
 export async function fetchPublicPosts(params: Record<string, string | number | undefined>) {
   const res = await axios.get<{ data: PublicFeedResponse }>('/api/v1/posts', { params })
+  return res.data.data
+}
+
+export async function fetchHcmcDistrictDiscoveryApi() {
+  const res = await axios.get<{ data: HcmcDistrictDiscoveryResponse }>('/api/v1/posts/districts')
+  return res.data.data
+}
+
+export async function fetchRelatedPostsApi(postId: number) {
+  const res = await axios.get<{ data: RelatedPostsResponse }>(`/api/v1/posts/${postId}/related`)
   return res.data.data
 }
 

@@ -7,7 +7,9 @@ import {
   createPost,
   deleteComment,
   geocodeSearch,
+  getHcmcDistrictDiscovery,
   getPostDetail,
+  getRelatedPosts,
   getSyncedRoomPhoto,
   listComments,
   listEligibleRoomsForPosting,
@@ -103,6 +105,7 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
         region: typeof req.query.region === 'string' ? req.query.region : undefined,
         type: typeof req.query.type === 'string' ? req.query.type : undefined,
         roomType: typeof req.query.roomType === 'string' ? req.query.roomType : undefined,
+        roomStatus: typeof req.query.roomStatus === 'string' ? req.query.roomStatus : undefined,
         minPrice: typeof req.query.minPrice === 'string' ? req.query.minPrice : undefined,
         maxPrice: typeof req.query.maxPrice === 'string' ? req.query.maxPrice : undefined,
         minArea: typeof req.query.minArea === 'string' ? req.query.minArea : undefined,
@@ -118,6 +121,16 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
       },
       viewer?.id
     )
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Live HCMC district & 2025–2026 ward discovery summary
+router.get('/districts', async (_req: Request, res: Response) => {
+  try {
+    const data = await getHcmcDistrictDiscovery()
     return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)
@@ -200,6 +213,18 @@ router.get('/:id', optionalAuth, async (req: Request, res: Response) => {
     const viewer = (req as AuthRequest).user
     const post = await getPostDetail(id, viewer)
     return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Related listings in the same area & similar monthly rent (±25%)
+router.get('/:id/related', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const data = await getRelatedPosts(id, viewer?.id)
+    return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)
   }

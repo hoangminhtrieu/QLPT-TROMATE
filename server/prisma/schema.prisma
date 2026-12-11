@@ -73,6 +73,7 @@ model House {
   bankAccountNo String?  @map("bank_account_no") @db.VarChar(50)
   bankCode      String?  @map("bank_code") @db.VarChar(20)
   status        String   @default("ACTIVE") @db.VarChar(20)
+  isDemo        Boolean  @default(false) @map("is_demo")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -82,6 +83,7 @@ model House {
   serviceFees   ServiceFee[]
   utilityMeters UtilityMeter[]
 
+  @@index([isDemo])
   @@map("house")
 }
 
@@ -570,6 +572,7 @@ model Post {
   needsUpdateReason String?  @map("needs_update_reason") @db.VarChar(255)
   syncSnapshot     Json?     @map("sync_snapshot")
   referralCode     String?   @unique @map("referral_code") @db.VarChar(40)
+  isDemo           Boolean   @default(false) @map("is_demo")
   likesCount       Int       @default(0) @map("likes_count")
   savesCount       Int       @default(0) @map("saves_count")
   commentsCount    Int       @default(0) @map("comments_count")
@@ -592,6 +595,7 @@ model Post {
   @@index([roomId])
   @@index([price])
   @@index([latitude, longitude])
+  @@index([isDemo, status, moderationStatus])
   @@map("post")
 }
 

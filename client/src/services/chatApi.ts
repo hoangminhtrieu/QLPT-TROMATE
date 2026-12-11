@@ -18,7 +18,9 @@ export interface ChatConversationItem {
     price: number | null
     location: string
     status?: string
+    isDemo?: boolean
   }
+  isDemoConversation?: boolean
   otherUser: {
     id: number
     fullName: string

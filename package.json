@@ -18,6 +18,9 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "demo:seed": "npm run demo:seed --workspace=server",
+    "demo:clean": "npm run demo:clean --workspace=server",
+    "demo:status": "npm run demo:status --workspace=server",
     "clean": "npm run clean --workspaces && rimraf node_modules"
   },
   "devDependencies": {

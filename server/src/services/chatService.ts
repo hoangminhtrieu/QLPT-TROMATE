@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { DEMO_EMAIL_DOMAIN, isDemoModeEnabled } from '../utils/demoMode.js'
 import { PostActor, PostServiceError, sanitizePlainText } from './postService.js'
 
 const prisma = new PrismaClient()
@@ -20,7 +21,7 @@ async function assertConversationMember(actor: PostActor, conversationId: number
   const conv = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: {
-      post: { select: { id: true, title: true, price: true, location: true, status: true } },
+      post: { select: { id: true, title: true, price: true, location: true, status: true, isDemo: true } },
     },
   })
   if (!conv) {
@@ -38,10 +39,26 @@ async function assertConversationMember(actor: PostActor, conversationId: number
 export async function startOrGetConversation(actor: PostActor, postId: number) {
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, title: true, status: true, price: true, location: true },
+    select: {
+      id: true,
+      authorId: true,
+      title: true,
+      status: true,
+      price: true,
+      location: true,
+      isDemo: true,
+      author: { select: { email: true } },
+    },
   })
-  if (!post || (post.status !== 'PUBLISHED' && post.authorId !== actor.id)) {
+  if (
+    !post ||
+    (post.status !== 'PUBLISHED' && post.authorId !== actor.id) ||
+    (post.isDemo && !isDemoModeEnabled())
+  ) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Không tìm thấy bài đăng công khai để bắt đầu hội thoại')
+  }
+  if (post.isDemo && !post.author.email.toLowerCase().endsWith(DEMO_EMAIL_DOMAIN)) {
+    throw new PostServiceError(400, 'DEMO_CHAT_ISOLATION', 'Tin đăng DEMO chỉ cho phép nhắn tin tới tài khoản mẫu cô lập')
   }
   if (post.authorId === actor.id) {
     throw new PostServiceError(400, 'CANNOT_CHAT_SELF', 'Bạn không thể tự tạo hội thoại với chính mình')
@@ -87,7 +104,9 @@ export async function startOrGetConversation(actor: PostActor, postId: number) {
       title: post.title,
       price: post.price !== null ? Number(post.price) : null,
       location: post.location,
+      isDemo: Boolean(post.isDemo),
     },
+    isDemoConversation: Boolean(post.isDemo),
     otherUser,
     isBlocked: false,
   }
@@ -113,7 +132,7 @@ export async function listInbox(actor: PostActor, page = 1, limit = 20) {
       skip: (safePage - 1) * safeLimit,
       take: safeLimit,
       include: {
-        post: { select: { id: true, title: true, price: true, location: true, status: true } },
+        post: { select: { id: true, title: true, price: true, location: true, status: true, isDemo: true } },
         messages: {
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -188,7 +207,9 @@ export async function listInbox(actor: PostActor, page = 1, limit = 20) {
         price: c.post.price !== null ? Number(c.post.price) : null,
         location: c.post.location,
         status: c.post.status,
+        isDemo: Boolean(c.post.isDemo),
       },
+      isDemoConversation: Boolean(c.post.isDemo),
       otherUser: userMap.get(otherId) || { id: otherId, fullName: `Người dùng #${otherId}`, avatarUrl: null },
       lastMessage: c.messages[0] || null,
       unreadCount: unreadMap.get(c.id) || 0,
@@ -239,7 +260,9 @@ export async function getConversationMessages(actor: PostActor, conversationId: 
         title: conv.post.title,
         price: conv.post.price !== null ? Number(conv.post.price) : null,
         location: conv.post.location,
+        isDemo: Boolean(conv.post.isDemo),
       },
+      isDemoConversation: Boolean(conv.post.isDemo),
       otherUser,
       isBlocked: blocked,
     },

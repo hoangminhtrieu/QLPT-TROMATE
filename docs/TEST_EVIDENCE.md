@@ -1520,3 +1520,23 @@ Ngày 2026-12-11, DB test cô lập `127.0.0.1:3307` (`tromate_test`), migration
 | Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
 | Lint / Typecheck / Build | PASS (`exit=0`) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Chrome CDP Browser E2E (Desktop `1440×900` & Mobile `390×844`) | PASS **12/12**, `0` tràn ngang, `0` lỗi JS/network | Chọn tin thật trên `HomePage` (`4.490.000` định kỳ / `8.490.000` tháng đầu); `PostDetailPage` banner đồng bộ hợp đồng, preset `150 kWh · 10 m³` → `4.795.000` / `8.795.000`, cảnh báo `Không phải hóa đơn`, 2 điều khoản thiếu + sao chép câu hỏi, checklist `3/6` bền vững sau tải lại + nút Đặt lại |
+
+## Premium Marketplace Redesign + 300 HCMC Demo Data (2026-12-11)
+
+Ngày 2026-12-11, kiểm chứng trên MySQL test cô lập `127.0.0.1:3307` (`tromate_test`) trước, sau đó kiểm tra bảo toàn dữ liệu thật trên MySQL phát triển `127.0.0.1:3306` (`tromate`: `realUsers=3, realHouses=3` trước và sau seed khớp tuyệt đối). Migration #29 `20261211170000_demo_mode_flag` áp dụng không phá hủy trên cả hai DB.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Seed 300 phòng TP.HCM, Idempotency, Production Gating & Safe Cleanup | PASS **5/5** | `server/src/test/marketplaceDemoAndRedesign.test.ts`: `300` phòng & `300` bài đăng phủ đủ `22/22` khu vực TP.HCM (`9–24` phòng/khu vực, giá `1.0–12.0` triệu); chạy seed lần 2 giữ đúng `300` không trùng; `0` SĐT người thật, `0` xác minh admin giả, `0` hợp đồng/hóa đơn/thanh toán giả; lọc `Quận 1` không lẫn `Quận 10/11/12`; lọc `TP Thủ Đức` và phường mới `Phường Tân Hưng` chính xác; `ENABLE_DEMO_DATA=false` và `NODE_ENV=production` ẩn 100% tin `DEMO` nhưng giữ nguyên tin thật; `cleanHcmcDemoData` xóa đúng `300` bài/`54` khu nhà/`6` tài khoản mẫu và giữ nguyên dữ liệu thật |
+| Full Server Vitest Suite | PASS **310/310** (35 file) | `npm run test:isolated -- --no-file-parallelism` |
+| Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Chrome CDP Visual & Functional E2E (`1440×900` & `390×844`) | PASS **12/12**, `0` tràn ngang mobile, `0` JS/network error | Danh bạ 22 khu vực TP.HCM + phường/xã 2025–2026 trên `HomePage`; lọc `Quận 7` (`18` tin), `TP Thủ Đức` (`24` tin), `Phường Tân Hưng`; lọc giá `3–5 triệu` + diện tích `20–35 m²` + sắp xếp giá tăng dần; bản đồ Split-View; trang chi tiết 70/30 + Lightbox (`Ảnh 2 / 4`) + nút Chia sẻ + TrueRent + bản đồ vị trí minh họa Leaflet + tin liên quan cùng khu vực & cùng mức giá + hội thoại `DEMO` cô lập |
+
+**Phân bổ dữ liệu mẫu `[DEMO]` (300 phòng / 300 tin đăng):**
+- **Theo 22 khu vực TP.HCM:** TP Thủ Đức (Quận 2, Quận 9, Thủ Đức cũ): `24`; Quận 7: `18`; Bình Thạnh: `18`; Gò Vấp: `16`; Tân Bình: `16`; Quận 1: `15`; Quận 10: `15`; Quận 3: `14`; Phú Nhuận: `14`; Tân Phú: `14`; Quận 12: `14`; Bình Tân: `13`; Quận 8: `13`; Quận 4: `12`; Quận 5: `12`; Quận 6: `11`; Quận 11: `11`; Nhà Bè: `11`; Bình Chánh: `11`; Hóc Môn: `10`; Củ Chi: `9`; Cần Giờ: `9` (Tổng = **300**).
+- **Theo phân khúc giá thuê:** Dưới 3 triệu: `100` tin; 3 – 5 triệu: `76` tin; 5 – 8 triệu: `73` tin; Trên 8 – 12 triệu: `51` tin (Tổng = **300**).
+- **Quản trị Demo Mode:** đặt `ENABLE_DEMO_DATA=false` để ẩn toàn bộ dữ liệu mẫu ngay lập tức (mặc định `false` khi `NODE_ENV=production`); `npm run demo:seed` để nạp mẫu idempotent; `npm run demo:clean` để xóa riêng dữ liệu mẫu.
+- **Đối chiếu ảnh chụp Trước → Sau (lưu trong thư mục artifacts):**
+  - Trước nâng cấp: `before_home.png`, `before_findrooms.png`, `before_postdetail.png`.
+  - Sau nâng cấp: `after_home_districts.png`, `after_home_featured_listings.png`, `after_findrooms_districts.png`, `after_findrooms_splitmap.png`, `after_postdetail_gallery_sidebar.png`, `after_postdetail_lightbox.png`, `after_postdetail_map_related.png`, `after_demo_chat_isolated.png`, `after_mobile_findrooms.png`, `after_mobile_postdetail.png`.

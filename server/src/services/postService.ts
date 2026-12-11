@@ -1,4 +1,10 @@
 import { spatialBoundingBox } from '../utils/geo.js'
+import { isDemoModeEnabled } from '../utils/demoMode.js'
+import {
+  detectHcmcAreaFromLocation,
+  HCMC_AREAS,
+  resolveHcmcRegionTokens,
+} from '../utils/hcmcAreas.js'
 import { Prisma, PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
@@ -245,12 +251,16 @@ function serializePost(
   )
   const distMeters = viewerState?.distanceMap?.get(post.id)
   const distanceKm = distMeters !== undefined ? Number((distMeters / 1000).toFixed(1)) : null
+  const detectedArea = detectHcmcAreaFromLocation(post.location || post.room?.house.address || '')
 
   return {
     id: post.id,
     authorId: post.authorId,
     roomId: post.roomId,
     type: post.type,
+    isDemo: Boolean(post.isDemo),
+    detectedArea: detectedArea?.name ?? null,
+    detectedAreaCode: detectedArea?.code ?? null,
     title: post.title,
     content: post.content,
     price: post.price !== null ? Number(post.price) : null,
@@ -700,6 +710,7 @@ export async function listPublicPosts(
     region?: string
     type?: string
     roomType?: string
+    roomStatus?: string
     minPrice?: string | number
     maxPrice?: string | number
     minArea?: string | number
@@ -715,6 +726,7 @@ export async function listPublicPosts(
   },
   viewerId?: number
 ) {
+  const demoEnabled = isDemoModeEnabled()
   const limitRaw = query.limit !== undefined ? Number(query.limit) : 12
   if (!Number.isInteger(limitRaw) || limitRaw < 1 || limitRaw > 50) {
     throw new PostServiceError(400, 'INVALID_LIMIT', 'limit phải là số nguyên từ 1 đến 50')
@@ -751,6 +763,21 @@ export async function listPublicPosts(
     },
   ]
 
+  if (!demoEnabled) {
+    andConditions.push({ isDemo: false })
+  }
+
+  if (query.roomStatus && query.roomStatus.trim().toUpperCase() === 'AVAILABLE') {
+    andConditions.push({
+      room: {
+        isHidden: false,
+        status: 'AVAILABLE',
+        house: { status: 'ACTIVE' },
+        contracts: { none: { status: 'ACTIVE' } },
+      },
+    })
+  }
+
   if (query.type && POST_TYPES.includes(query.type.toUpperCase() as PostType)) {
     andConditions.push({ type: query.type.toUpperCase() })
   }
@@ -761,11 +788,12 @@ export async function listPublicPosts(
 
   const loc = (query.location || query.region || '').trim()
   if (loc) {
+    const tokens = resolveHcmcRegionTokens(loc)
     andConditions.push({
-      OR: [
-        { location: { contains: loc } },
-        { room: { house: { address: { contains: loc } } } },
-      ],
+      OR: tokens.flatMap((tok) => [
+        { location: { contains: tok } },
+        { room: { house: { address: { contains: tok } } } },
+      ]),
     })
   }
 
@@ -832,6 +860,7 @@ export async function listPublicPosts(
       LEFT JOIN house h ON r.house_id = h.id
       WHERE p.status = 'PUBLISHED'
         AND p.moderation_status = 'APPROVED'
+        AND (${demoEnabled ? 1 : 0} = 1 OR p.is_demo = 0)
         AND COALESCE(p.latitude, h.latitude) IS NOT NULL
         AND COALESCE(p.longitude, h.longitude) IS NOT NULL
         AND COALESCE(p.latitude, h.latitude) BETWEEN ${box.minLat} AND ${box.maxLat}
@@ -938,22 +967,21 @@ export async function listPublicPosts(
     total,
     page,
     limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
     hasMore,
     nextCursor,
+    demoMode: demoEnabled,
   }
 }
 
 // US-104: Address autocomplete with TTL cache & Vietnam fallback
 const GEOCODE_CACHE = new Map<string, { expiresAt: number; items: Array<{ label: string; lat: number; lng: number }> }>()
 const FALLBACK_PLACES = [
-  { label: 'Quận 7, TP. Hồ Chí Minh', lat: 10.7340, lng: 106.7218 },
-  { label: 'Quận Bình Thạnh, TP. Hồ Chí Minh', lat: 10.8106, lng: 106.7091 },
-  { label: 'TP. Thủ Đức, TP. Hồ Chí Minh', lat: 10.8494, lng: 106.7537 },
-  { label: 'Quận 1, TP. Hồ Chí Minh', lat: 10.7757, lng: 106.7004 },
-  { label: 'Quận 3, TP. Hồ Chí Minh', lat: 10.7844, lng: 106.6844 },
-  { label: 'Quận Tân Bình, TP. Hồ Chí Minh', lat: 10.8015, lng: 106.6526 },
-  { label: 'Quận 10, TP. Hồ Chí Minh', lat: 10.7745, lng: 106.6679 },
-  { label: 'Quận Gò Vấp, TP. Hồ Chí Minh', lat: 10.8387, lng: 106.6653 },
+  ...HCMC_AREAS.map((a) => ({
+    label: `${a.name}, TP. Hồ Chí Minh (${a.wards2025.slice(0, 2).join(' · ')})`,
+    lat: a.centerLat,
+    lng: a.centerLng,
+  })),
   { label: 'Quận Cầu Giấy, Hà Nội', lat: 21.0362, lng: 105.7906 },
   { label: 'Quận Hải Châu, Đà Nẵng', lat: 16.0678, lng: 108.2208 },
 ]
@@ -1048,7 +1076,8 @@ export async function getPostDetail(postId: number, viewer?: PostActor) {
   const isPubliclyVisible =
     post.status === 'PUBLISHED' &&
     post.moderationStatus === 'APPROVED' &&
-    !linkedRoomUnavailable
+    !linkedRoomUnavailable &&
+    (!post.isDemo || isDemoModeEnabled())
 
   if (!isPubliclyVisible && !isAuthorOrAdmin) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Bài đăng không tồn tại hoặc đã bị ẩn')
@@ -1056,6 +1085,215 @@ export async function getPostDetail(postId: number, viewer?: PostActor) {
 
   const interactions = await getViewerInteractions([post.id], viewer?.id)
   return serializePost(post, interactions)
+}
+
+/**
+ * Live HCMC District & Ward Discovery summary (zero fabricated statistics).
+ * Aggregates actual public FOR_RENT listings across all 22 HCMC areas + TP Thủ Đức.
+ */
+export async function getHcmcDistrictDiscovery() {
+  const demoEnabled = isDemoModeEnabled()
+  const rows = await prisma.post.findMany({
+    where: {
+      type: 'FOR_RENT',
+      status: 'PUBLISHED',
+      moderationStatus: 'APPROVED',
+      ...(demoEnabled ? {} : { isDemo: false }),
+      OR: [
+        { roomId: null },
+        {
+          room: {
+            isHidden: false,
+            status: 'AVAILABLE',
+            house: { status: 'ACTIVE' },
+            contracts: { none: { status: 'ACTIVE' } },
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      location: true,
+      price: true,
+      isDemo: true,
+      room: { select: { house: { select: { address: true } } } },
+    },
+  })
+
+  const statsMap = new Map<
+    string,
+    { count: number; demoCount: number; realCount: number; minPrice: number | null; maxPrice: number | null }
+  >()
+  for (const area of HCMC_AREAS) {
+    statsMap.set(area.code, { count: 0, demoCount: 0, realCount: 0, minPrice: null, maxPrice: null })
+  }
+
+  let totalDemoListings = 0
+  let totalRealListings = 0
+
+  for (const row of rows) {
+    if (row.isDemo) totalDemoListings += 1
+    else totalRealListings += 1
+
+    const combined = `${row.location || ''} ${row.room?.house.address || ''}`
+    const detected = detectHcmcAreaFromLocation(combined)
+    if (!detected) continue
+
+    const entry = statsMap.get(detected.code)!
+    entry.count += 1
+    if (row.isDemo) entry.demoCount += 1
+    else entry.realCount += 1
+
+    if (row.price !== null) {
+      const p = Number(row.price)
+      if (Number.isFinite(p) && p > 0) {
+        entry.minPrice = entry.minPrice === null ? p : Math.min(entry.minPrice, p)
+        entry.maxPrice = entry.maxPrice === null ? p : Math.max(entry.maxPrice, p)
+      }
+    }
+  }
+
+  const areas = HCMC_AREAS.map((area) => {
+    const s = statsMap.get(area.code)!
+    return {
+      code: area.code,
+      name: area.name,
+      shortLabel: area.shortLabel,
+      zone: area.zone,
+      zoneLabel: area.zoneLabel,
+      legacyNote: area.legacyNote,
+      wards2025: area.wards2025,
+      highlights: area.highlights,
+      centerLat: area.centerLat,
+      centerLng: area.centerLng,
+      count: s.count,
+      demoCount: s.demoCount,
+      realCount: s.realCount,
+      minPrice: s.minPrice,
+      maxPrice: s.maxPrice,
+    }
+  })
+
+  return {
+    demoMode: demoEnabled,
+    totalListings: rows.length,
+    totalDemoListings,
+    totalRealListings,
+    areas,
+  }
+}
+
+/**
+ * Related listings in the same HCMC area + Similar listings by monthly rent (±25%).
+ * Strictly respects public visibility, active AVAILABLE room rules, and Demo Mode gating.
+ */
+export async function getRelatedPosts(postId: number, viewerId?: number) {
+  const demoEnabled = isDemoModeEnabled()
+  const target = await prisma.post.findUnique({
+    where: { id: postId },
+    select: {
+      id: true,
+      location: true,
+      price: true,
+      isDemo: true,
+      status: true,
+      moderationStatus: true,
+      room: { select: { house: { select: { address: true } } } },
+    },
+  })
+
+  if (!target || (target.isDemo && !demoEnabled)) {
+    throw new PostServiceError(404, 'POST_NOT_FOUND', 'Không tìm thấy bài đăng')
+  }
+
+  const publicVisibilityAnd: Prisma.PostWhereInput[] = [
+    { id: { not: postId } },
+    { type: 'FOR_RENT' },
+    { status: 'PUBLISHED' },
+    { moderationStatus: 'APPROVED' },
+    ...(demoEnabled ? [] : [{ isDemo: false }]),
+    {
+      OR: [
+        { roomId: null },
+        {
+          room: {
+            isHidden: false,
+            status: 'AVAILABLE',
+            house: { status: 'ACTIVE' },
+            contracts: { none: { status: 'ACTIVE' } },
+          },
+        },
+      ],
+    },
+  ]
+
+  const detectedArea = detectHcmcAreaFromLocation(
+    `${target.location || ''} ${target.room?.house.address || ''}`
+  )
+  const areaTokens = detectedArea
+    ? resolveHcmcRegionTokens(detectedArea.name)
+    : target.location
+      ? [target.location.split(',')[0].trim()].filter(Boolean)
+      : []
+
+  const sameAreaRows =
+    areaTokens.length > 0
+      ? await prisma.post.findMany({
+          where: {
+            AND: [
+              ...publicVisibilityAnd,
+              {
+                OR: areaTokens.flatMap((tok) => [
+                  { location: { contains: tok } },
+                  { room: { house: { address: { contains: tok } } } },
+                ]),
+              },
+            ],
+          },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+          take: 6,
+          include: PUBLIC_POST_INCLUDE,
+        })
+      : []
+
+  const sameAreaIdSet = new Set(sameAreaRows.map((p) => p.id))
+  let similarPriceRows: RawPostWithRelations[] = []
+
+  if (target.price !== null && Number(target.price) > 0) {
+    const basePrice = Number(target.price)
+    const minP = new Prisma.Decimal(Math.max(100_000, Math.round(basePrice * 0.75)).toFixed(2))
+    const maxP = new Prisma.Decimal(Math.round(basePrice * 1.25).toFixed(2))
+    const excludedIds = [postId, ...Array.from(sameAreaIdSet)]
+
+    const candidates = await prisma.post.findMany({
+      where: {
+        AND: [
+          ...publicVisibilityAnd,
+          { id: { notIn: excludedIds } },
+          { price: { gte: minP, lte: maxP } },
+        ],
+      },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      take: 18,
+      include: PUBLIC_POST_INCLUDE,
+    })
+
+    similarPriceRows = candidates
+      .sort(
+        (a, b) =>
+          Math.abs(Number(a.price ?? 0) - basePrice) - Math.abs(Number(b.price ?? 0) - basePrice)
+      )
+      .slice(0, 6)
+  }
+
+  const allIds = [...sameAreaRows.map((p) => p.id), ...similarPriceRows.map((p) => p.id)]
+  const interactions = await getViewerInteractions(allIds, viewerId)
+
+  return {
+    areaName: detectedArea?.name ?? null,
+    sameArea: sameAreaRows.map((p) => serializePost(p, interactions)),
+    similarPrice: similarPriceRows.map((p) => serializePost(p, interactions)),
+  }
 }
 
 /**
@@ -1352,13 +1590,14 @@ export async function listEligibleRoomsForPosting(actor: PostActor) {
   const where: Prisma.RoomWhereInput = {
     isHidden: false,
     status: 'AVAILABLE',
-    house: { status: 'ACTIVE' },
+    house: { status: 'ACTIVE', isDemo: false },
     contracts: { none: { status: 'ACTIVE' } },
   }
 
   if (!isAdmin) {
     where.house = {
       status: 'ACTIVE',
+      isDemo: false,
       OR: [
         { ownerId: actor.id },
         { collaborators: { some: { userId: actor.id, status: 'ACTIVE' } } },

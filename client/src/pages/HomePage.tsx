@@ -5,11 +5,14 @@ import Card from '../components/Card'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import ListingCard from '../components/ListingCard'
+import DistrictDiscoverySection from '../components/DistrictDiscoverySection'
 import Skeleton from '../components/Skeleton'
 import {
   estimatePostTrueRentApi,
   fetchPublicPosts,
   MarketplacePost,
+  toggleLikeApi,
+  toggleSaveApi,
   TrueRentEstimateData,
 } from '../services/postApi'
 import {
@@ -35,7 +38,7 @@ const ROOM_CATEGORIES = [
     title: 'Phòng đơn',
     subtitle: 'Tối ưu ngân sách sinh viên & người đi làm',
     desc: 'Không gian gọn gàng, điện nước chốt công tơ riêng theo từng kỳ.',
-    image: '/images/hero-residence.jpg',
+    image: '/images/room-student.jpg',
     imagePos: 'object-center',
     icon: HomeIcon,
   },
@@ -44,8 +47,8 @@ const ROOM_CATEGORIES = [
     title: 'Studio',
     subtitle: 'Khép kín hiện đại, ngập ánh sáng tự nhiên',
     desc: 'Thiết kế mở gồm giường, bếp nhỏ và khu vệ sinh riêng biệt.',
-    image: '/images/cat-mini-apt.jpg',
-    imagePos: 'object-left',
+    image: '/images/room-studio.jpg',
+    imagePos: 'object-center',
     icon: KeyIcon,
   },
   {
@@ -62,7 +65,7 @@ const ROOM_CATEGORIES = [
     title: 'Phòng ở ghép',
     subtitle: 'Chia sẻ chi phí minh bạch theo đầu người',
     desc: 'Hợp đồng ghi nhận đầy đủ người ở cùng và phân bổ chi phí rõ ràng.',
-    image: '/images/hero-proptech.jpg',
+    image: '/images/room-shared.jpg',
     imagePos: 'object-center',
     icon: UsersIcon,
   },
@@ -82,15 +85,15 @@ const FEATURED_DISTRICTS = [
     span: 'lg:col-span-6 min-h-[180px]',
   },
   {
-    name: 'Thủ Đức',
-    highlight: 'Khu Công nghệ cao · Làng Đại học Quốc gia',
-    image: '/images/hero-residence.jpg',
+    name: 'TP Thủ Đức',
+    highlight: 'Quận 2, Quận 9, Thủ Đức cũ · Khu Công nghệ cao · Làng ĐHQG',
+    image: '/images/room-loft.jpg',
     span: 'lg:col-span-3 min-h-[180px]',
   },
   {
     name: 'Quận 3 & Tân Bình',
     highlight: 'Khu dân cư trung tâm · Gần sân bay & văn phòng',
-    image: '/images/cat-mini-apt.jpg',
+    image: '/images/room-studio.jpg',
     span: 'lg:col-span-3 min-h-[180px]',
   },
 ]
@@ -174,13 +177,19 @@ export default function HomePage() {
   }, [pageLocation])
 
   const [featuredPosts, setFeaturedPosts] = useState<MarketplacePost[]>([])
+  const [totalPublicPosts, setTotalPublicPosts] = useState(0)
+  const [demoMode, setDemoMode] = useState(false)
   const [loadingPosts, setLoadingPosts] = useState(true)
 
   useEffect(() => {
     let cancelled = false
-    fetchPublicPosts({ type: 'FOR_RENT', limit: 6 })
+    fetchPublicPosts({ type: 'FOR_RENT', limit: 9 })
       .then((res) => {
-        if (!cancelled) setFeaturedPosts(res.items)
+        if (!cancelled) {
+          setFeaturedPosts(res.items)
+          setTotalPublicPosts(res.total)
+          setDemoMode(Boolean(res.demoMode))
+        }
       })
       .catch(() => {
         if (!cancelled) setFeaturedPosts([])
@@ -192,6 +201,30 @@ export default function HomePage() {
       cancelled = true
     }
   }, [])
+
+  async function handleHomeToggleLike(postId: number) {
+    if (!user) return navigate('/login')
+    try {
+      const res = await toggleLikeApi(postId)
+      setFeaturedPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, isLiked: res.liked, likesCount: res.likesCount } : p))
+      )
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleHomeToggleSave(postId: number) {
+    if (!user) return navigate('/login')
+    try {
+      const res = await toggleSaveApi(postId)
+      setFeaturedPosts((prev) =>
+        prev.map((p) => (p.id === postId ? { ...p, isSaved: res.saved, savesCount: res.savesCount } : p))
+      )
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
     const pid = Number(selectedLivePostId)
@@ -265,7 +298,7 @@ export default function HomePage() {
             {/* Quick Category Pills */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs font-medium text-slate-200 mr-1">Phổ biến:</span>
-              {['Phòng đơn', 'Studio', 'Căn hộ mini', 'Phòng ở ghép'].map((preset) => (
+              {['Phòng đơn', 'Phòng sinh viên', 'Phòng có gác', 'Studio', 'Căn hộ mini', 'Phòng ở ghép'].map((preset) => (
                 <button
                   key={preset}
                   type="button"
@@ -331,6 +364,8 @@ export default function HomePage() {
               >
                 <option value="">Tất cả loại phòng</option>
                 <option value="Phòng đơn">Phòng đơn</option>
+                <option value="Phòng sinh viên">Phòng sinh viên</option>
+                <option value="Phòng có gác">Phòng có gác</option>
                 <option value="Studio">Studio</option>
                 <option value="Căn hộ mini">Căn hộ mini</option>
                 <option value="Phòng ở ghép">Phòng ở ghép</option>
@@ -473,6 +508,10 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
+
+          <div className="mt-10 pt-8 border-t border-slate-200/80">
+            <DistrictDiscoverySection />
+          </div>
         </div>
       </section>
 
@@ -488,13 +527,16 @@ export default function HomePage() {
                 Tin phòng trọ mới đăng
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {demoMode && featuredPosts.some((p) => p.isDemo) && (
+                <Badge label={`DEMO MODE · ${totalPublicPosts} tin`} variant="warning" />
+              )}
               <Badge label="Đang hoạt động" variant="success" />
               <Link
                 to="/tim-phong"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F2942] hover:text-cyan-700"
               >
-                <span>Xem tất cả</span>
+                <span>Xem tất cả{totalPublicPosts > 0 ? ` (${totalPublicPosts})` : ''}</span>
                 <ChevronRightIcon className="w-4 h-4" />
               </Link>
             </div>
@@ -519,7 +561,12 @@ export default function HomePage() {
           ) : featuredPosts.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {featuredPosts.map((post) => (
-                <ListingCard key={post.id} post={post} />
+                <ListingCard
+                  key={post.id}
+                  post={post}
+                  onToggleLike={handleHomeToggleLike}
+                  onToggleSave={handleHomeToggleSave}
+                />
               ))}
             </div>
           ) : (

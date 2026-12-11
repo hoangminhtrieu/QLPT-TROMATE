@@ -837,3 +837,20 @@ None currently. Project has not started implementation.
   - **`US-129`:** Checklist an toàn 6 bước trước khi đặt cọc (RentSafe) trên `PostDetailPage`, lưu tiến độ theo từng bài đăng, tự động đánh dấu mục cần lưu ý khi bài đăng còn thiếu thông tin chi phí/điều khoản.
   - **`US-130`:** Kiểm toán minh bạch 8 hạng mục chi phí & điều khoản thuê, liệt kê rõ các mục chưa được cung cấp kèm tác động, câu hỏi gợi ý, nút **Sao chép câu hỏi** và **Nhắn tin hỏi người đăng ngay**.
 - **Kiểm thử & Tiến độ tổng:** Migration không phá hủy #28 (`20261211161500_phase1_truerent_terms`), server **305/305 PASS** (34 file, DB test `3307`), client **13/13 PASS**, `lint`/`typecheck`/`build` PASS, Chrome CDP Phase 1 E2E **12/12 PASS** (Desktop + Mobile `390px`). Tiến độ: **124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED (`US-121, 122, 125, 126, 128, 131, 132, 133, 134`)**. Chưa bắt đầu Phase 2.
+
+## Premium Marketplace Redesign + 300 HCMC Demo Data (2026-12-11)
+
+- **Thiết kế & Tham chiếu (Phase A–C):**
+  - Kết hợp ngôn ngữ thiết kế riêng của TrọMate (Navy `#0F2942` + Cyan + Meta Astryx `@astryxdesign/core`) với các bố cục thực dụng kiểu Origin UI (`origin-space/ui-experiments`): trang chi tiết hai cột **70% nội dung chính / 30% thẻ người đăng cố định** (`sticky`), thư viện ảnh Bento + Lightbox phóng to điều hướng phím mũi tên/nút Trước–Sau, thanh chỉ số nhanh & bảng điều kiện thuê, dự toán **TrueRent**, bản đồ vị trí minh họa **Leaflet** (vòng tròn bảo vệ riêng tư ~200m), các nút thao tác thật (**Nhắn tin**, **Lưu tin**, **Chia sẻ**, **Thích**, **Báo cáo**), mục **Phòng trọ liên quan cùng khu vực**, **Gợi ý tin tương tự theo mức giá (±25%)** và thanh CTA cố định đáy màn hình di động.
+  - Nâng cấp `/tim-phong` và `HomePage`: thẻ `ListingCard` đa ảnh (nút chuyển ảnh nhanh, chấm chỉ báo `1/N`, huy hiệu `DEMO`, trạng thái `Còn phòng`, mức cọc), lọc theo khu vực, giá, diện tích, loại phòng (`Phòng đơn`, `Phòng sinh viên`, `Phòng có gác`, `Studio`, `Căn hộ mini`, `Phòng ở ghép`), trạng thái phòng, tiện ích, sắp xếp giá tăng/giảm, chuyển đổi Lưới / Danh sách / Bản đồ Split-View, phân trang theo số trang và danh bạ **Khám phá phòng trọ theo khu vực TP.HCM** bao phủ **22 khu vực** (16 quận nội thành cũ + **TP Thủ Đức** [Quận 2, Quận 9, Thủ Đức cũ] + 5 huyện ngoại thành) song song với tên **phường/xã hành chính 2025–2026**.
+- **Hệ thống 300 phòng & tin đăng mẫu toàn TP.HCM (Phase D):**
+  - Migration không phá hủy #29 (`20261211170000_demo_mode_flag`: bổ sung cờ `is_demo` trên `house` và `post`).
+  - Seed idempotent (`npm run demo:seed`): tạo đúng **6 tài khoản chủ nhà mẫu cô lập** (`@demo.tromate.local`, không số điện thoại thật), **54 khu nhà mẫu**, **300 phòng `AVAILABLE`** và **300 bài đăng `FOR_RENT`** gắn nhãn `[DEMO]` trải đều 22 khu vực TP.HCM (`1.000.000 – 12.000.000 VND/tháng`, `Decimal`), dùng 8 ảnh nội thất/kiến trúc hợp pháp nội bộ (`/images/*.jpg`), cấu hình sẵn đơn giá điện/nước & phí dịch vụ để dự toán TrueRent chạy thật, **`0` hợp đồng / `0` hóa đơn / `0` thanh toán giả**, **`0` xác minh admin giả** (`moderatedBy = null`), không chạm dữ liệu thật và không trộn vào danh sách phòng đăng tin của chủ trọ thật.
+  - **Cách bật/tắt & dọn dữ liệu mẫu:**
+    - Tắt hiển thị tức thì (không cần xóa DB): đặt `ENABLE_DEMO_DATA=false` trong `.env` (trên `NODE_ENV=production`, hệ thống **mặc định tự động tắt** `ENABLE_DEMO_DATA` nếu không khai báo).
+    - Kiểm tra trạng thái dữ liệu mẫu: `npm run demo:status`
+    - Tạo/đồng bộ lại 300 phòng mẫu (idempotent): `npm run demo:seed`
+    - Xóa sạch **chỉ** dữ liệu mẫu `[DEMO]` (giữ nguyên 100% dữ liệu thật): `npm run demo:clean`
+- **Kiểm thử & Tiến độ Backlog (Phase E–F):**
+  - Server Vitest: **310/310 PASS** (35 file trên MySQL test cô lập `3307`, gồm bộ test mới `marketplaceDemoAndRedesign.test.ts` 5/5). Client Vitest: **13/13 PASS**. `lint` (`0` errors), `typecheck`, `build` PASS. Chrome CDP Browser E2E: **12/12 PASS** (Desktop `1440×900` & Mobile `390×844`, `0` tràn ngang, `0` lỗi JS/network).
+  - Giữ nguyên số lượng User Story chính thức (**124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED** — không tự ý đánh dấu thêm US `DONE`).
