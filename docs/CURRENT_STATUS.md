@@ -804,3 +804,11 @@ None currently. Project has not started implementation.
 - **Kiểm thử:** server **295/295 PASS** (31 file, DB test `3307`), client 12/12, `lint` 0 error, `typecheck` & `build` PASS, Chrome CDP E2E (desktop + mobile 390px) 12/12, E2E đa vai trò `releaseE2E.test.ts` 10/10, backup/restore `RESTORE VERIFIED` 44 bảng.
 - **Hiệu năng (đo thật, 300 req, concurrency 20):** xem [TEST_EVIDENCE](TEST_EVIDENCE.md#final-qa--release-readiness). Điểm nóng: tìm bán kính + tiện ích p50 398 ms.
 - **Chưa kiểm thử (NOT TESTED):** accessibility bằng công cụ chuyên dụng (chỉ có kiểm tra không tràn ngang mobile), stress trên hạ tầng thật, trust proxy/HTTPS production.
+## Final Stabilization & Release Gate (2026-12-11)
+
+- **Trạng thái phát hành: READY có điều kiện (demo/bảo vệ nội bộ); NOT READY cho production thật** vì: `US-040` PARTIAL (chưa có ảnh bàn giao thực tế), `US-120` PARTIAL (xung đột ID giữa `ProductBacklog.xlsx` và Sprint Backlog V4, chờ PO), chưa kiểm chứng `TRUST_PROXY`/HTTPS trên môi trường triển khai thật, rate limiter còn lưu trong bộ nhớ một tiến trình.
+- **Đã sửa:** thu hồi JWT khi xóa một phiên đơn lẻ (tombstone + `jti` duy nhất); `TRUST_PROXY` cấu hình được (mặc định tắt, từ chối `true`); tìm bán kính dùng bounding box bảo thủ + lọc tiện ích chỉ tải `{id, amenities}` (kết quả khớp brute-force 4/4); 7 ô nhập thiếu nhãn ở `/utilities`, `/invoices` (a11y); nâng `react-router-dom` 6.30.6 → 7.18.7 (`npm audit --omit=dev` = 0).
+- **US-040:** PARTIAL — AC chính thức đã có test PASS, nhưng không có ảnh bàn giao thực tế trong repo/DB; không tạo bằng chứng giả.
+- **US-120:** PARTIAL — AC V4 về kỹ thuật đã đạt, nhưng `ProductBacklog.xlsx` gán ID `US-120` cho story khác ("xem chi tiết từng loại xác minh của tin đăng (mới)", chưa triển khai) → cần Product Owner quyết định.
+- **Kiểm thử:** server **301/301** (33 file), client 12/12, lint/typecheck/build PASS, Chrome CDP E2E Sprint 08 11/11, 09 11/11, 10 9/9, 11 9/9, 12 12/12, accessibility 34 lượt trang (desktop + 390px) 0 vấn đề.
+- **Còn lại:** 19 cảnh báo `npm audit` ở devDependencies (vitest/vite/eslint, chỉ máy phát triển); Product Backlog `US-121..US-133` chưa phân Sprint, không triển khai.

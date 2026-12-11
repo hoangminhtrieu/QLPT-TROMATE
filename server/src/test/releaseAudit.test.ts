@@ -225,6 +225,30 @@ describe('Release audit — Sprint 02 acceptance criteria & security regressions
     expect((await http('/api/v1/auth/me', 'GET', undefined, { cookie: b.cookie })).status).toBe(401)
   })
 
+  it('US-019: revoking ONE session invalidates that session JWT immediately while the others keep working', async () => {
+    const a = await http('/api/v1/auth/login', 'POST', { email: landlord.email, password: PASSWORD })
+    const b = await http('/api/v1/auth/login', 'POST', { email: landlord.email, password: PASSWORD })
+    expect(a.status).toBe(200)
+    expect(b.status).toBe(200)
+    const list = await http('/api/v1/auth/sessions', 'GET', undefined, { cookie: a.cookie })
+    const sessions = list.body.data.sessions ?? list.body.data
+    const other = sessions.find((s: any) => s.isCurrent === false)
+    expect(other).toBeTruthy()
+    const del = await http(`/api/v1/auth/sessions/${other.id}`, 'DELETE', undefined, { cookie: a.cookie })
+    expect(del.status).toBe(200)
+    // exactly one of the two cookies is now revoked; the current one must still work
+    const [ra, rb] = [
+      (await http('/api/v1/auth/me', 'GET', undefined, { cookie: a.cookie })).status,
+      (await http('/api/v1/auth/me', 'GET', undefined, { cookie: b.cookie })).status,
+    ]
+    expect([ra, rb].sort()).toEqual([200, 401])
+    expect(ra).toBe(200) // the requester's own session stays valid
+    const after = await http('/api/v1/auth/sessions', 'GET', undefined, { cookie: a.cookie })
+    const left = after.body.data.sessions ?? after.body.data
+    expect(left.find((s: any) => s.id === other.id)).toBeUndefined()
+    await http('/api/v1/auth/sessions', 'DELETE', undefined, { cookie: a.cookie })
+  })
+
   it('US-018: failed logins lock the IP temporarily — even a correct password is refused while locked; safe error text', async () => {
     clearFailedLoginStore()
     const statuses: number[] = []

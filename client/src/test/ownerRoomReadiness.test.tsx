@@ -12,7 +12,7 @@ afterEach(() => vi.restoreAllMocks())
 
 function renderRooms() {
   return render(
-    <MemoryRouter initialEntries={['/houses/4/rooms']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/houses/4/rooms']}>
       <Routes><Route path="/houses/:id/rooms" element={<OwnerRoomsPage />} /></Routes>
     </MemoryRouter>,
   )

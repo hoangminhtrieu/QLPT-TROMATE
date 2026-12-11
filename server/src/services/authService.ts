@@ -256,8 +256,11 @@ export async function getUserSessions(userId: number): Promise<Session[]> {
 
 /** Delete a specific session */
 export async function deleteSession(sessionId: string): Promise<void> {
-  await prisma.session.delete({
+  // Keep the row as a revocation tombstone (expiresAt in the past): authMiddleware rejects any JWT whose
+  // session row is expired/revoked, so the deleted session's token stops working immediately.
+  await prisma.session.update({
     where: { id: sessionId },
+    data: { expiresAt: new Date(0) },
   })
 }
 
@@ -437,7 +440,7 @@ function generateJwtToken(userId: number, email: string, roles: string[], tokenV
   return jwt.sign(
     { id: userId, email, roles, tokenVersion },
     jwtSecret,
-    { expiresIn: 7 * 24 * 60 * 60 }
+    { expiresIn: 7 * 24 * 60 * 60, jwtid: crypto.randomUUID() } // unique per login so a single session can be revoked
   )
 }
 

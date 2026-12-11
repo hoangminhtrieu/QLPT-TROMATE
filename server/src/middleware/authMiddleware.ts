@@ -64,6 +64,15 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       })
     }
 
+    // US-019: a session that was individually revoked is kept as a tombstone (expiresAt in the past).
+    const revoked = await prisma.session.findFirst({
+      where: { userId: decoded.id, sessionToken: token, expiresAt: { lt: new Date() } },
+      select: { id: true },
+    })
+    if (revoked) {
+      return res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Session revoked' } })
+    }
+
     if (user.status !== 'ACTIVE') {
       return res.status(401).json({
         success: false,

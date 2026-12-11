@@ -1,5 +1,5 @@
-﻿/**
- * Trá»Mate performance check (Final QA, Task 4).
+/**
+ * TrọMate performance check (Final QA, Task 4).
  *
  * SAFETY: runs ONLY against the isolated TEST database (port 3307 / name contains "test").
  * It seeds synthetic data (all emails start with "perf-"), measures real HTTP latency against a backend
@@ -97,10 +97,10 @@ async function seed() {
   const invIds = await prisma.invoice.findMany({ where: { contractId: { in: contracts.map((c) => c.id) } }, select: { id: true }, take: 600 })
   await prisma.payment.createMany({ data: invIds.map((i, k) => ({ invoiceId: i.id, amount: 1000000, paymentMethod: 'BANK_TRANSFER', status: k % 2 ? 'PENDING_VERIFICATION' : 'CONFIRMED', confirmed: k % 2 === 0, submittedBy: by.tenant.id })) })
 
-  const ams = [['MÃ¡y láº¡nh', 'Wi-Fi'], ['Wi-Fi'], ['MÃ¡y láº¡nh', 'Ban cÃ´ng', 'Wi-Fi'], ['Chá»— Ä‘á»ƒ xe']]
+  const ams = [['Máy lạnh', 'Wi-Fi'], ['Wi-Fi'], ['Máy lạnh', 'Ban công', 'Wi-Fi'], ['Chỗ để xe']]
   const posts = Array.from({ length: N_POSTS }, (_, i) => ({
-    authorId: by.landlord.id, type: 'FOR_RENT', title: `Perf phÃ²ng ${i} khu ${i % 40}`, content: `MÃ´ táº£ perf ${i} gáº§n trÆ°á»ng Ä‘áº¡i há»c`,
-    price: Math.round(rnd(1.5e6, 9e6) / 1e5) * 1e5, area: Math.round(rnd(15, 55)), location: `Quáº­n ${1 + (i % 12)}, TP.HCM`,
+    authorId: by.landlord.id, type: 'FOR_RENT', title: `Perf phòng ${i} khu ${i % 40}`, content: `Mô tả perf ${i} gần trường đại học`,
+    price: Math.round(rnd(1.5e6, 9e6) / 1e5) * 1e5, area: Math.round(rnd(15, 55)), location: `Quận ${1 + (i % 12)}, TP.HCM`,
     latitude: rnd(10.70, 10.90), longitude: rnd(106.60, 106.80), blurLocation: true, roomType: 'Studio', amenities: ams[i % 4],
     status: 'PUBLISHED', moderationStatus: 'APPROVED',
   }))
@@ -111,11 +111,11 @@ async function seed() {
   await prisma.conversation.createMany({ data: convData })
   const convs = await prisma.conversation.findMany({ where: { ownerId: by.landlord.id }, select: { id: true, seekerId: true } })
   const msgs = []
-  for (const c of convs) for (let k = 0; k < MSGS_PER_CONV; k++) msgs.push({ conversationId: c.id, senderId: k % 2 ? by.landlord.id : c.seekerId, content: `Tin nháº¯n perf ${k}`, readAt: k < 15 ? new Date() : null })
+  for (const c of convs) for (let k = 0; k < MSGS_PER_CONV; k++) msgs.push({ conversationId: c.id, senderId: k % 2 ? by.landlord.id : c.seekerId, content: `Tin nhắn perf ${k}`, readAt: k < 15 ? new Date() : null })
   for (const part of chunk(msgs, 2000)) await prisma.message.createMany({ data: part })
 
   const reports = []
-  for (let i = 0; i < 500; i++) reports.push({ postId: postRows[i].id, reporterId: seekers[i % seekers.length].id, reason: 'Perf bÃ¡o cÃ¡o', severity: ['LOW', 'MEDIUM', 'HIGH'][i % 3], status: 'OPEN' })
+  for (let i = 0; i < 500; i++) reports.push({ postId: postRows[i].id, reporterId: seekers[i % seekers.length].id, reason: 'Perf báo cáo', severity: ['LOW', 'MEDIUM', 'HIGH'][i % 3], status: 'OPEN' })
   await prisma.postReport.createMany({ data: reports })
 
   const tok = (u) => jwt.sign({ id: u.id, email: u.email, roles: u.roles.split(','), tokenVersion: 0 }, SECRET, { expiresIn: '1h' })
@@ -175,13 +175,27 @@ async function main() {
     plans.unread = await explain('unread count', `SELECT conversation_id, COUNT(*) FROM message WHERE conversation_id IN (1,2,3) AND sender_id<>1 AND read_at IS NULL GROUP BY conversation_id`)
     plans.reports = await explain('report queue', `SELECT id FROM post_report WHERE status='OPEN' ORDER BY severity, created_at LIMIT 20`)
 
+    // Exactness check: API radius results must equal a brute-force haversine over the same rows (MySQL sphere R=6370986 m)
+    {
+      const R = 6370986, rad = (d) => (d * Math.PI) / 180
+      const hav = (la1, lo1, la2, lo2) => 2 * R * Math.asin(Math.sqrt(Math.sin(rad(la2 - la1) / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(rad(lo2 - lo1) / 2) ** 2))
+      const all = await prisma.post.findMany({ where: { status: 'PUBLISHED', moderationStatus: 'APPROVED', latitude: { not: null } }, select: { id: true, latitude: true, longitude: true, amenities: true } })
+      for (const [label, km, ams] of [['radius 5km', 5, []], ['radius 2km', 2, []], ['radius 5km + amenities', 5, ['máy lạnh', 'wi-fi']], ['radius 30km', 30, []]]) {
+        const expected = all.filter((p) => hav(10.77, 106.70, Number(p.latitude), Number(p.longitude)) <= km * 1000 && ams.every((a) => (Array.isArray(p.amenities) ? p.amenities : []).some((x) => String(x).toLowerCase().includes(a)))).length
+        let url = `${BASE}/api/v1/posts?limit=1&lat=10.77&lng=106.70&radiusKm=${km}`
+        if (ams.length) url += `&amenities=${encodeURIComponent(ams.join(','))}`
+        const j = await (await fetch(url)).json()
+        const got = j.data?.total ?? j.total ?? j.meta?.total
+        console.log(`EXACT ${label}: api=${got} brute=${expected} ${got === expected ? 'MATCH' : 'MISMATCH'}`)
+      }
+    }
     const checks = [
       ['health', '/api/health', null],
       ['feed (page 1, limit 12)', '/api/v1/posts?limit=12', null],
       ['feed + price/area filter', '/api/v1/posts?limit=12&minPrice=3000000&maxPrice=5000000&minArea=20&maxArea=40', null],
       ['feed text search', `/api/v1/posts?limit=12&q=${encodeURIComponent('khu 7')}`, null],
       ['feed radius 5km (ST_Distance_Sphere)', '/api/v1/posts?limit=12&lat=10.77&lng=106.70&radiusKm=5', null],
-      ['feed radius 5km + amenities', `/api/v1/posts?limit=12&lat=10.77&lng=106.70&radiusKm=5&amenities=${encodeURIComponent('MÃ¡y láº¡nh,Wi-Fi')}`, null],
+      ['feed radius 5km + amenities', `/api/v1/posts?limit=12&lat=10.77&lng=106.70&radiusKm=5&amenities=${encodeURIComponent('Máy lạnh,Wi-Fi')}`, null],
       ['post detail', `/api/v1/posts/${samplePostId}`, null],
       ['owner invoices (3000 rows)', '/api/v1/invoices/owner?limit=20', tokens.landlord],
       ['owner payments queue', '/api/v1/payments/owner?unreconciled=true', tokens.landlord],

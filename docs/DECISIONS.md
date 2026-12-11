@@ -466,3 +466,7 @@ Use this template for new decisions:
 - **Context:** Final QA phát hiện đăng ký tự chọn ADMIN, đổi vai trò không giới hạn, khóa đăng nhập sau khi xét mật khẩu.
 - **Decision:** Đăng ký chỉ nhận LANDLORD/TENANT/COLLABORATOR/SEEKER; đổi vai trò chỉ ADMIN; IP bị khóa nhận 429 trước khi xét mật khẩu; `ws` ghim 8.23.2 bằng `overrides`; không nâng major react-router trước khi có kiểm thử hồi quy.
 - **Consequences:** Người dùng sai mật khẩu quá giới hạn bị khóa kể cả khi nhập đúng sau đó, đến hết cửa sổ.
+### ADR-019: Session revocation, trust proxy and react-router 7
+
+- **Decision:** Xóa một phiên giữ lại bản ghi làm tombstone (`expiresAt` quá khứ) và `authMiddleware` từ chối JWT của phiên đó; mỗi JWT có `jti` duy nhất. `TRUST_PROXY` mặc định tắt (từ chối `true`). Tìm bán kính dùng bounding box bảo thủ trước `ST_Distance_Sphere`. Nâng `react-router-dom` 7.18.7 sau khi hồi quy đầy đủ PASS.
+- **Consequences:** Thêm một truy vấn có chỉ mục mỗi request xác thực; cần đặt `TRUST_PROXY` đúng khi triển khai sau proxy.

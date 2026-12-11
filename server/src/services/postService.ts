@@ -1,3 +1,4 @@
+import { spatialBoundingBox } from '../utils/geo.js'
 import { Prisma, PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
@@ -760,6 +761,10 @@ export async function listPublicPosts(
       throw new PostServiceError(400, 'INVALID_RADIUS', 'Bán kính tìm kiếm phải lớn hơn 0 và tối đa 100 km')
     }
     const maxMeters = radiusKm * 1000
+    // Conservative bounding box (1% margin over the sphere used by MySQL) so ST_Distance_Sphere is only evaluated
+    // for candidates near the centre. It can only drop rows that are certainly outside the radius, so the exact
+    // distance filter below still decides the result. Skipped near the poles / antimeridian.
+    const box = spatialBoundingBox(centerLat, centerLng, radiusKm)
     const spatialRows = await prisma.$queryRaw<Array<{ id: number; dist_m: number }>>`
       SELECT p.id,
         ST_Distance_Sphere(
@@ -773,6 +778,8 @@ export async function listPublicPosts(
         AND p.moderation_status = 'APPROVED'
         AND COALESCE(p.latitude, h.latitude) IS NOT NULL
         AND COALESCE(p.longitude, h.longitude) IS NOT NULL
+        AND COALESCE(p.latitude, h.latitude) BETWEEN ${box.minLat} AND ${box.maxLat}
+        AND (${box.useLng ? 1 : 0} = 0 OR COALESCE(p.longitude, h.longitude) BETWEEN ${box.minLng} AND ${box.maxLng})
       HAVING dist_m <= ${maxMeters}
       ORDER BY dist_m ASC
     `
@@ -818,12 +825,14 @@ export async function listPublicPosts(
   let hasMore: boolean
 
   if (requestedAmenities.length > 0) {
-    const allMatched = await prisma.post.findMany({
+    // Amenities live in a JSON column, so they are matched in memory — but only on the light {id, amenities}
+    // projection; the heavy relations (photos, author, room…) are loaded for the requested page only.
+    const candidates = await prisma.post.findMany({
       where: baseWhere,
       orderBy,
-      include: PUBLIC_POST_INCLUDE,
+      select: { id: true, amenities: true },
     })
-    const filtered = allMatched.filter((p) => {
+    const filtered = candidates.filter((p) => {
       const postAms = Array.isArray(p.amenities)
         ? (p.amenities as string[]).map((a) => String(a).toLowerCase())
         : []
@@ -831,9 +840,14 @@ export async function listPublicPosts(
     })
     total = filtered.length
     const startIdx = cursorId !== null ? Math.max(0, filtered.findIndex((p) => p.id < cursorId)) : (page - 1) * limit
-    const windowRows = filtered.slice(startIdx, startIdx + limit + 1)
-    hasMore = windowRows.length > limit
-    sliced = hasMore ? windowRows.slice(0, limit) : windowRows
+    const windowIds = filtered.slice(startIdx, startIdx + limit + 1).map((p) => p.id)
+    hasMore = windowIds.length > limit
+    const pageIds = hasMore ? windowIds.slice(0, limit) : windowIds
+    const pageRows = pageIds.length > 0
+      ? await prisma.post.findMany({ where: { id: { in: pageIds } }, include: PUBLIC_POST_INCLUDE })
+      : []
+    const byId = new Map(pageRows.map((p) => [p.id, p]))
+    sliced = pageIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
   } else {
     total = await prisma.post.count({ where: baseWhere })
     const findWhere: Prisma.PostWhereInput =

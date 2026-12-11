@@ -25,7 +25,7 @@ vi.mock('../services/postApi', async () => {
 
 function renderHome(path = '/') {
   return render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/tim-phong" element={<FindRoomsPage />} />

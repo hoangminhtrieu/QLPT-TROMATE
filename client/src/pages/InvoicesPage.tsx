@@ -326,7 +326,7 @@ export default function InvoicesPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ (YYYY-MM)</label>
-                      <input type="month" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} required className="w-full px-3 py-2 border rounded-lg text-sm" />
+                      <input type="month" aria-label="Kỳ hóa đơn (YYYY-MM)" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} required className="w-full px-3 py-2 border rounded-lg text-sm" />
                     </div>
                     <Button type="submit">Xem trước (Preview)</Button>
                   </form>
@@ -368,7 +368,7 @@ export default function InvoicesPage() {
               <div className="flex flex-wrap items-end gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ</label>
-                  <input type="month" value={filterPeriod} onChange={(e) => { setPage(1); setFilterPeriod(e.target.value) }} className="px-3 py-1.5 border rounded-lg text-sm" />
+                  <input type="month" aria-label="Lọc theo kỳ hóa đơn" value={filterPeriod} onChange={(e) => { setPage(1); setFilterPeriod(e.target.value) }} className="px-3 py-1.5 border rounded-lg text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">Khu trọ</label>

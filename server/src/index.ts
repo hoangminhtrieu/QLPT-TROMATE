@@ -1,6 +1,7 @@
 import express, { Request, Response, NextFunction } from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import { parseTrustProxy } from './utils/trustProxy.js'
 import dotenv from 'dotenv'
 import { PrismaClient } from '@prisma/client'
 import cookieParser from 'cookie-parser'
@@ -27,6 +28,11 @@ dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) })
 
 const app = express()
+
+// Rate limiters key on req.ip. Behind a reverse proxy set TRUST_PROXY (hop count or proxy CIDR list); never 'true'.
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY)
+if (trustProxy !== false) app.set('trust proxy', trustProxy)
+else if (process.env.NODE_ENV === 'production') console.warn('[security] TRUST_PROXY not set: if running behind a reverse proxy all clients share one IP for rate limiting')
 export const prisma = new PrismaClient()
 const PORT = process.env.PORT || 3001
 

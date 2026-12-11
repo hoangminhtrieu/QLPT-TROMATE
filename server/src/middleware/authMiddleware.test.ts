@@ -15,6 +15,7 @@ vi.mock('jsonwebtoken', () => ({
 vi.mock('@prisma/client', () => ({
   PrismaClient: vi.fn(() => ({
     user: { findUnique: mockFindUnique },
+    session: { findFirst: vi.fn().mockResolvedValue(null) },
   })),
 }))
 

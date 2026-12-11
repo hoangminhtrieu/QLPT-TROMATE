@@ -349,6 +349,7 @@ export default function UtilitiesPage() {
                             type="text"
                             value={meterCode}
                             onChange={(e) => setMeterCode(e.target.value)}
+                            aria-label="Mã đồng hồ"
                             placeholder="VD: E-P101"
                             required
                             className="w-full px-3 py-2 border rounded-lg text-sm"
@@ -373,6 +374,7 @@ export default function UtilitiesPage() {
                           <label className="block text-xs font-medium text-slate-600 mb-1">Ngày bắt đầu *</label>
                           <input
                             type="date"
+                            aria-label="Ngày bắt đầu"
                             value={startedAt}
                             onChange={(e) => setStartedAt(e.target.value)}
                             required
@@ -410,6 +412,7 @@ export default function UtilitiesPage() {
                             <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ (YYYY-MM)</label>
                             <input
                               type="month"
+                              aria-label="Kỳ (YYYY-MM)"
                               value={periodMonth}
                               onChange={(e) => setPeriodMonth(e.target.value)}
                               required
@@ -472,14 +475,14 @@ export default function UtilitiesPage() {
                   <form onSubmit={handleAddAdjustment} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                     <div>
                       <label className="block text-xs font-medium text-slate-600 mb-1">Kỳ</label>
-                      <input type="month" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} required className="w-full px-3 py-2 border rounded-lg text-sm" />
+                      <input type="month" aria-label="Kỳ ghi chỉ số" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} required className="w-full px-3 py-2 border rounded-lg text-sm" />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-slate-600 mb-1">Mô tả *</label>
-                      <input type="text" value={adjDesc} onChange={(e) => setAdjDesc(e.target.value)} placeholder="VD: Phụ phí sửa ống nước hoặc -Giảm trừ" required className="w-full px-3 py-2 border rounded-lg text-sm" />
+                      <input type="text" aria-label="Mô tả điều chỉnh" value={adjDesc} onChange={(e) => setAdjDesc(e.target.value)} placeholder="VD: Phụ phí sửa ống nước hoặc -Giảm trừ" required className="w-full px-3 py-2 border rounded-lg text-sm" />
                     </div>
                     <div className="flex gap-2">
-                      <input type="number" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} placeholder="Số tiền (+/-)" required className="w-full px-3 py-2 border rounded-lg text-sm" />
+                      <input type="number" aria-label="Số tiền điều chỉnh" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} placeholder="Số tiền (+/-)" required className="w-full px-3 py-2 border rounded-lg text-sm" />
                       <Button type="submit">Thêm</Button>
                     </div>
                   </form>

@@ -1483,3 +1483,19 @@ Ngày 2026-12-11, DB test cô lập `127.0.0.1:3307` (`tromate_test`), không gh
 | hàng đợi báo cáo (500) | 26.7 | 31.1 | 745 |
 
 Ghi chú: lần chạy đầu có lỗi 500 trên chat/hàng đợi báo cáo do MySQL test `max_connections=60` cạn kết nối (backend + script mỗi bên mở ~33 kết nối Prisma); sau khi nâng lên 200 thì 0 lỗi — khi triển khai cần đặt `connection_limit`/`max_connections` phù hợp. `EXPLAIN` (mysql CLI): tìm bán kính quét toàn bảng (`type: ALL`), hàng đợi báo cáo có filesort — chưa tối ưu vì số đo vẫn chấp nhận được ở 5000 tin.
+## Final Stabilization (2026-12-11)
+
+DB test cô lập `127.0.0.1:3307`.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Thu hồi một phiên | PASS: JWT của phiên bị xóa → 401, phiên còn lại → 200 | `releaseAudit.test.ts` (US-019) |
+| TRUST_PROXY | PASS 3/3 (mặc định tắt, từ chối `true`, hop/CIDR) | `utils/trustProxy.test.ts` |
+| Tìm bán kính | PASS: API khớp brute-force haversine 4/4 (847, 134, 5000, 431) | `scripts/perf-check.mjs` (EXACT) + `utils/geo.test.ts` (kiểm tra ngẫu nhiên không loại điểm trong bán kính) |
+| Accessibility cơ bản | PASS: 34 lượt trang, 0 lỗi (lang, title, 1 h1, main, alt, tên nút/link, nhãn field, id trùng, tràn ngang). Trước sửa: 14 lượt ô nhập thiếu nhãn | `scratch/a11y_audit.py` (Chrome CDP) |
+| Nâng react-router-dom 7.18.7 | PASS: client 12/12, server 301/301, E2E Sprint 08 11/11, 09 11/11, 10 9/9, 11 9/9, 12 12/12 | `npm audit --omit=dev` = 0 |
+| Lint/Typecheck/Build | PASS | `npm run lint/typecheck/build` |
+
+**Hiệu năng trước → sau tối ưu** (5000 tin, 300 request, concurrency 20, 0 lỗi): bán kính 5 km p50 164.8 → 105.8 ms (p95 212 → 148); bán kính + tiện ích p50 398.3 → 119.7 ms (p95 513.5 → 140.4), rps 48 → 165. Các endpoint khác không đổi đáng kể.
+
+**Giới hạn:** chưa kiểm chứng `TRUST_PROXY` sau reverse proxy thật; accessibility chỉ kiểm tra tự động cơ bản (không có screen reader/axe); `US-040` thiếu ảnh bàn giao thực tế.

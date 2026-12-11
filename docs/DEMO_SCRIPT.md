@@ -58,7 +58,7 @@ README · [SRS](SRS.md) · [ERD gốc](architecture/ERD.md) · [ERD as-built](ar
 
 ## 6. Rủi ro đã biết (trung thực với hội đồng)
 
-- `npm audit --omit=dev`: 4 cảnh báo *high* + 1 *moderate* ở **phụ thuộc client** (`react-router` open-redirect/SSR deserialize, `ws` DoS qua `socket.io-client`). Bản vá yêu cầu nâng major (`react-router` 7) nên chưa áp dụng để không phá luồng đã nghiệm thu; không ảnh hưởng chức năng demo cục bộ.
+- `npm audit --omit=dev`: **0 cảnh báo** (đã nâng `react-router-dom` 7.18.7 và ghim `ws` 8.23.2, hồi quy đầy đủ PASS). `npm audit` đầy đủ còn cảnh báo ở công cụ dev (vitest/vite/eslint), không đóng gói production.
 - Bundle client ~1.3 MB chưa tách chunk (cảnh báo Vite).
 - `US-040` giữ `PARTIAL` cho đến khi có bằng chứng ảnh bàn giao thực tế.
 - 7 US Sprint 02 ở trạng thái `NEEDS REVIEW` (mâu thuẫn nguồn trạng thái giữa tài liệu và bằng chứng), cần đối chiếu lại trước khi tuyên bố hoàn thành.

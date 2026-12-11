@@ -20,7 +20,7 @@ TrọMate là nền tảng PropTech All-in-One: quản lý khu trọ/phòng/hợ
 
 ## 3. Tổng quan phạm vi
 
-Backlog chính thức: **133 User Story**; hoàn thành (DONE) tại thời điểm sinh tài liệu: **111**.
+Backlog chính thức: **133 User Story**; hoàn thành (DONE) tại thời điểm sinh tài liệu: **118**.
 
 ## 4. Yêu cầu chức năng theo Epic
 
@@ -46,13 +46,13 @@ Backlog chính thức: **133 User Story**; hoàn thành (DONE) tại thời đi�
 | US-011 | Khách | Là Khách, tôi muốn tạo tài khoản bằng email và mật khẩu để tham gia hệ thống. | Email hợp lệ/duy nhất; mật khẩu được hash; không lộ password trong phản hồi | Sprint 02 | US-005 | DONE |
 | US-012 | Người dùng | Là Người dùng, tôi muốn đăng nhập và đăng xuất an toàn để sử dụng chức năng theo tài khoản. | Sai thông tin trả lỗi chung; đăng xuất vô hiệu hóa phiên phù hợp | Sprint 02 | US-006 | DONE |
 | US-013 | Người dùng | Là Người dùng, tôi muốn khôi phục mật khẩu qua liên kết có hạn để lấy lại tài khoản. | Token một lần và có TTL; đổi thành công làm token cũ mất hiệu lực | Sprint 02 | US-006 | DONE |
-| US-014 | Người dùng | Là Người dùng, tôi muốn chỉnh sửa hồ sơ và ảnh đại diện để cập nhật thông tin. | Chỉ chủ tài khoản sửa; kiểm tra độ dài/định dạng và loại file | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-015 | Quản trị viên | Là Quản trị viên, tôi muốn gán một tài khoản nhiều vai trò để phù hợp người dùng kiêm chủ trọ. | UserRole n-n; thêm/xóa role có audit; không tự nâng quyền | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-016 | Chủ trọ | Là Chủ trọ, tôi muốn chỉ xem và sửa tài sản mình sở hữu để bảo vệ dữ liệu khu trọ. | Truy cập houseId người khác trả 403/404; kiểm thử API trực tiếp | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-017 | CTV | Là CTV, tôi muốn chỉ xem nguồn phòng được cấp phép để tránh lộ thông tin khách thuê. | Không truy cập hợp đồng/CCCD/hóa đơn; thu hồi quyền có hiệu lực | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-018 | Người dùng | Là Người dùng, tôi muốn được bảo vệ khỏi đăng nhập thử liên tục để giảm brute force. | Rate limit và khóa tạm có cấu hình; có thông báo lỗi an toàn | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-019 | Người dùng | Là Người dùng, tôi muốn quản lý các phiên đăng nhập để kiểm soát truy cập. | Có thời hạn phiên; đăng xuất mọi thiết bị theo chính sách | Sprint 02 | US-006 | NEEDS REVIEW |
-| US-020 | Quản trị viên | Là Quản trị viên, tôi muốn xem nhật ký thay đổi quyền nhạy cảm để điều tra sự cố. | Log actor/time/action/target; chỉ admin được xem | Sprint 02 | US-006 | NEEDS REVIEW |
+| US-014 | Người dùng | Là Người dùng, tôi muốn chỉnh sửa hồ sơ và ảnh đại diện để cập nhật thông tin. | Chỉ chủ tài khoản sửa; kiểm tra độ dài/định dạng và loại file | Sprint 02 | US-006 | DONE |
+| US-015 | Quản trị viên | Là Quản trị viên, tôi muốn gán một tài khoản nhiều vai trò để phù hợp người dùng kiêm chủ trọ. | UserRole n-n; thêm/xóa role có audit; không tự nâng quyền | Sprint 02 | US-006 | DONE |
+| US-016 | Chủ trọ | Là Chủ trọ, tôi muốn chỉ xem và sửa tài sản mình sở hữu để bảo vệ dữ liệu khu trọ. | Truy cập houseId người khác trả 403/404; kiểm thử API trực tiếp | Sprint 02 | US-006 | DONE |
+| US-017 | CTV | Là CTV, tôi muốn chỉ xem nguồn phòng được cấp phép để tránh lộ thông tin khách thuê. | Không truy cập hợp đồng/CCCD/hóa đơn; thu hồi quyền có hiệu lực | Sprint 02 | US-006 | DONE |
+| US-018 | Người dùng | Là Người dùng, tôi muốn được bảo vệ khỏi đăng nhập thử liên tục để giảm brute force. | Rate limit và khóa tạm có cấu hình; có thông báo lỗi an toàn | Sprint 02 | US-006 | DONE |
+| US-019 | Người dùng | Là Người dùng, tôi muốn quản lý các phiên đăng nhập để kiểm soát truy cập. | Có thời hạn phiên; đăng xuất mọi thiết bị theo chính sách | Sprint 02 | US-006 | DONE |
+| US-020 | Quản trị viên | Là Quản trị viên, tôi muốn xem nhật ký thay đổi quyền nhạy cảm để điều tra sự cố. | Log actor/time/action/target; chỉ admin được xem | Sprint 02 | US-006 | DONE |
 
 ### E03 Khu trọ & cấu hình
 
