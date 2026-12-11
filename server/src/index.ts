@@ -19,6 +19,7 @@ import postRoutes from './routes/postRoutes.js'
 import syncRoutes from './routes/syncRoutes.js'
 import partnershipRoutes from './routes/partnershipRoutes.js'
 import chatRoutes from './routes/chatRoutes.js'
+import moderationRoutes from './routes/moderationRoutes.js'
 import { attachChatSocket } from './socket/chatSocket.js'
 
 // Load environment variables
@@ -82,6 +83,7 @@ app.use('/api/v1/posts', postRoutes)
 app.use('/api/v1/sync', syncRoutes)
 app.use('/api/v1/partnerships', partnershipRoutes)
 app.use('/api/v1/chat', chatRoutes)
+app.use('/api/v1/ops', moderationRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

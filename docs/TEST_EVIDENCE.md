@@ -1428,3 +1428,24 @@ None. All tests pass.
   - `/tim-phong` chế độ Bản đồ Split-View hiển thị ghim giá `4.5 tr`, khoảng cách `~1.1 km` và attribution `© OpenStreetMap contributors` (`sp11_split_view_map.png`).
   - Người tìm trọ mở `/posts/:id` → bấm `Nhắn tin với người đăng` → gửi tin trên `/chat` (`sp11_chat_realtime.png`) → Chủ trọ mở `/chat` thấy `Chưa đọc: 1` → mở đọc về `Chưa đọc: 0` → bấm `Chặn` khóa khung soạn tin.
   - Mobile `390px` `/tim-phong` 0 tràn ngang, 0 lỗi JS console, 0 lỗi 4xx/5xx ngoài ý muốn, đã dọn sạch dữ liệu test (`{"cleaned":2}`).
+
+
+---
+
+### Sprint 12 — Kiểm duyệt, vận hành & QA (US-111 đến US-120)
+
+**2026-12-11 — US-111–119 PASS (9/10), US-120 PARTIAL**
+
+- **Migration không phá hủy:** `20261211000500_sprint12_moderation_and_maintenance` (cột `severity/moderator_id/moderated_at/resolution` trên `post_report`, `moderation_reason` trên `post`, bảng `notification`, `maintenance_request`) áp dụng sạch trên `tromate_test` (`3307`) và `tromate` (`3306`) — 27/27 migrations. Máy chủ MySQL test `3307` được khởi động lại sau sự cố restart server.
+- **Backend HTTP + MySQL (`moderation.test.ts` 2/2, `p0Acceptance.test.ts` 3/3 PASS):**
+  - `US-111`: lý do + chi tiết + mức độ; báo cáo trùng `409`, giới hạn 10/24h (`429`), cấm tự báo cáo bài của mình.
+  - `US-112`: hàng đợi `/api/v1/ops/reports` chỉ ADMIN (`403` người khác), lọc trạng thái/mức độ, HIGH trước, `IN_REVIEW` ghi `moderatorId` + `moderatedAt`, `RESOLVED` bắt buộc kết luận.
+  - `US-113`: ẩn/khôi phục cần quyền ADMIN + lý do; bài rời feed công khai; ghi `AuditLog` (`POST_HIDDEN_BY_ADMIN`).
+  - `US-114`: thông báo cho tác giả có lý do cơ bản + link `/marketplace?edit=<id>`, kiểm tra payload không chứa email/tên người báo cáo, người khác không thấy.
+  - `US-115`/`US-116`: ticket chỉ tạo được bởi tenant/occupant đúng hợp đồng `ACTIVE` (`403` người lạ, `409` hợp đồng nháp, `400` ảnh `javascript:`), chủ trọ khác không thấy/không sửa, cập nhật `OPEN → IN_PROGRESS → RESOLVED` ghi `handledBy`, `RESOLVED` cần ghi chú, tenant được thông báo.
+  - `US-117`: ~64 test công thức tiền hiện có (`money`, `invoices.rules`, `invoices.audit`, `invoices`) bao phủ tiền phòng/điện/nước/giảm trừ, làm tròn, giá trị 0, số lớn, biên kỳ — tất cả PASS.
+  - `US-118`: `p0Acceptance.test.ts` — người lạ không tạo/đóng được hợp đồng (`404`), kích hoạt chồng kỳ `409`, tạo hóa đơn trùng kỳ `409`, `ISSUED` bất biến, tenant không ghi thu (`403`), ghi thu đủ → `PAID`, quá số dư bị chặn, đăng sync phòng đã thuê `400`/người lạ `403`/trùng `409`.
+- **US-119 — sao lưu/phục hồi:** `scripts/backup-restore-verify.ps1` dump `tromate_test` (44 bảng, ~61 KB) → phục hồi vào DB tạm → so khớp số dòng từng bảng → `RESTORE VERIFIED` (44/44). DB test chứa ít dữ liệu nên cần chạy lại với dữ liệu demo thật; checklist ở `docs/BACKUP_RESTORE.md`.
+- **US-120 — PARTIAL (trung thực):** đã có README, `docs/SRS.md` (sinh từ backlog), `ERD.md` + `ERD_AS_BUILT.md` (sinh từ schema thật), test evidence, `docs/DEMO_SCRIPT.md` và **diễn tập** bằng cách chạy lại Chrome CDP E2E Sprint 09 (11/11), 10 (9/9), 11 (9/9), 12 (12/12). Chưa đủ tiêu chí "không còn lỗi blocker": `npm audit --omit=dev` còn **4 high + 1 moderate** (`react-router` open-redirect/SSR, `ws` DoS qua `socket.io-client`; bản vá cần nâng major nên chưa áp dụng), 7 US Sprint 02 `NEEDS REVIEW`, `US-040` `PARTIAL`; chưa đo hiệu năng tải.
+- **Lỗi tích hợp thật được sửa:** `Layout.tsx` đọc `user.roles` như mảng nhưng dữ liệu có thể là chuỗi → khách thuê/ADMIN bị gán sai vai trò hiển thị (`'t'`/`'a'`), khách thuê không thấy menu "Hợp đồng của tôi". Đã chuẩn hóa vai trò; E2E Sprint 09–12 chạy lại PASS.
+- **Chrome CDP Browser E2E (stack cô lập `3002`/`5180`/`3307` — 12/12 PASS):** báo cáo → hàng đợi → nhận xử lý → ẩn bài có lý do → bài rời `/tim-phong` → tác giả thấy thông báo (không lộ người báo cáo) → khách thuê gửi ticket → chủ trọ chuyển `IN_PROGRESS`; người không phải ADMIN bị chuyển hướng khỏi `/admin/moderation`; mobile `390px` không tràn ngang; 0 lỗi JS/mạng. Ảnh: `sp12_moderation_queue.png`, `sp12_notifications.png`, `sp12_maintenance.png`.

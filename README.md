@@ -99,3 +99,28 @@ See `docs/CURRENT_STATUS.md` for detailed progress.
 ## License
 
 Private - Educational Project
+
+
+---
+
+## Trạng thái dự án & hồ sơ (cập nhật Sprint 12)
+
+- **Tiến độ:** xem [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) và [docs/TROMATE_SPRINT_REPORT.xlsx](docs/TROMATE_SPRINT_REPORT.xlsx) (9 sheet: Sprint info, Planned Backlog, Done, Not done, Testing, Demo flow, Criteria, Risks, Next sprint).
+- **Yêu cầu:** [docs/SRS.md](docs/SRS.md) (sinh từ Product/Sprint Backlog) · **CSDL:** [ERD thiết kế](docs/architecture/ERD.md), [ERD as-built](docs/architecture/ERD_AS_BUILT.md) · **API:** [docs/api/openapi.yaml](docs/api/openapi.yaml).
+- **Kiểm thử:** [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
+- **Demo:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · **Sao lưu/phục hồi:** [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md).
+
+### Chạy kiểm thử
+
+```bash
+# Server — dùng DB test cô lập (127.0.0.1:3307/tromate_test, xem docs/TEST_DATABASE.md)
+npm run test:isolated --workspace=server -- --no-file-parallelism
+npm test --workspace=client
+npm run lint && npm run typecheck && npm run build
+```
+
+### Sao lưu & phục hồi có kiểm chứng
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\backup-restore-verify.ps1
+```

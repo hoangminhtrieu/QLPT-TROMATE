@@ -1219,17 +1219,30 @@ export async function deleteComment(actor: PostActor, commentId: number) {
 export async function reportPost(
   actor: PostActor,
   postId: number,
-  input: { reason: string; detail?: string }
+  input: { reason: string; detail?: string; severity?: string }
 ) {
   const post = await prisma.post.findUnique({ where: { id: postId } })
   if (!post || post.status !== 'PUBLISHED') {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Không tìm thấy bài đăng công khai để báo cáo')
+  }
+  if (post.authorId === actor.id) {
+    throw new PostServiceError(400, 'CANNOT_REPORT_OWN_POST', 'Bạn không thể báo cáo bài đăng của chính mình')
   }
   const reason = sanitizePlainText(String(input.reason || ''))
   if (reason.length < 3 || reason.length > 100) {
     throw new PostServiceError(400, 'INVALID_REASON', 'Vui lòng chọn hoặc nhập lý do báo cáo (3–100 ký tự)')
   }
   const detail = input.detail ? sanitizePlainText(String(input.detail)).slice(0, 500) : null
+  const sev = String(input.severity || 'MEDIUM').toUpperCase()
+  const severity = ['LOW', 'MEDIUM', 'HIGH'].includes(sev) ? sev : 'MEDIUM'
+
+  // US-111: repeated submissions are limited (max 10 reports / user / 24h)
+  const recent = await prisma.postReport.count({
+    where: { reporterId: actor.id, createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) } },
+  })
+  if (recent >= 10) {
+    throw new PostServiceError(429, 'REPORT_RATE_LIMITED', 'Bạn đã gửi quá nhiều báo cáo trong 24 giờ. Vui lòng thử lại sau.')
+  }
 
   const existing = await prisma.postReport.findUnique({
     where: { postId_reporterId: { postId, reporterId: actor.id } },
@@ -1244,6 +1257,7 @@ export async function reportPost(
       reporterId: actor.id,
       reason,
       detail,
+      severity,
       status: 'OPEN',
     },
   })

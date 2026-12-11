@@ -44,3 +44,5 @@ temp/
 # Local isolated test database credentials
 .env.test
 server/.env.test
+
+backups/

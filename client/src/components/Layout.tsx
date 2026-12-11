@@ -25,12 +25,20 @@ export default function Layout({
   breadcrumbs,
 }: LayoutProps) {
   const { user, logout } = useAuth()
-  const roles = user?.roles || []
+  // `roles` may arrive as an array or a comma-separated string; normalise so role checks never read characters.
+  const rawRoles = user?.roles as unknown
+  const roles: string[] = Array.isArray(rawRoles)
+    ? (rawRoles as string[])
+    : typeof rawRoles === 'string'
+      ? rawRoles.split(',').map((r) => r.trim()).filter(Boolean)
+      : []
   const displayRole = roles.includes('LANDLORD')
     ? 'landlord'
-    : roles.includes('COLLABORATOR')
-      ? 'collaborator'
-      : roles[0]?.toLowerCase() || role
+    : roles.includes('ADMIN')
+      ? 'admin'
+      : roles.includes('COLLABORATOR')
+        ? 'collaborator'
+        : roles[0]?.toLowerCase() || role
   const hasSidebar = showSidebar ?? (Boolean(user) && displayRole !== 'guest')
 
   const handleLogout = async () => {

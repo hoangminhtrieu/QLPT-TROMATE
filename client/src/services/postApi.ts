@@ -191,8 +191,8 @@ export async function toggleSaveApi(id: number) {
   return res.data.data
 }
 
-export async function reportPostApi(id: number, reason: string, detail?: string) {
-  const res = await axios.post(`/api/v1/posts/${id}/report`, { reason, detail })
+export async function reportPostApi(id: number, reason: string, detail?: string, severity?: string) {
+  const res = await axios.post(`/api/v1/posts/${id}/report`, { reason, detail, severity })
   return res.data.data
 }
 

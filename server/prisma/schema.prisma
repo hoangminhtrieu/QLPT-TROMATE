@@ -199,6 +199,7 @@ model Contract {
   occupants   ContractOccupant[]
   renewals    ContractRenewal[]
   depositEntries ContractDepositEntry[]
+  maintenanceRequests MaintenanceRequest[]
   dismissedAlerts ContractAlertDismissal[]
   identityDocuments ContractIdentityDocument[]
   privacyRequests ContractPrivacyRequest[]
@@ -561,6 +562,7 @@ model Post {
   moderationStatus String    @default("APPROVED") @map("moderation_status") @db.VarChar(20) // APPROVED | PENDING_REVIEW | REJECTED
   moderatedBy      Int?      @map("moderated_by")
   moderatedAt      DateTime? @map("moderated_at")
+  moderationReason String?   @map("moderation_reason") @db.VarChar(500)
   needsUpdate      Boolean   @default(false) @map("needs_update")
   needsUpdateReason String?  @map("needs_update_reason") @db.VarChar(255)
   syncSnapshot     Json?     @map("sync_snapshot")
@@ -657,7 +659,11 @@ model PostReport {
   reporterId Int      @map("reporter_id")
   reason     String   @db.VarChar(100)
   detail     String?  @db.VarChar(500)
-  status     String   @default("OPEN") @db.VarChar(20)
+  status     String   @default("OPEN") @db.VarChar(20) // OPEN | IN_REVIEW | RESOLVED
+  severity   String   @default("MEDIUM") @db.VarChar(10) // LOW | MEDIUM | HIGH
+  moderatorId Int?    @map("moderator_id")
+  moderatedAt DateTime? @map("moderated_at")
+  resolution String?  @db.VarChar(500)
   createdAt  DateTime @default(now()) @map("created_at")
 
   post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -666,6 +672,44 @@ model PostReport {
   @@unique([postId, reporterId])
   @@index([postId, status])
   @@map("post_report")
+}
+
+// Sprint 12 — Moderation, Notifications & Maintenance (US-111..US-120)
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  type      String    @db.VarChar(40)
+  title     String    @db.VarChar(150)
+  body      String    @db.VarChar(500)
+  linkUrl   String?   @map("link_url") @db.VarChar(255)
+  postId    Int?      @map("post_id")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt, createdAt])
+  @@map("notification")
+}
+
+model MaintenanceRequest {
+  id             Int       @id @default(autoincrement())
+  contractId     Int       @map("contract_id")
+  roomId         Int       @map("room_id")
+  tenantId       Int       @map("tenant_id")
+  description    String    @db.VarChar(1000)
+  photos         Json?
+  status         String    @default("OPEN") @db.VarChar(20) // OPEN | IN_PROGRESS | RESOLVED
+  handledBy      Int?      @map("handled_by")
+  resolutionNote String?   @map("resolution_note") @db.VarChar(500)
+  resolvedAt     DateTime? @map("resolved_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@index([contractId, status])
+  @@index([tenantId, createdAt])
+  @@index([roomId, status])
+  @@map("maintenance_request")
 }
 
 // Sprint 10 — 1-Click Sync & CTV Referral Tracking (US-091..US-100)

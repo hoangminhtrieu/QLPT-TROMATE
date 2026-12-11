@@ -24,6 +24,9 @@ import PaymentsPage from './pages/PaymentsPage'
 import PostDetailPage from './pages/PostDetailPage'
 import MarketplaceManagePage from './pages/MarketplaceManagePage'
 import ChatPage from './pages/ChatPage'
+import ModerationPage from './pages/ModerationPage'
+import NotificationsPage from './pages/NotificationsPage'
+import MaintenancePage from './pages/MaintenancePage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -53,6 +56,16 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/moderation"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <ModerationPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+          <Route path="/maintenance" element={<ProtectedRoute><MaintenancePage /></ProtectedRoute>} />
           <Route path="/login" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/contracts" element={<ProtectedRoute requiredRole="LANDLORD"><OwnerContractsPage /></ProtectedRoute>} />

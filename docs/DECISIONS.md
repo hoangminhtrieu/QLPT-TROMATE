@@ -448,3 +448,15 @@ Use this template for new decisions:
 - **Architecture Rules**: `.claude/rules/architecture.md`
 - **Security Rules**: `.claude/rules/security.md`
 - **Current Status**: `docs/CURRENT_STATUS.md`
+
+
+### ADR-016: Admin moderation reuses `Post.moderation_status`; reports never expose the reporter to the author
+
+- **Context:** US-112/113/114 need a hide/restore workflow with an audit trail and author guidance.
+- **Decision:** An admin hide sets `moderation_status = REJECTED` (+ `moderation_reason`, `moderated_by/at`); restore sets `APPROVED`. The public feed already requires `PUBLISHED` + `APPROVED`, so no extra visibility rules exist. Author notifications carry only the basic reason and an edit link; the reporter identity is visible to ADMIN only. Every action writes `audit_logs`.
+- **Consequences:** `REJECTED` is shared with review-moderation (US-083); the notification text distinguishes the cause.
+
+### ADR-017: ERD drift is documented, not hidden
+
+- **Context:** `ERD.md` is the Sprint-0 design; implementation evolved (Decimal money, split photo tables, Sprint 10–12 tables).
+- **Decision:** Keep `ERD.md` as the design reference and publish `ERD_AS_BUILT.md` generated from the live migrated schema, listing the deviations.

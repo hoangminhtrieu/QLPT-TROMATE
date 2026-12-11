@@ -73,6 +73,8 @@ export default function Sidebar({ role }: SidebarProps) {
         { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
       ],
     })
+  } else if (normalized === 'admin') {
+    // Administrators only get the moderation workspace (added below); no resident/tenant shortcuts.
   } else {
     groups.push(
       {
@@ -99,6 +101,18 @@ export default function Sidebar({ role }: SidebarProps) {
       },
     )
   }
+
+  // Sprint 12: notifications for everyone, maintenance for landlord/tenant, moderation for admin
+  const supportItems: SidebarItem[] = [
+    { label: 'Thông báo', to: '/notifications', icon: <FileTextIcon className="w-4 h-4" /> },
+  ]
+  if (normalized === 'landlord' || normalized === 'tenant') {
+    supportItems.push({ label: 'Bảo trì & sự cố', to: '/maintenance', icon: <KeyIcon className="w-4 h-4" /> })
+  }
+  if (normalized === 'admin') {
+    supportItems.push({ label: 'Hàng đợi kiểm duyệt', to: '/admin/moderation', icon: <BarChartIcon className="w-4 h-4" /> })
+  }
+  groups.push({ heading: 'Hỗ trợ & vận hành', items: supportItems })
 
   return (
     <aside

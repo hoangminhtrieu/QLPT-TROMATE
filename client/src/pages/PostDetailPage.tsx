@@ -53,6 +53,7 @@ export default function PostDetailPage() {
   // Report modal state (US-082)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportReason, setReportReason] = useState('Thông tin không chính xác')
+  const [reportSeverity, setReportSeverity] = useState('MEDIUM')
   const [reportDetail, setReportDetail] = useState('')
   const [reportSuccess, setReportSuccess] = useState<string | null>(null)
   const [reportError, setReportError] = useState<string | null>(null)
@@ -178,7 +179,7 @@ export default function PostDetailPage() {
     setSubmittingReport(true)
     setReportError(null)
     try {
-      await reportPostApi(post.id, reportReason, reportDetail.trim() || undefined)
+      await reportPostApi(post.id, reportReason, reportDetail.trim() || undefined, reportSeverity)
       setReportSuccess('Đã ghi nhận báo cáo bài đăng. Cảm ơn bạn đã đóng góp cho cộng đồng TrọMate.')
       setReportDetail('')
     } catch (err: any) {
@@ -638,6 +639,19 @@ export default function PostDetailPage() {
                   <option value="Giá hoặc ảnh không đúng thực tế">Giá hoặc ảnh không đúng thực tế</option>
                   <option value="Phòng đã cho thuê nhưng chưa ẩn">Phòng đã cho thuê nhưng chưa ẩn</option>
                   <option value="Dấu hiệu lừa đảo / spam">Dấu hiệu lừa đảo / spam</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="report-severity" className="label">Mức độ nghiêm trọng</label>
+                <select
+                  id="report-severity"
+                  value={reportSeverity}
+                  onChange={(e) => setReportSeverity(e.target.value)}
+                  className="input-field"
+                >
+                  <option value="LOW">Nhẹ</option>
+                  <option value="MEDIUM">Trung bình</option>
+                  <option value="HIGH">Nghiêm trọng (nghi lừa đảo)</option>
                 </select>
               </div>
               <div className="form-group">

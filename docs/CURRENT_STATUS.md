@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-10 (Hoàn thành Sprint 11: 10/10 US PASS — Bản đồ Split-View, tìm kiếm bán kính, làm mờ vị trí & Chat realtime)
-**Current Sprint**: Sprint 11 (Bản đồ, tìm kiếm & chat) — HOÀN THÀNH ✅; chưa bắt đầu Sprint 12
+**Last Updated**: 2026-12-11 (Sprint 12: 9/10 US PASS, US-120 PARTIAL — Kiểm duyệt, bảo trì, P0 tests, sao lưu/phục hồi & hồ sơ demo)
+**Current Sprint**: Sprint 12 (Kiểm duyệt, vận hành & QA) — 9/10 US PASS, US-120 PARTIAL; Sprint Backlog V4 (120 US) đã hết; US-121..US-133 chưa được phân Sprint
 
 ---
 
@@ -14,18 +14,27 @@
 
 ## Project Overview
 
-**Status**: Sprint 07 hoàn thành 10/10 US sau kiểm toán và hoàn thiện. Sprint 04 còn hai tiêu chí phụ thuộc Marketplace công khai.
-**Total User Stories**: 125 (US-001 to US-125)
-**Completed**: 68 US + Frontend
-**In Progress**: 0 US
-**Blocked**: 2 US
-**Not Started**: 55 US
+**Status**: Sprint 01–11 hoàn thành; Sprint 12 đạt 9/10 US (US-120 PARTIAL). Sprint Backlog V4 (120 US) đã hết; Product Backlog còn 13 US (US-121..US-133) chưa được phân Sprint.
+**Total User Stories**: 133 (Product Backlog) — 120 US trong Sprint Backlog V4 + 13 US chưa phân Sprint
+**Completed (DONE)**: 111 US
+**Partial**: 2 US (US-040, US-120)
+**Needs Review**: 7 US (Sprint 02, mâu thuẫn nguồn trạng thái)
+**Not Started**: 13 US (US-121..US-133, chưa phân Sprint)
 
-**Progress**: 54.4% (68/125 US)
+**Progress**: 83.5% (111/133 US)
 
 ---
 
 ## Sprint Status
+
+### Sprint 12 — Kiểm duyệt, vận hành & QA (2026-12-11)
+
+- **PASS (9/10):** US-111–119. **PARTIAL:** US-120 (xem lý do bên dưới). `US-040` vẫn `PARTIAL`. Không triển khai US-121..US-133.
+- **Migration:** `20261211000500_sprint12_moderation_and_maintenance` (không phá hủy) đã áp dụng trên `tromate_test` (`3307`) và `tromate` (`3306`) — 27/27 migrations.
+- **Tính năng hoạt động thật:** báo cáo bài kèm mức độ (`US-111`); hàng đợi `/admin/moderation` lọc trạng thái/mức độ, ghi moderator+time (`US-112`); ẩn/khôi phục bài có lý do + AuditLog (`US-113`); `/notifications` gửi lý do + link hướng dẫn, không lộ người báo cáo (`US-114`); `/maintenance` ticket bảo trì cho khách thuê (`US-115`) và cập nhật tiến độ cho chủ trọ (`US-116`); bộ test công thức tiền (`US-117`) và P0 acceptance (`US-118`); `scripts/backup-restore-verify.ps1` phục hồi thử 44/44 bảng (`US-119`).
+- **US-120 PARTIAL:** đã có README, SRS, ERD (+as-built), test evidence, DEMO_SCRIPT và diễn tập E2E; chưa đủ "không còn lỗi blocker" vì `npm audit` còn 4 high + 1 moderate (cần nâng major), 7 US `NEEDS REVIEW`, `US-040` `PARTIAL`, chưa đo hiệu năng tải.
+- **Lỗi tích hợp đã sửa:** `Layout.tsx` chuẩn hóa `user.roles` (chuỗi/mảng) — khách thuê/ADMIN trước đây nhận sai vai trò hiển thị.
+- **Kiểm thử:** `moderation.test.ts` 2/2, `p0Acceptance.test.ts` 3/3, toàn bộ server **277/277 PASS** (29 files, DB test `3307`), client **12/12 PASS**, `lint` 0 errors, `typecheck` & `build` PASS, Chrome CDP E2E Sprint 12 **12/12 PASS**; diễn tập lại Sprint 09 (11/11), 10 (9/9), 11 (9/9). Xem [Test Evidence](TEST_EVIDENCE.md#sprint-12--kiểm-duyệt-vận-hành--qa-us-111-đến-us-120).
 
 ### Sprint 11 — Bản đồ, tìm kiếm & chat (hoàn thành 2026-12-10)
 
