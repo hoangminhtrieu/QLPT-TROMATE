@@ -15,6 +15,7 @@ export interface RoomSyncPreview {
   capacity: number | null
   location: string
   photoCount: number
+  photoUrls?: string[]
   amenities: string[]
   missingFields: Array<'monthlyRent' | 'area' | 'photos'>
   canPublish: boolean

@@ -39,6 +39,7 @@ export async function previewRoomListing(actor: PostActor, roomId: number) {
       house: {
         select: { id: true, ownerId: true, name: true, address: true, status: true },
       },
+      photos: { select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }], take: 10 },
       _count: { select: { photos: true } },
     },
   })
@@ -104,6 +105,7 @@ export async function previewRoomListing(actor: PostActor, roomId: number) {
     capacity: room.capacity,
     location: room.house.address,
     photoCount: room._count.photos,
+    photoUrls: room.photos.map((p) => `/api/v1/posts/room-photos/${p.id}`),
     amenities,
     missingFields,
     canPublish,
@@ -148,6 +150,7 @@ export async function oneClickPublishRoom(
         description: true,
         inventory: true,
         house: { select: { id: true, ownerId: true, name: true, address: true, status: true } },
+        photos: { select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }], take: 10 },
         _count: { select: { photos: true } },
       },
     })
@@ -162,7 +165,7 @@ export async function oneClickPublishRoom(
       throw new PostServiceError(400, 'HOUSE_INACTIVE', 'Khu trọ đang ngưng hoạt động')
     }
     if (room.isHidden) {
-      throw new PostServiceError(400, 'ROOM_HIDDEN', 'Phòng đang bị ẩn khỏi công khai (US-037)')
+      throw new PostServiceError(400, 'ROOM_HIDDEN', 'Phòng đang được đánh dấu ẩn khỏi danh sách công khai')
     }
     if (room.status !== 'AVAILABLE') {
       throw new PostServiceError(400, 'ROOM_NOT_AVAILABLE', `Chỉ phòng AVAILABLE mới được đăng một chạm (hiện tại: ${room.status})`)
@@ -224,9 +227,16 @@ export async function oneClickPublishRoom(
         `Phòng ${room.roomNumber} tại ${room.house.name} (${room.house.address}), diện tích ${room.area} m², giá ${room.monthlyRent.toLocaleString('vi-VN')} đ/tháng.`
     )
     const roomType = input.roomType ? sanitizePlainText(input.roomType).slice(0, 50) : 'Phòng đơn'
-    const finalPhotos = extraPhotos.length > 0 ? extraPhotos : ['/images/hero-residence.jpg']
+    const syncedRoomPhotoUrls = room.photos.map((p) => `/api/v1/posts/room-photos/${p.id}`)
+    const finalPhotos =
+      extraPhotos.length > 0
+        ? extraPhotos
+        : syncedRoomPhotoUrls.length > 0
+          ? syncedRoomPhotoUrls
+          : ['/images/hero-residence.jpg']
 
     if (existingActive && input.updateExisting) {
+      await tx.postPhoto.deleteMany({ where: { postId: existingActive.id } })
       const updated = await tx.post.update({
         where: { id: existingActive.id },
         data: {
@@ -240,6 +250,9 @@ export async function oneClickPublishRoom(
           needsUpdate: false,
           needsUpdateReason: null,
           syncSnapshot: snapshot,
+          photos: {
+            create: finalPhotos.map((url, idx) => ({ url, sortOrder: idx })),
+          },
         },
       })
       await tx.auditLog.create({

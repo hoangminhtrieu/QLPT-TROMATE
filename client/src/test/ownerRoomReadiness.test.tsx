@@ -44,3 +44,27 @@ it('shows backend warnings and reloads the saved visibility state [US-037, US-04
   expect(screen.getByRole('button', { name: 'Bỏ đánh dấu ẩn' })).toBeInTheDocument()
   expect(screen.queryByText(/Cần bổ sung/)).not.toBeInTheDocument()
 })
+
+it('allows landlord to edit missing room area in RoomEditor to complete US-040 fields', async () => {
+  const room = {
+    id: 8, roomNumber: 'P08', monthlyRent: 3200000, area: null, status: 'AVAILABLE',
+    capacity: 2, description: null, isHidden: false, missingListingFields: ['area'],
+  }
+  vi.spyOn(axios, 'get').mockResolvedValue({
+    data: { data: { id: 4, name: 'Khu trọ QA', rooms: [room] } },
+  })
+  const put = vi.spyOn(axios, 'put').mockResolvedValue({ status: 204 })
+
+  renderRooms()
+  expect(await screen.findByText('Cần bổ sung diện tích trước khi đăng tin.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+  const areaInput = screen.getByLabelText('Diện tích (m²)')
+  fireEvent.change(areaInput, { target: { value: '26' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu phòng' }))
+  expect(put).toHaveBeenCalledWith('/api/v1/houses/4/rooms/8', {
+    monthlyRent: 3200000,
+    area: 26,
+    description: null,
+    capacity: 2,
+  })
+})

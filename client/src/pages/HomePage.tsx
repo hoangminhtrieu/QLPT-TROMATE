@@ -122,12 +122,12 @@ const RENTAL_JOURNEY = [
 ]
 
 const LANDLORD_LIVE_MODULES = [
-  { icon: BuildingIcon, name: 'Khu trọ & Cấu hình', detail: 'Đơn giá điện/nước theo ngày, ngân hàng, CTV', live: true },
-  { icon: KeyIcon, name: 'Phòng & Tài sản', detail: 'Sơ đồ trạng thái, ảnh phòng & biên bản bàn giao', live: true },
-  { icon: FileTextIcon, name: 'Hợp đồng & Cư dân', detail: 'Kích hoạt, gia hạn, đặt cọc & quyền riêng tư', live: true },
-  { icon: BoltIcon, name: 'Điện nước & Chỉ số', detail: 'Tự nạp kỳ trước, reset có bằng chứng, cảnh báo', live: true },
-  { icon: ReceiptIcon, name: 'Hóa đơn & Công nợ', detail: 'Decimal chính xác, snapshot bất biến, share link', live: true },
-  { icon: CheckCircleIcon, name: 'Thanh toán VietQR', detail: 'Ghi nhận chuyển khoản & đối soát (Sprint 08)', live: false },
+  { icon: BuildingIcon, name: 'Khu trọ & Cấu hình', detail: 'Đơn giá điện/nước theo ngày, ngân hàng, CTV' },
+  { icon: KeyIcon, name: 'Phòng & Tài sản', detail: 'Sơ đồ trạng thái, ảnh phòng & biên bản bàn giao' },
+  { icon: FileTextIcon, name: 'Hợp đồng & Cư dân', detail: 'Kích hoạt, gia hạn, đặt cọc & quyền riêng tư' },
+  { icon: BoltIcon, name: 'Điện nước & Chỉ số', detail: 'Tự nạp kỳ trước, reset có bằng chứng, cảnh báo' },
+  { icon: ReceiptIcon, name: 'Hóa đơn & Công nợ', detail: 'Tính tiền tròn đồng nhất quán, khóa số liệu khi phát hành, chia sẻ liên kết' },
+  { icon: CheckCircleIcon, name: 'Thanh toán VietQR', detail: 'Tạo mã QR theo hóa đơn, ghi nhận chuyển khoản & đối soát công nợ' },
 ]
 
 export default function HomePage() {
@@ -310,7 +310,7 @@ export default function HomePage() {
             </div>
 
             <div id="hero-search-note" className="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
-              <span>Tìm kiếm phòng công khai đang phát triển (Sprint 09 & 11) — bạn có thể lưu & chia sẻ bộ lọc trước tại trang Tìm phòng.</span>
+              <span>Hỗ trợ lọc theo khu vực, bán kính trên bản đồ, khoảng giá thuê và tiện ích thực tế tại trang Tìm phòng.</span>
               <Link to="/tim-phong" className="font-semibold text-cyan-700 hover:text-cyan-800 inline-flex items-center gap-1">
                 <span>Mở bộ lọc đầy đủ</span>
                 <ChevronRightIcon className="w-3.5 h-3.5" />
@@ -404,7 +404,7 @@ export default function HomePage() {
                 Chọn nhanh khu vực gần trường đại học, khu văn phòng hoặc trục giao thông chính để thiết lập bộ lọc tìm phòng.
               </p>
             </div>
-            <Badge label="Tìm kiếm bản đồ · Sprint 11" variant="warning" />
+            <Badge label="Tìm trực quan trên bản đồ" variant="cyan" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
@@ -554,13 +554,13 @@ export default function HomePage() {
                 Minh bạch tổng chi phí thuê thực tế mỗi tháng
               </h2>
               <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-                Không chỉ xem giá phòng niêm yết. Trên TrọMate, động cơ tính điện nước & hóa đơn (Sprint 06–07 đã hoạt động) tự động tổng hợp giá hợp đồng, điện, nước và phí dịch vụ bằng số học Decimal chính xác đến từng đồng.
+                Không chỉ xem giá phòng niêm yết. Trên TrọMate, hệ thống điện nước & hóa đơn tự động tổng hợp tiền thuê theo hợp đồng, điện, nước và phí dịch vụ minh bạch đến từng đồng.
               </p>
               <div className="space-y-3 pt-1">
                 {[
-                  { icon: HomeIcon, title: 'Tiền phòng theo hợp đồng', desc: 'Lấy trực tiếp từ snapshot hợp đồng, không bị đổi khi chủ trọ đổi giá phòng trống.' },
+                  { icon: HomeIcon, title: 'Tiền phòng theo hợp đồng', desc: 'Lấy trực tiếp từ điều khoản hợp đồng hiệu lực, không bị đổi khi chủ trọ thay đổi giá phòng trống.' },
                   { icon: BoltIcon, title: 'Điện nước chốt chỉ số minh bạch', desc: 'Khách thuê xem trực tiếp chỉ số cũ → mới, đơn giá hiệu lực và công thức tính.' },
-                  { icon: ReceiptIcon, title: 'Hóa đơn ISSUED bất biến', desc: 'Đóng băng dữ liệu khi phát hành; điều chỉnh bằng hủy có lý do và lập bản thay thế.' },
+                  { icon: ReceiptIcon, title: 'Hóa đơn khóa số liệu khi phát hành', desc: 'Đóng băng dữ liệu ngay khi phát hành; mọi điều chỉnh đều qua hủy có lý do và lập bản thay thế.' },
                 ].map((pt) => {
                   const Icon = pt.icon
                   return (
@@ -675,10 +675,10 @@ export default function HomePage() {
             <div className="lg:col-span-6 space-y-5">
               <Badge label="Dành cho Chủ trọ & Cộng tác viên" variant="cyan" />
               <h2 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
-                Vận hành toàn bộ khu trọ trên một nền tảng SaaS thực tế
+                Vận hành toàn bộ khu trọ trên một nền tảng thống nhất
               </h2>
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Từ quản lý khu trọ, phòng, tài sản bàn giao, hợp đồng cư dân đến chốt điện nước và phát hành hóa đơn — tất cả đã kết nối trực tiếp MySQL và kiểm thử nghiệm thu hoàn chỉnh.
+                Từ quản lý khu trọ, phòng, biên bản bàn giao, hợp đồng cư dân đến chốt điện nước, phát hành hóa đơn và đối soát VietQR — tất cả đồng bộ xuyên suốt cho chủ trọ, cộng tác viên và cư dân.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
@@ -709,7 +709,7 @@ export default function HomePage() {
                   >
                     <div className="flex items-center justify-between mb-2.5">
                       <Icon className="w-5 h-5 text-cyan-300" />
-                      <Badge label={m.live ? 'Hoạt động' : 'Sprint 08'} variant={m.live ? 'success' : 'warning'} />
+                      <Badge label="Sẵn sàng" variant="success" />
                     </div>
                     <p className="text-sm font-bold text-white">{m.name}</p>
                     <p className="text-xs text-slate-300 mt-1 leading-relaxed">{m.detail}</p>
@@ -731,7 +731,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-base font-bold text-slate-900 mb-1.5">Kiểm soát quyền sở hữu nghiêm ngặt</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Mọi thao tác khu trọ, phòng, hợp đồng và hóa đơn đều kiểm tra ownership trực tiếp trên máy chủ.
+                Mọi thao tác khu trọ, phòng, hợp đồng và hóa đơn đều được xác thực quyền sở hữu nghiêm ngặt theo từng tài khoản.
               </p>
             </Card>
             <Card hover className="!p-6">
@@ -747,9 +747,9 @@ export default function HomePage() {
               <div className="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center mb-4">
                 <CheckCircleIcon className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 mb-1.5">Dữ liệu tài chính chuẩn hóa DECIMAL</h3>
+              <h3 className="text-base font-bold text-slate-900 mb-1.5">Số liệu hóa đơn chính xác & chống trùng kỳ</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Hóa đơn lưu trữ chuẩn DECIMAL(12,2), khóa snapshot bất biến và bảo vệ chống trùng kỳ hiệu lực ở mức CSDL.
+                Mỗi khoản thu được tính tròn đồng nhất quán, khóa số liệu ngay khi phát hành và ngăn phát sinh hai hóa đơn hiệu lực trong cùng một kỳ.
               </p>
             </Card>
           </div>

@@ -53,7 +53,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>© {currentYear} TrọMate — Đồ án chuyên ngành PropTech All-in-One.</span>
+          <span>© {currentYear} TrọMate — Nền tảng tìm kiếm & quản lý phòng trọ minh bạch.</span>
         </div>
       </div>
     </footer>

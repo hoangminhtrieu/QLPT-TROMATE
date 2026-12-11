@@ -812,3 +812,16 @@ None currently. Project has not started implementation.
 - **US-120:** PARTIAL — AC V4 về kỹ thuật đã đạt, nhưng `ProductBacklog.xlsx` gán ID `US-120` cho story khác ("xem chi tiết từng loại xác minh của tin đăng (mới)", chưa triển khai) → cần Product Owner quyết định.
 - **Kiểm thử:** server **301/301** (33 file), client 12/12, lint/typecheck/build PASS, Chrome CDP E2E Sprint 08 11/11, 09 11/11, 10 9/9, 11 9/9, 12 12/12, accessibility 34 lượt trang (desktop + 390px) 0 vấn đề.
 - **Còn lại:** 19 cảnh báo `npm audit` ở devDependencies (vitest/vite/eslint, chỉ máy phát triển); Product Backlog `US-121..US-133` chưa phân Sprint, không triển khai.
+## Pre-Defense Completion Checkpoint (2026-12-11 — Hướng tới bảo vệ 27/12/2026)
+
+- **Tiến độ giữ trung thực:** **118 DONE / 2 PARTIAL (`US-040`, `US-120`) / 13 NOT STARTED (`US-121..US-133`)** trên tổng 133 US. Không tự đổi ID, không sửa Acceptance Criteria gốc, chưa triển khai `US-121..US-133`.
+- **US-040 (Giữ `PARTIAL` chờ ảnh thực tế):**
+  - AC gốc (`Cảnh báo thiếu giá/diện tích/ảnh; không phát hành bài đồng bộ thiếu trường bắt buộc`) đã PASS đầy đủ.
+  - Đã hoàn thiện 3 điểm công cụ thực tế: (1) cho phép sửa `Diện tích (m²)` của phòng đã tạo khi thiếu diện tích (và gắn `needsUpdate` nếu phòng đã có tin đăng), (2) công cụ chọn ảnh giải mã trên trình duyệt để xác minh định dạng JPEG/PNG/WebP ≤ 2 MB, hiển thị kích thước `W×H px`, gắn nhãn `Ảnh bìa (#1)` và hộp thoại `Xem rõ` toàn ảnh, (3) đồng bộ trực tiếp ảnh `RoomPhoto` lên tin đăng qua `/api/v1/posts/room-photos/:photoId` (chặn khách vãng lai `404` khi chưa đăng công khai hoặc khi phòng bị ẩn) kèm dải ảnh xem trước trong hộp thoại Đăng tin 1 chạm.
+  - Bằng chứng còn thiếu để chốt `DONE`: ít nhất 1 ảnh chụp phòng / hiện trạng bàn giao thực tế do Chủ trọ cung cấp tải vào bộ dữ liệu demo (tuyệt đối không dùng ảnh giả/ảnh sinh tự động).
+- **Xung đột US-120 (Giữ `PARTIAL` chờ Product Owner quyết định):**
+  - `Sprint_Backlog_PropTech_120_US_V4.xlsx` (sinh từ `Product_Backlog_V3`): `US-120` là *"hồ sơ demo, hiệu năng và bảo mật trước bảo vệ"* — về mặt kỹ thuật đã đạt đầy đủ.
+  - `ProductBacklog.xlsx` (bản mở rộng 133 US đưa vào từ commit `001df7b`): dòng 121 ghi đè `US-120` thành *"Là Người tìm trọ, tôi muốn xem chi tiết từng loại xác minh của tin đăng( mới)"* (chưa triển khai).
+  - Đã ghi 2 phương án hợp nhất backlog (Phương án A: giữ `US-001..120` theo V4, tách story xác minh thành `US-134`; Phương án B: giữ `US-120` theo `ProductBacklog.xlsx`, chuyển hồ sơ demo sang `US-134`/`US-132`) để Product Owner phê duyệt.
+- **UI Product Polish:** Đã gỡ bỏ toàn bộ nhãn `Sprint xx`, `US-xxx`, `Planned`, `Đang phát triển`, `MySQL`, `DECIMAL`, `JWT`, `Đồ án` khỏi giao diện người dùng (Home, MegaMenu, FindRooms, Login/Signup, Dashboard cho mọi vai trò, Sidebar, Footer, OneClickSyncModal, CtvPartnershipsTab, OwnerRoomsPage, ChatPage, InvoicesPage). Toàn bộ thông tin quản lý giữ nguyên trong tài liệu `docs/`.
+- **Phân loại `US-121..US-133`:** Đã cập nhật phân loại (2 mục Bắt buộc trước bảo vệ là `US-132`, `US-133`; 5 US Nên làm nếu còn thời gian: `US-123, 124, 127, 129, 130`; 6 US Định hướng phát triển sau bảo vệ: `US-121, 122, 125, 126, 128, 131`), dependencies và ước lượng giờ công vào sheet `Next sprint` của `TROMATE_SPRINT_REPORT.xlsx`.

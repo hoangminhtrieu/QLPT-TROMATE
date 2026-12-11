@@ -357,4 +357,73 @@ describe('Sprint 10 — 1-Click Sync, Auto-RENTED, needs_update & CTV Partnershi
     const poolAfterRevoke = await api('/api/v1/partnerships/pool', 'GET', undefined, ctv.token)
     expect(poolAfterRevoke.body.data.items).toHaveLength(0)
   })
+
+  it('US-040: completing missing area + uploading verified room photo syncs actual RoomPhoto URLs and enforces public visibility rules', async () => {
+    // Start with area = 0 and 0 photos on incompleteRoomId -> missing ['area', 'photos']
+    await prisma.room.update({ where: { id: incompleteRoomId }, data: { area: 0 } })
+    const listBefore = await api(`/api/v1/houses/${houseId}/rooms`, 'GET', undefined, landlord.token)
+    const rBefore = listBefore.body.data.rooms.find((r: any) => r.id === incompleteRoomId)
+    expect(rBefore.missingListingFields).toEqual(['area', 'photos'])
+
+    // Landlord edits room area via PUT /rooms/:roomId
+    const editArea = await api(
+      `/api/v1/houses/${houseId}/rooms/${incompleteRoomId}`,
+      'PUT',
+      { monthlyRent: 3500000, area: 24.5, capacity: 2, description: 'Đã cập nhật đủ diện tích' },
+      landlord.token
+    )
+    expect(editArea.status).toBe(204)
+
+    // Upload a valid 1x1 PNG via POST /photos
+    const validPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==',
+      'base64'
+    )
+    const uploadRes = await fetch(`${base}/api/v1/houses/${houseId}/rooms/${incompleteRoomId}/photos`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${landlord.token}`, 'Content-Type': 'image/png' },
+      body: new Uint8Array(validPng),
+    })
+    expect(uploadRes.status).toBe(201)
+    const uploadedPhotoId = ((await uploadRes.json()) as { data: { id: number } }).data.id
+    const syncedUrl = `/api/v1/posts/room-photos/${uploadedPhotoId}`
+
+    // Before publish: owner can preview syncedUrl (200), anonymous visitor gets 404
+    const anonBefore = await fetch(`${base}${syncedUrl}`)
+    expect(anonBefore.status).toBe(404)
+    const ownerPreviewImg = await fetch(`${base}${syncedUrl}`, {
+      headers: { Authorization: `Bearer ${landlord.token}` },
+    })
+    expect(ownerPreviewImg.status).toBe(200)
+    expect(ownerPreviewImg.headers.get('content-type')).toContain('image/png')
+
+    // Preview endpoint exposes photoUrls and 0 missingFields
+    const prev = await api(`/api/v1/sync/rooms/${incompleteRoomId}/preview`, 'GET', undefined, landlord.token)
+    expect(prev.status).toBe(200)
+    expect(prev.body.data.canPublish).toBe(true)
+    expect(prev.body.data.missingFields).toEqual([])
+    expect(prev.body.data.photoUrls).toEqual([syncedUrl])
+
+    // 1-Click Publish attaches the real synced RoomPhoto URL onto PostPhoto
+    const pub = await api(`/api/v1/sync/rooms/${incompleteRoomId}/publish`, 'POST', {}, landlord.token)
+    expect(pub.status).toBe(201)
+    const postDetail = await api(`/api/v1/posts/${pub.body.data.post.id}`)
+    expect(postDetail.status).toBe(200)
+    expect(postDetail.body.data.photos.map((p: any) => p.url)).toEqual([syncedUrl])
+
+    // After publish: anonymous visitor can load the room photo (200)
+    const anonAfter = await fetch(`${base}${syncedUrl}`)
+    expect(anonAfter.status).toBe(200)
+
+    // If landlord hides the room (US-037), anonymous access to that room photo is blocked (404)
+    const hideRoom = await api(
+      `/api/v1/houses/${houseId}/rooms/${incompleteRoomId}/visibility`,
+      'PATCH',
+      { isHidden: true },
+      landlord.token
+    )
+    expect(hideRoom.status).toBe(204)
+    const anonHidden = await fetch(`${base}${syncedUrl}`)
+    expect(anonHidden.status).toBe(404)
+  })
 })

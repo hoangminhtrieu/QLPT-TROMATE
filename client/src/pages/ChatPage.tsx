@@ -223,7 +223,7 @@ export default function ChatPage() {
             </p>
           </div>
           <Badge
-            label={socketConnected ? 'Realtime · Đã kết nối' : 'Đang đồng bộ HTTP'}
+            label={socketConnected ? 'Trực tuyến' : 'Đang đồng bộ'}
             variant={socketConnected ? 'success' : 'neutral'}
           />
         </div>

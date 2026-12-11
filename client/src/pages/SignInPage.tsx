@@ -38,7 +38,7 @@ export default function SignInPage() {
           {/* Left PropTech Brand Panel */}
           <div className="hidden lg:flex lg:col-span-6 flex-col justify-between rounded-3xl bg-gradient-to-br from-[#0B1F3A] via-[#0F2942] to-[#134263] text-white p-10 shadow-xl">
             <div className="space-y-4">
-              <Badge label="TrọMate PropTech SaaS" variant="cyan" />
+              <Badge label="TrọMate · Quản lý & Thuê trọ" variant="cyan" />
               <h2 className="text-3xl font-bold tracking-tight text-white leading-tight">
                 Vận hành khu trọ chuẩn mực, minh bạch từng kỳ hóa đơn.
               </h2>
@@ -53,7 +53,7 @@ export default function SignInPage() {
               </div>
               <div className="flex items-start gap-3">
                 <ReceiptIcon className="w-5 h-5 text-cyan-300 mt-0.5 flex-shrink-0" />
-                <span>Chốt chỉ số điện nước, tính tiền chính xác bằng Decimal và chia sẻ hóa đơn.</span>
+                <span>Chốt chỉ số điện nước, tính tiền minh bạch đến từng đồng và chia sẻ hóa đơn.</span>
               </div>
               <div className="flex items-start gap-3">
                 <ShieldCheckIcon className="w-5 h-5 text-cyan-300 mt-0.5 flex-shrink-0" />

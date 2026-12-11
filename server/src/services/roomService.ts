@@ -16,6 +16,7 @@ const roomFields = {
 type RoomDetails = {
   description: string | null
   monthlyRent: number
+  area?: number | null
   capacity: number | null
 }
 
@@ -64,19 +65,28 @@ export async function createOwnerRoom(
 export async function editOwnerRoom(houseId: number, ownerId: number, id: number, input: RoomDetails) {
   const existing = await prisma.room.findFirst({
     where: { id, ...ownedRoom(houseId, ownerId) },
-    select: { id: true, monthlyRent: true },
+    select: { id: true, monthlyRent: true, area: true },
   })
   if (!existing) throw new RoomError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
 
   await prisma.room.update({ where: { id }, data: input })
 
-  // US-095: Flag linked PUBLISHED listings as needs_update when price changes, without overwriting author edits
-  if (existing.monthlyRent !== input.monthlyRent) {
+  // US-095: Flag linked PUBLISHED listings as needs_update when price or area changes, without overwriting author edits
+  const priceChanged = existing.monthlyRent !== input.monthlyRent
+  const areaChanged = input.area !== undefined && existing.area !== input.area
+  if (priceChanged || areaChanged) {
+    const reasons: string[] = []
+    if (priceChanged) {
+      reasons.push(`Giá thuê phòng đã đổi từ ${existing.monthlyRent.toLocaleString('vi-VN')} đ sang ${input.monthlyRent.toLocaleString('vi-VN')} đ`)
+    }
+    if (areaChanged) {
+      reasons.push(`Diện tích phòng đã đổi từ ${existing.area ?? 0} m² sang ${input.area ?? 0} m²`)
+    }
     await prisma.post.updateMany({
       where: { roomId: id, status: 'PUBLISHED' },
       data: {
         needsUpdate: true,
-        needsUpdateReason: `Giá thuê phòng đã đổi từ ${existing.monthlyRent.toLocaleString('vi-VN')} đ sang ${input.monthlyRent.toLocaleString('vi-VN')} đ`,
+        needsUpdateReason: reasons.join('; '),
       },
     })
   }

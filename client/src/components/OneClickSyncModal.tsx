@@ -110,6 +110,21 @@ export default function OneClickSyncModal({ roomId, onClose, onPublished }: OneC
               <div>Ảnh phòng: <strong className="text-slate-900">{preview.photoCount} ảnh</strong></div>
             </div>
             <p className="text-xs text-slate-600">Địa chỉ công khai: {preview.location}</p>
+            {preview.photoUrls && preview.photoUrls.length > 0 && (
+              <div className="pt-1 space-y-1.5">
+                <p className="text-xs font-semibold text-slate-700">Ảnh phòng sẽ đồng bộ lên tin đăng:</p>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {preview.photoUrls.map((photoUrl, idx) => (
+                    <img
+                      key={photoUrl}
+                      src={photoUrl}
+                      alt={`Ảnh đồng bộ ${idx + 1} của phòng ${preview.roomNumber}`}
+                      className="h-16 w-20 rounded-lg border border-slate-200 object-cover bg-slate-100 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="text-[11px] text-emerald-700">
               Chỉ đồng bộ thông tin công khai — không bao giờ chia sẻ CCCD, hợp đồng hoặc dữ liệu khách thuê.
             </p>
@@ -117,14 +132,14 @@ export default function OneClickSyncModal({ roomId, onClose, onPublished }: OneC
 
           {preview.missingFields.length > 0 && (
             <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-              <strong>Thiếu dữ liệu bắt buộc (US-040): </strong>
+              <strong>Thiếu dữ liệu bắt buộc: </strong>
               {preview.missingFields.map((f) => MISSING_LABEL[f] || f).join(', ')}. Hãy bổ sung ở Quản lý phòng trước khi xuất bản.
             </div>
           )}
 
           {preview.existingActivePost && (
             <div className="rounded-xl bg-cyan-50 border border-cyan-200 p-3 text-xs text-cyan-900">
-              <strong>Phát hiện bài đăng đang hoạt động (#{preview.existingActivePost.id}) (US-093): </strong>
+              <strong>Phát hiện bài đăng đang hoạt động (#{preview.existingActivePost.id}): </strong>
               Để tránh tạo bài trùng, thao tác này sẽ <strong>cập nhật trực tiếp</strong> bài hiện có thay vì tạo mới.
             </div>
           )}

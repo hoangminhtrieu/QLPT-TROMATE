@@ -503,8 +503,8 @@ export default function FindRoomsPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <Badge label="Marketplace · Hoạt động thật" variant="success" />
-                  <span className="text-xs text-slate-300">Dữ liệu thực từ MySQL · Phân trang & lọc giá/khu vực</span>
+                  <Badge label="Tin đăng xác thực" variant="success" />
+                  <span className="text-xs text-slate-300">Lọc theo khu vực, bán kính bản đồ, mức giá & tiện ích</span>
                 </div>
                 <h1
                   ref={pageHeading}

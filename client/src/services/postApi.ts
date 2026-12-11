@@ -79,6 +79,7 @@ export interface EligibleRoomOption {
   houseId: number
   houseName: string
   houseAddress: string
+  photoUrls?: string[]
 }
 
 export interface PublicFeedResponse {

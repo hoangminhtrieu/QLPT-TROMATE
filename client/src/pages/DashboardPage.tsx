@@ -32,11 +32,6 @@ interface InvoiceStats {
   totalUnpaid: number
 }
 
-const PLANNED_MODULES = [
-  { icon: BarChartIcon, label: 'Marketplace & Đăng tin', desc: 'Đồng bộ phòng trống thành tin đăng công khai và TrueRent.', sprint: 'Sprint 09' },
-  { icon: SearchIcon, label: 'Tìm kiếm & Bản đồ', desc: 'Tìm phòng theo vị trí bản đồ và nhắn tin trực tiếp với chủ trọ.', sprint: 'Sprint 11' },
-]
-
 export default function DashboardPage() {
   const { user, loading, logout, error } = useAuth()
   const navigate = useNavigate()
@@ -52,6 +47,7 @@ export default function DashboardPage() {
   const isLandlord = roleList.includes('LANDLORD')
   const isTenant = roleList.includes('TENANT')
   const isCollaborator = roleList.includes('COLLABORATOR')
+  const isAdmin = roleList.includes('ADMIN')
   const role = isLandlord ? 'landlord' : roleList[0]?.toLowerCase() || 'guest'
 
   useEffect(() => {
@@ -100,14 +96,29 @@ export default function DashboardPage() {
     { icon: ReceiptIcon, title: 'Hóa đơn & công nợ', desc: 'Xem trước, lập nháp, phát hành bất biến, thay thế và chia sẻ.', to: '/invoices' },
     { icon: BarChartIcon, title: 'Thanh toán & VietQR', desc: 'Đối soát chuyển khoản, ghi thu từng phần, nhắc nợ và báo cáo doanh thu.', to: '/payments' },
     { icon: KeyIcon, title: 'Marketplace & tin đăng', desc: 'Tạo bài cho thuê từ phòng trống, xuất bản, ẩn/đóng và xem bài đã lưu.', to: '/marketplace' },
-    { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Trao đổi realtime với người tìm trọ theo từng bài đăng, báo cáo & chặn spam.', to: '/chat' },
+    { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Trao đổi trực tiếp với người tìm trọ theo từng bài đăng, báo cáo & chặn tin rác.', to: '/chat' },
+    { icon: KeyIcon, title: 'Bảo trì & sự cố', desc: 'Tiếp nhận yêu cầu sửa chữa từ cư dân và cập nhật tiến độ xử lý.', to: '/maintenance' },
   ]
 
   const tenantModules = [
     { icon: FileTextIcon, title: 'Hợp đồng của tôi', desc: 'Xem điều khoản hợp đồng, tiền cọc và gửi yêu cầu quyền riêng tư.', to: '/my-contracts' },
     { icon: BoltIcon, title: 'Điện nước & chỉ số', desc: 'Theo dõi minh bạch chỉ số cũ→mới, đơn giá và công thức tính.', to: '/utilities' },
-    { icon: ReceiptIcon, title: 'Hóa đơn thanh toán', desc: 'Xem hóa đơn đã phát hành, chi tiết từng khoản và lịch sử thay thế.', to: '/invoices' },
-    { icon: KeyIcon, title: 'Marketplace & bài đã lưu', desc: 'Tìm phòng, đăng tìm ở ghép, review phòng trọ và quản lý bài đã lưu.', to: '/marketplace' },
+    { icon: ReceiptIcon, title: 'Hóa đơn thanh toán', desc: 'Xem hóa đơn đã phát hành, chi tiết từng khoản và thanh toán VietQR.', to: '/invoices' },
+    { icon: BarChartIcon, title: 'Lịch sử chuyển khoản', desc: 'Theo dõi thông báo chuyển khoản và trạng thái chủ trọ xác nhận.', to: '/payments' },
+    { icon: KeyIcon, title: 'Bảo trì & sự cố', desc: 'Gửi yêu cầu sửa chữa kèm hình ảnh và theo dõi tiến độ khắc phục.', to: '/maintenance' },
+    { icon: SearchIcon, title: 'Bài đăng & tin đã lưu', desc: 'Tìm phòng, đăng tìm ở ghép, đánh giá khu trọ và quản lý bài đã lưu.', to: '/marketplace' },
+  ]
+
+  const seekerModules = [
+    { icon: SearchIcon, title: 'Tìm phòng & Bản đồ', desc: 'Tìm kiếm theo khu vực, bán kính trên bản đồ, khoảng giá và tiện ích.', to: '/tim-phong' },
+    { icon: KeyIcon, title: 'Bài đăng & tin đã lưu', desc: 'Đăng tin tìm người ở ghép và quản lý danh sách phòng đã lưu.', to: '/marketplace' },
+    { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Nhắn tin trực tiếp với chủ trọ và cộng tác viên ngay trên bài đăng.', to: '/chat' },
+  ]
+
+  const adminModules = [
+    { icon: BarChartIcon, title: 'Hàng đợi kiểm duyệt', desc: 'Xử lý báo cáo vi phạm theo mức độ ưu tiên, ẩn hoặc khôi phục bài đăng.', to: '/admin/moderation' },
+    { icon: SearchIcon, title: 'Bảng tin công khai', desc: 'Kiểm tra danh sách tin phòng đang hiển thị trên Marketplace.', to: '/tim-phong' },
+    { icon: FileTextIcon, title: 'Thông báo hệ thống', desc: 'Xem thông báo vận hành và cập nhật kiểm duyệt.', to: '/notifications' },
   ]
 
   return (
@@ -158,14 +169,14 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Landlord Real MySQL KPIs */}
+          {/* Landlord KPIs */}
           {isLandlord && (
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                  Số liệu thực tế từ hệ thống
+                  Tổng quan vận hành
                 </h2>
-                <span className="text-xs text-slate-400">Dữ liệu đồng bộ trực tiếp từ MySQL</span>
+                <span className="text-xs text-slate-400">Số liệu cập nhật tức thời</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card className="!p-5">
@@ -209,7 +220,7 @@ export default function DashboardPage() {
                       <p className="text-2xl font-bold text-slate-900 mt-1">
                         {(invoiceStats?.totalBilled ?? 0).toLocaleString('vi-VN')} đ
                       </p>
-                      <p className="text-xs text-slate-500 mt-1">Hóa đơn ISSUED & PAID</p>
+                      <p className="text-xs text-slate-500 mt-1">Hóa đơn đã phát hành</p>
                     </>
                   )}
                 </Card>
@@ -233,94 +244,115 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Live Implemented Modules */}
-          {(isLandlord || isTenant || isCollaborator) && (
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 mb-4">
-                Phân hệ đã hoạt động
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {isLandlord &&
-                  landlordModules.map((mod) => {
-                    const Icon = mod.icon
-                    return (
-                      <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <Badge label="Hoạt động" variant="success" />
+          {/* Role Workspace Modules */}
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 mb-4">
+              Không gian làm việc
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {isLandlord &&
+                landlordModules.map((mod) => {
+                  const Icon = mod.icon
+                  return (
+                    <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                          <Icon className="w-5 h-5" />
                         </div>
-                        <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
-                      </Card>
-                    )
-                  })}
+                        <Badge label="Sẵn sàng" variant="success" />
+                      </div>
+                      <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                    </Card>
+                  )
+                })}
 
-                {!isLandlord && isTenant &&
-                  tenantModules.map((mod) => {
-                    const Icon = mod.icon
-                    return (
-                      <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <Badge label="Hoạt động" variant="success" />
+              {!isLandlord && isTenant &&
+                tenantModules.map((mod) => {
+                  const Icon = mod.icon
+                  return (
+                    <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                          <Icon className="w-5 h-5" />
                         </div>
-                        <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
-                      </Card>
-                    )
-                  })}
+                        <Badge label="Sẵn sàng" variant="success" />
+                      </div>
+                      <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                    </Card>
+                  )
+                })}
 
-                {isCollaborator && (
+              {isCollaborator && (
+                <>
                   <Card hover onClick={() => navigate('/rooms')} className="cursor-pointer !p-5">
                     <div className="flex items-center justify-between mb-3">
                       <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
                         <KeyIcon className="w-5 h-5" />
                       </div>
-                      <Badge label="Hoạt động" variant="success" />
+                      <Badge label="Sẵn sàng" variant="success" />
                     </div>
                     <h3 className="font-semibold text-slate-900 mb-1">Nguồn phòng được giao</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Xem danh sách phòng còn trống tại các khu trọ được chủ trọ cấp quyền.
                     </p>
                   </Card>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Planned Roadmap Modules (Honest Status) */}
-          <div>
-            <div className="flex items-center gap-2.5 mb-4">
-              <h2 className="text-lg font-bold text-slate-900">Phân hệ đang phát triển</h2>
-              <Badge label="Theo Sprint Backlog" variant="neutral" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {PLANNED_MODULES.map((item) => {
-                const Icon = item.icon
-                return (
-                  <Card key={item.label} muted className="!p-5 opacity-85">
+                  <Card hover onClick={() => navigate('/marketplace')} className="cursor-pointer !p-5">
                     <div className="flex items-center justify-between mb-3">
-                      <div className="w-9 h-9 rounded-xl bg-slate-200/80 text-slate-600 flex items-center justify-center">
-                        <Icon className="w-4 h-4" />
+                      <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                        <SearchIcon className="w-5 h-5" />
                       </div>
-                      <Badge label={item.sprint} variant="warning" />
+                      <Badge label="Sẵn sàng" variant="success" />
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-800 mb-1">{item.label}</h3>
-                    <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
+                    <h3 className="font-semibold text-slate-900 mb-1">Đăng tin & Đối tác CTV</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Đăng bài kèm mã giới thiệu và theo dõi lịch sử khách hàng liên hệ.
+                    </p>
                   </Card>
-                )
-              })}
+                </>
+              )}
+
+              {isAdmin &&
+                adminModules.map((mod) => {
+                  const Icon = mod.icon
+                  return (
+                    <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <Badge label="Quản trị" variant="cyan" />
+                      </div>
+                      <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                    </Card>
+                  )
+                })}
+
+              {!isLandlord && !isTenant && !isCollaborator && !isAdmin &&
+                seekerModules.map((mod) => {
+                  const Icon = mod.icon
+                  return (
+                    <Card key={mod.to} hover onClick={() => navigate(mod.to)} className="cursor-pointer !p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <Badge label="Sẵn sàng" variant="success" />
+                      </div>
+                      <h3 className="font-semibold text-slate-900 mb-1">{mod.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{mod.desc}</p>
+                    </Card>
+                  )
+                })}
             </div>
           </div>
 
           {/* Security Footer Note */}
           <div className="flex items-center gap-2 text-xs text-slate-500 pt-2">
             <ShieldCheckIcon className="w-4 h-4 text-cyan-700 flex-shrink-0" />
-            <span>Mọi số liệu và thao tác đều kiểm tra quyền sở hữu tài sản trực tiếp trên máy chủ.</span>
+            <span>Mọi số liệu và thao tác đều được phân quyền và bảo vệ theo đúng tài khoản sở hữu.</span>
           </div>
         </div>
       </section>

@@ -137,7 +137,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                       <img src="/images/cat-mini-apt.jpg" alt="Không gian phòng trọ TrọMate" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#091A2B]/70 to-transparent" />
                       <div className="absolute top-2 left-2">
-                        <Badge label="Đang phát triển" variant="warning" />
+                        <Badge label="Đang hoạt động" variant="success" />
                       </div>
                     </div>
                     <div className="p-3">
@@ -145,7 +145,7 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
                         Marketplace tìm phòng
                       </p>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Tìm kiếm theo bản đồ và lọc giá thuê thuộc kế hoạch Sprint 11.
+                        Tìm kiếm trực quan trên bản đồ, lọc theo bán kính, mức giá và tiện ích.
                       </p>
                       <Link
                         to="/tim-phong"

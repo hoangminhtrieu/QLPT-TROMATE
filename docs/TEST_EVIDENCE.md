@@ -1499,3 +1499,13 @@ DB test cô lập `127.0.0.1:3307`.
 **Hiệu năng trước → sau tối ưu** (5000 tin, 300 request, concurrency 20, 0 lỗi): bán kính 5 km p50 164.8 → 105.8 ms (p95 212 → 148); bán kính + tiện ích p50 398.3 → 119.7 ms (p95 513.5 → 140.4), rps 48 → 165. Các endpoint khác không đổi đáng kể.
 
 **Giới hạn:** chưa kiểm chứng `TRUST_PROXY` sau reverse proxy thật; accessibility chỉ kiểm tra tự động cơ bản (không có screen reader/axe); `US-040` thiếu ảnh bàn giao thực tế.
+## Pre-Defense Completion Checkpoint (2026-12-11)
+
+Môi trường kiểm thử cô lập: Backend `3002`, Frontend `5180`, MySQL `tromate_test` cổng `3307` (không tác động DB phát triển `3306`).
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Lint / Typecheck / Build | PASS (`exit=0`) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Client Vitest (bổ sung test sửa diện tích phòng thiếu US-040) | PASS **13/13** (3 file) | `client/src/test/ownerRoomReadiness.test.tsx`, `homepage.test.tsx` |
+| Targeted Server Vitest (bổ sung test sửa diện tích + đồng bộ & phân quyền `/api/v1/posts/room-photos/:id`) | PASS **24/24** (3 file) | `ownerRooms.test.ts`, `syncAndCtv.test.ts`, `releaseE2E.test.ts` |
+| Chrome CDP Pre-Defense QA (Desktop `1440×900` & Mobile `390×844`) | PASS **12/12**, 0 rò rỉ nhãn `Sprint`/`US-`/`MySQL`/`Planned`, 0 tràn ngang mobile, 0 lỗi JS/network | Quét 16 route công khai & quản trị đa vai trò; kiểm chứng giải mã ảnh `320×240 px`, hộp thoại `Xem rõ` và xem trước ảnh đồng bộ 1 chạm |

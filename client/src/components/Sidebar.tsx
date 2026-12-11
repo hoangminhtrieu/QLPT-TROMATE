@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router-dom'
 import { ReactNode } from 'react'
-import Badge from './Badge'
 import {
   BarChartIcon,
   BuildingIcon,
@@ -13,9 +12,8 @@ import {
 
 interface SidebarItem {
   label: string
-  to?: string
+  to: string
   icon: ReactNode
-  planned?: boolean
 }
 
 interface SidebarGroup {
@@ -76,30 +74,25 @@ export default function Sidebar({ role }: SidebarProps) {
   } else if (normalized === 'admin') {
     // Administrators only get the moderation workspace (added below); no resident/tenant shortcuts.
   } else {
-    groups.push(
-      {
-        heading: 'Tìm kiếm chỗ ở',
-        items: [
-          { label: 'Tìm phòng trọ', to: '/tim-phong', icon: <SearchIcon className="w-4 h-4" /> },
-          { label: 'Bài đăng & đã lưu', to: '/marketplace', icon: <FileTextIcon className="w-4 h-4" /> },
-          { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
-        ],
-      },
-      {
+    groups.push({
+      heading: 'Tìm kiếm chỗ ở',
+      items: [
+        { label: 'Tìm phòng trọ', to: '/tim-phong', icon: <SearchIcon className="w-4 h-4" /> },
+        { label: 'Bài đăng & đã lưu', to: '/marketplace', icon: <FileTextIcon className="w-4 h-4" /> },
+        { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
+      ],
+    })
+    if (normalized === 'tenant') {
+      groups.push({
         heading: 'Không gian cư dân',
         items: [
-          {
-            label: 'Hợp đồng của tôi',
-            to: normalized === 'tenant' ? '/my-contracts' : undefined,
-            icon: <FileTextIcon className="w-4 h-4" />,
-            planned: normalized !== 'tenant',
-          },
+          { label: 'Hợp đồng của tôi', to: '/my-contracts', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Hóa đơn thanh toán', to: '/invoices', icon: <ReceiptIcon className="w-4 h-4" /> },
           { label: 'Lịch sử chuyển khoản', to: '/payments', icon: <ReceiptIcon className="w-4 h-4" /> },
         ],
-      },
-    )
+      })
+    }
   }
 
   // Sprint 12: notifications for everyone, maintenance for landlord/tenant, moderation for admin
@@ -126,37 +119,23 @@ export default function Sidebar({ role }: SidebarProps) {
               {group.heading}
             </p>
             <div className="space-y-1">
-              {group.items.map((item) =>
-                item.planned || !item.to ? (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-sm text-slate-400 cursor-not-allowed select-none"
-                    title="Chức năng đang phát triển theo Sprint Backlog"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      {item.icon}
-                      <span>{item.label}</span>
-                    </span>
-                    <Badge label="Planned" variant="neutral" />
-                  </div>
-                ) : (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end
-                    className={({ isActive }: { isActive: boolean }) =>
-                      `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                        isActive
-                          ? 'bg-[#0F2942] text-white shadow-sm'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                      }`
-                    }
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </NavLink>
-                ),
-              )}
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end
+                  className={({ isActive }: { isActive: boolean }) =>
+                    `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      isActive
+                        ? 'bg-[#0F2942] text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
             </div>
           </div>
         ))}

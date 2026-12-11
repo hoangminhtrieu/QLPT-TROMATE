@@ -8,6 +8,7 @@ import {
   deleteComment,
   geocodeSearch,
   getPostDetail,
+  getSyncedRoomPhoto,
   listComments,
   listEligibleRoomsForPosting,
   listMyPosts,
@@ -48,12 +49,18 @@ async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
     })
 
     if (user && user.tokenVersion === decoded.tokenVersion && user.status === 'ACTIVE') {
-      const authReq = req as AuthRequest
-      authReq.user = {
-        id: decoded.id,
-        email: decoded.email,
-        roles: decoded.roles,
-        token,
+      const revoked = await prisma.session.findFirst({
+        where: { userId: decoded.id, sessionToken: token, expiresAt: { lt: new Date() } },
+        select: { id: true },
+      })
+      if (!revoked) {
+        const authReq = req as AuthRequest
+        authReq.user = {
+          id: decoded.id,
+          email: decoded.email,
+          roles: decoded.roles,
+          token,
+        }
       }
     }
   } catch {
@@ -122,6 +129,19 @@ router.get('/geocode', async (req: Request, res: Response) => {
     const q = typeof req.query.q === 'string' ? req.query.q : ''
     const data = await geocodeSearch(q)
     return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// Serve room photos synced to public listings (or to authorized previewers)
+router.get('/room-photos/:photoId', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.photoId, 'photoId')
+    const viewer = (req as AuthRequest).user
+    const photo = await getSyncedRoomPhoto(id, viewer)
+    res.set('Cache-Control', photo.publiclyVisible ? 'public, max-age=60' : 'private, no-store')
+    return res.type(photo.contentType).send(photo.content)
   } catch (err) {
     return handleError(res, err)
   }

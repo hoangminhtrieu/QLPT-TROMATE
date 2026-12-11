@@ -63,7 +63,7 @@ export default function SignUpPage() {
               </div>
               <div className="flex items-start gap-3">
                 <ShieldCheckIcon className="w-5 h-5 text-cyan-300 mt-0.5 flex-shrink-0" />
-                <span>Phiên đăng nhập an toàn với JWT cookie và cơ chế thu hồi phiên phía máy chủ.</span>
+                <span>Bảo vệ tài khoản với phiên đăng nhập an toàn và kiểm soát thiết bị truy cập.</span>
               </div>
             </div>
           </div>

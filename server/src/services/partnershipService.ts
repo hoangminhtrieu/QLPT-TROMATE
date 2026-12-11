@@ -235,6 +235,7 @@ export async function publishCollaboratorPost(
       isHidden: true,
       description: true,
       house: { select: { id: true, ownerId: true, name: true, address: true, status: true } },
+      photos: { select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }], take: 10 },
     },
   })
 
@@ -254,7 +255,12 @@ export async function publishCollaboratorPost(
     throw new PostServiceError(400, 'ROOM_NOT_AVAILABLE', 'Phòng không còn trống hoặc đang bị ẩn')
   }
 
-  const photos = input.photos ? validatePhotoUrls(input.photos) : ['/images/hero-residence.jpg']
+  const syncedRoomPhotos = room.photos.map((p) => `/api/v1/posts/room-photos/${p.id}`)
+  const photos = input.photos
+    ? validatePhotoUrls(input.photos)
+    : syncedRoomPhotos.length > 0
+      ? syncedRoomPhotos
+      : ['/images/hero-residence.jpg']
   const referralCode = `REF-${room.houseId}-${room.id}-${randomBytes(3).toString('hex').toUpperCase()}`
   const title = sanitizePlainText(input.title || `Cho thuê phòng ${room.roomNumber} - ${room.house.name}`).slice(0, 150)
   const content = sanitizePlainText(

@@ -239,13 +239,13 @@ export default function CtvPartnershipsTab({ isLandlord, onPostCreated }: Props)
       )}
 
       {poolRooms.length > 0 && (
-        <Card title={`Kho nguồn phòng được cấp quyền (${poolRooms.length} phòng) (US-098 & US-099)`}>
+        <Card title={`Kho nguồn phòng được cấp quyền (${poolRooms.length} phòng)`}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {poolRooms.map((r) => (
               <div key={r.roomId} className="rounded-xl border border-slate-200 p-4 space-y-2 bg-slate-50/50">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900">Phòng {r.roomNumber} · {r.houseName}</span>
-                  <Badge label="AVAILABLE" variant="success" />
+                  <Badge label="Phòng trống" variant="success" />
                 </div>
                 <p className="text-sm font-semibold text-[#0F2942]">
                   {r.monthlyRent.toLocaleString('vi-VN')} đ/tháng · {r.area ?? '—'} m²

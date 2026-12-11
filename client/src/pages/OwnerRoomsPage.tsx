@@ -54,10 +54,9 @@ function RoomEditor({ room, pending, onSave, onClose }: {
         <div className="grid gap-4 sm:grid-cols-3">
           {!room && <label className="label">Số phòng<input name="roomNumber" required maxLength={50} className="input-field mt-1" /></label>}
           <label className="label">Giá thuê / tháng (₫)<input name="monthlyRent" type="number" min={0} step="any" required defaultValue={room?.monthlyRent} className="input-field mt-1" /></label>
-          {room ? (
+          <label className="label">Diện tích (m²)<input name="area" type="number" min={0} max={3.4e38} step="any" required={!room} defaultValue={room?.area ?? ''} className="input-field mt-1" /></label>
+          {room && (
             <label className="label">Sức chứa (người)<input name="capacity" type="number" min={1} max={2_147_483_647} step={1} defaultValue={room.capacity ?? ''} className="input-field mt-1" /></label>
-          ) : (
-            <label className="label">Diện tích (m²)<input name="area" type="number" min={0} max={3.4e38} step="any" required className="input-field mt-1" /></label>
           )}
         </div>
         {room && <label className="label">Mô tả<textarea name="description" rows={3} maxLength={4000} defaultValue={room.description ?? ''} className="input-field mt-1" /></label>}
@@ -161,8 +160,12 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
       }), 'Đã thêm phòng.', true)
     } else if (editor) {
       const capacity = form.get('capacity')
+      const rawArea = String(form.get('area') ?? '').trim()
       void runAction(() => axios.put(`${baseUrl}/${editor.id}`, {
-        monthlyRent, description: String(form.get('description')).trim() || null, capacity: capacity ? Number(capacity) : null,
+        monthlyRent,
+        area: rawArea === '' ? null : Number(rawArea),
+        description: String(form.get('description')).trim() || null,
+        capacity: capacity ? Number(capacity) : null,
       }), 'Đã cập nhật phòng.', true)
     }
   }
@@ -229,7 +232,7 @@ function OwnerRoomManagement({ houseId }: { houseId: string }) {
                         )}
                         <Button type="button" variant="secondary" disabled={pending} onClick={() => void runAction(
                           () => axios.patch(`${baseUrl}/${room.id}/visibility`, { isHidden: !room.isHidden }),
-                          room.isHidden ? 'Đã bỏ đánh dấu ẩn.' : 'Đã đánh dấu ẩn trong quản lý. Marketplace đang phát triển.',
+                          room.isHidden ? 'Đã bỏ đánh dấu ẩn phòng.' : 'Đã ẩn phòng khỏi danh sách cho thuê công khai.',
                         )}>{room.isHidden ? 'Bỏ đánh dấu ẩn' : 'Đánh dấu ẩn'}</Button>
                         {canMaintain && (
                           <Button type="button" variant="secondary" disabled={pending} onClick={() => void runAction(

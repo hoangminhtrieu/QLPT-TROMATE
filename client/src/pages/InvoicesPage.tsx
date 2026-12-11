@@ -169,7 +169,7 @@ export default function InvoicesPage() {
     setNotice(null)
     try {
       await axios.post(`/api/v1/invoices/owner/${id}/issue`)
-      setNotice('Đã phát hành hóa đơn (ISSUED) và khóa snapshot')
+      setNotice('Đã phát hành hóa đơn và khóa số liệu kỳ thanh toán.')
       await loadOwnerData()
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Không thể phát hành hóa đơn')

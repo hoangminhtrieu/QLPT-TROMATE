@@ -57,19 +57,20 @@ export function validatePhotoUrls(photos: unknown): string[] {
     const url = raw.trim()
     const isHttp = /^https?:\/\/[^\s<>"{}|\\^`[\]]+$/i.test(url)
     const isLocalImage = /^\/images\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(url)
+    const isSyncedRoomPhoto = /^\/api\/v1\/posts\/room-photos\/[1-9]\d*$/.test(url)
     const isDataImage = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url)
 
-    if (!isHttp && !isLocalImage && !isDataImage) {
+    if (!isHttp && !isLocalImage && !isSyncedRoomPhoto && !isDataImage) {
       throw new PostServiceError(
         400,
         'INVALID_PHOTO_FORMAT',
-        'Ảnh phải là URL http(s), đường dẫn /images/ hợp lệ hoặc ảnh base64 (JPEG/PNG/WebP)'
+        'Ảnh phải là URL http(s), đường dẫn ảnh hệ thống hợp lệ hoặc ảnh base64 (JPEG/PNG/WebP)'
       )
     }
     if (isDataImage && url.length > 2_000_000) {
       throw new PostServiceError(400, 'PHOTO_TOO_LARGE', 'Kích thước ảnh tải lên vượt quá giới hạn 1.5MB')
     }
-    if ((isHttp || isLocalImage) && url.length > 1000) {
+    if ((isHttp || isLocalImage || isSyncedRoomPhoto) && url.length > 1000) {
       throw new PostServiceError(400, 'PHOTO_URL_TOO_LONG', 'URL ảnh quá dài')
     }
     valid.push(url)
@@ -1312,8 +1313,14 @@ export async function listEligibleRoomsForPosting(actor: PostActor) {
   const rooms = await prisma.room.findMany({
     where,
     orderBy: [{ houseId: 'asc' }, { roomNumber: 'asc' }],
-    include: {
+    select: {
+      id: true,
+      roomNumber: true,
+      monthlyRent: true,
+      area: true,
+      capacity: true,
       house: { select: { id: true, name: true, address: true } },
+      photos: { select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }], take: 10 },
     },
   })
 
@@ -1326,5 +1333,57 @@ export async function listEligibleRoomsForPosting(actor: PostActor) {
     houseId: r.house.id,
     houseName: r.house.name,
     houseAddress: r.house.address,
+    photoUrls: r.photos.map((p) => `/api/v1/posts/room-photos/${p.id}`),
   }))
+}
+
+export async function getSyncedRoomPhoto(photoId: number, viewer?: PostActor) {
+  const photo = await prisma.roomPhoto.findUnique({
+    where: { id: photoId },
+    select: {
+      content: true,
+      contentType: true,
+      room: {
+        select: {
+          houseId: true,
+          isHidden: true,
+          house: { select: { ownerId: true, status: true } },
+          posts: {
+            where: { status: 'PUBLISHED', moderationStatus: 'APPROVED' },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
+    },
+  })
+  if (!photo) {
+    throw new PostServiceError(404, 'PHOTO_NOT_FOUND', 'Không tìm thấy ảnh phòng')
+  }
+
+  const publiclyVisible =
+    photo.room.house.status === 'ACTIVE' &&
+    !photo.room.isHidden &&
+    photo.room.posts.length > 0
+
+  if (!publiclyVisible) {
+    if (!viewer) {
+      throw new PostServiceError(404, 'PHOTO_NOT_FOUND', 'Không tìm thấy ảnh phòng')
+    }
+    const isAdmin = viewer.roles.includes('ADMIN')
+    const isOwner = photo.room.house.ownerId === viewer.id
+    let isActiveCtv = false
+    if (!isAdmin && !isOwner) {
+      const collab = await prisma.houseCollaborator.findFirst({
+        where: { userId: viewer.id, houseId: photo.room.houseId, status: 'ACTIVE' },
+        select: { id: true },
+      })
+      isActiveCtv = Boolean(collab)
+    }
+    if (!isAdmin && !isOwner && !isActiveCtv) {
+      throw new PostServiceError(404, 'PHOTO_NOT_FOUND', 'Không tìm thấy ảnh phòng')
+    }
+  }
+
+  return { content: photo.content, contentType: photo.contentType, publiclyVisible }
 }

@@ -148,6 +148,9 @@ export default function MarketplaceManagePage() {
       setPrice(String(found.monthlyRent))
       if (found.area) setArea(String(found.area))
       setLocation(found.houseAddress)
+      if (found.photoUrls && found.photoUrls.length > 0) {
+        setPhotoUrlsText(found.photoUrls.join('\n'))
+      }
       if (!title.trim()) {
         setTitle(`Cho thuê phòng ${found.roomNumber} - ${found.houseName}`)
       }
