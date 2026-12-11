@@ -9,6 +9,12 @@ import ErrorMessage from '../components/ErrorMessage'
 import Skeleton from '../components/Skeleton'
 import { fetchNotificationsApi, markNotificationReadApi, NotificationItem } from '../services/opsApi'
 
+// Only same-origin, in-app paths are rendered as links (guards against open-redirect style payloads)
+function safeInternalPath(url: string | null): string | null {
+  if (!url) return null
+  return /^\/(?![/\\])[^\s\\]*$/.test(url) ? url : null
+}
+
 export default function NotificationsPage() {
   const [items, setItems] = useState<NotificationItem[]>([])
   const [unread, setUnread] = useState(0)
@@ -68,8 +74,8 @@ export default function NotificationsPage() {
                     </div>
                     <p className="text-sm text-slate-700">{n.body}</p>
                     <p className="text-xs text-slate-500">{new Date(n.createdAt).toLocaleString('vi-VN')}</p>
-                    {n.linkUrl && (
-                      <Link to={n.linkUrl} className="inline-block text-xs font-semibold text-cyan-700 hover:underline">
+                    {safeInternalPath(n.linkUrl) && (
+                      <Link to={safeInternalPath(n.linkUrl)!} className="inline-block text-xs font-semibold text-cyan-700 hover:underline">
                         Xem hướng dẫn / chi tiết
                       </Link>
                     )}

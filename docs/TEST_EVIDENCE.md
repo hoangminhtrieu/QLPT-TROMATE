@@ -1449,3 +1449,37 @@ None. All tests pass.
 - **US-120 — PARTIAL (trung thực):** đã có README, `docs/SRS.md` (sinh từ backlog), `ERD.md` + `ERD_AS_BUILT.md` (sinh từ schema thật), test evidence, `docs/DEMO_SCRIPT.md` và **diễn tập** bằng cách chạy lại Chrome CDP E2E Sprint 09 (11/11), 10 (9/9), 11 (9/9), 12 (12/12). Chưa đủ tiêu chí "không còn lỗi blocker": `npm audit --omit=dev` còn **4 high + 1 moderate** (`react-router` open-redirect/SSR, `ws` DoS qua `socket.io-client`; bản vá cần nâng major nên chưa áp dụng), 7 US Sprint 02 `NEEDS REVIEW`, `US-040` `PARTIAL`; chưa đo hiệu năng tải.
 - **Lỗi tích hợp thật được sửa:** `Layout.tsx` đọc `user.roles` như mảng nhưng dữ liệu có thể là chuỗi → khách thuê/ADMIN bị gán sai vai trò hiển thị (`'t'`/`'a'`), khách thuê không thấy menu "Hợp đồng của tôi". Đã chuẩn hóa vai trò; E2E Sprint 09–12 chạy lại PASS.
 - **Chrome CDP Browser E2E (stack cô lập `3002`/`5180`/`3307` — 12/12 PASS):** báo cáo → hàng đợi → nhận xử lý → ẩn bài có lý do → bài rời `/tim-phong` → tác giả thấy thông báo (không lộ người báo cáo) → khách thuê gửi ticket → chủ trọ chuyển `IN_PROGRESS`; người không phải ADMIN bị chuyển hướng khỏi `/admin/moderation`; mobile `390px` không tràn ngang; 0 lỗi JS/mạng. Ảnh: `sp12_moderation_queue.png`, `sp12_notifications.png`, `sp12_maintenance.png`.
+
+## Final QA & Release Readiness
+
+Ngày 2026-12-11, DB test cô lập `127.0.0.1:3307` (`tromate_test`), không ghi dữ liệu vào DB phát triển.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Server tests | PASS 295/295 (31 file) | `npm run test:isolated -- --no-file-parallelism` |
+| Client tests | PASS 12/12 | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (0 error; còn cảnh báo `no-explicit-any`) | `npm run lint/typecheck/build` |
+| Bảo mật (US-014..020) | PASS 8/8 | `server/src/test/releaseAudit.test.ts` |
+| E2E đa vai trò LANDLORD/TENANT/SEEKER/CTV/ADMIN (2 phòng) | PASS 10/10; hóa đơn 3.175.000 = 3.000.000 + 50 kWh × 3.500; VietQR không tự PAID | `server/src/test/releaseE2E.test.ts` |
+| Browser E2E Sprint 12 (desktop + mobile 390px) | PASS 12/12, 0 JS exception, 0 lỗi 4xx/5xx ngoài dự kiến | Chrome CDP |
+| Backup/restore | PASS `RESTORE VERIFIED` 44 bảng | `scripts/backup-restore-verify.ps1` |
+| `npm audit --omit=dev` | 2 còn lại (react-router high, react-router-dom moderate) — BLOCKED cần nâng major | `ws` đã vá bằng overrides |
+| Accessibility công cụ chuyên dụng | NOT TESTED | — |
+
+**Hiệu năng** (`scripts/perf-check.mjs`; 5000 tin, 3000 hóa đơn, 8000 tin nhắn, 500 báo cáo; 300 request, concurrency 20; mọi endpoint 0 lỗi):
+
+| Endpoint | p50 ms | p95 ms | rps |
+|---|---|---|---|
+| health | 9.5 | 19.5 | 1750 |
+| feed trang 1 | 94.0 | 129.9 | 205 |
+| feed + lọc giá/diện tích | 51.6 | 63.1 | 380 |
+| tìm văn bản | 80.8 | 106.5 | 234 |
+| bán kính 5km | 164.8 | 212.0 | 119 |
+| bán kính + tiện ích | 398.3 | 513.5 | 48 |
+| chi tiết tin | 13.5 | 22.2 | 1377 |
+| hóa đơn chủ trọ (3000) | 77.8 | 91.4 | 253 |
+| hàng đợi thanh toán | 50.8 | 66.6 | 380 |
+| inbox chat (400) | 51.5 | 58.5 | 385 |
+| hàng đợi báo cáo (500) | 26.7 | 31.1 | 745 |
+
+Ghi chú: lần chạy đầu có lỗi 500 trên chat/hàng đợi báo cáo do MySQL test `max_connections=60` cạn kết nối (backend + script mỗi bên mở ~33 kết nối Prisma); sau khi nâng lên 200 thì 0 lỗi — khi triển khai cần đặt `connection_limit`/`max_connections` phù hợp. `EXPLAIN` (mysql CLI): tìm bán kính quét toàn bảng (`type: ALL`), hàng đợi báo cáo có filesort — chưa tối ưu vì số đo vẫn chấp nhận được ở 5000 tin.

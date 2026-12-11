@@ -15,9 +15,9 @@ interface FailedLoginRecord {
 }
 const failedLoginStore = new Map<string, FailedLoginRecord>()
 
-// Configuration
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
-const RATE_LIMIT_MAX_ATTEMPTS = 5 // 5 failed attempts per window
+// Configuration (override with LOGIN_RATE_LIMIT_WINDOW_MS / LOGIN_RATE_LIMIT_MAX)
+const RATE_LIMIT_WINDOW_MS = Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS ?? 15 * 60 * 1000) // 15 minutes
+const RATE_LIMIT_MAX_ATTEMPTS = Number(process.env.LOGIN_RATE_LIMIT_MAX ?? 5) // failed attempts per window
 
 // Export clear function for testing
 export function clearFailedLoginStore(): void {
@@ -81,6 +81,12 @@ export async function register(req: Request, res: Response, next: NextFunction) 
       },
     })
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Invalid roles')) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: error.message },
+      })
+    }
     next(error)
   }
 }
@@ -102,6 +108,20 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   // Get current count or initialize
   if (!record) {
     record = { count: 0, resetTime: now + RATE_LIMIT_WINDOW_MS }
+  }
+
+  // Temporary lock (US-018): once the failure budget is exhausted, further attempts are refused
+  // BEFORE credentials are evaluated, so a correct guess cannot succeed while locked.
+  if (record.count > RATE_LIMIT_MAX_ATTEMPTS) {
+    const retryAfter = Math.max(1, Math.ceil((record.resetTime - now) / 1000))
+    res.set('Retry-After', retryAfter.toString())
+    return res.status(429).json({
+      success: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: `Too many login attempts. Please try again in ${retryAfter} seconds.`,
+      },
+    })
   }
 
   try {
@@ -332,26 +352,28 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
 
     const { fullName, avatarUrl } = req.body as UpdateProfileRequest['body']
 
-    // Validate input
+    // Validate input (US-014: length + format; avatar must be an http(s) or in-app image URL)
     if (fullName !== undefined) {
-      if (typeof fullName !== 'string' || fullName.trim().length === 0) {
+      const trimmedName = typeof fullName === 'string' ? fullName.trim() : ''
+      if (trimmedName.length < 2 || trimmedName.length > 100 || /[<>]/.test(trimmedName)) {
         return res.status(400).json({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Full name must be a non-empty string',
+            message: 'Full name must be 2-100 characters and must not contain < or >',
           },
         })
       }
     }
 
-    if (avatarUrl !== undefined) {
-      if (typeof avatarUrl !== 'string' || avatarUrl.length > 500) {
+    if (avatarUrl !== undefined && avatarUrl !== '') {
+      const imageUrl = /^(https?:\/\/[^\s<>"'`\\]+|\/images\/[A-Za-z0-9._/-]+)\.(png|jpe?g|webp|gif)(\?[^\s<>"'`\\]*)?$/i
+      if (typeof avatarUrl !== 'string' || avatarUrl.length > 500 || !imageUrl.test(avatarUrl)) {
         return res.status(400).json({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Avatar URL must be a string with max 500 characters',
+            message: 'Avatar URL must be an http(s) or /images/ link to a png, jpg, jpeg, webp or gif image (max 500 characters)',
           },
         })
       }
@@ -453,10 +475,15 @@ export async function getSessions(req: Request, res: Response, next: NextFunctio
     }
 
     const sessions = await authService.getUserSessions(userId)
+    const currentToken = (req as any).user?.token as string | undefined
 
+    // Never return the bearer token of any session (it would be a ready-made credential if the response leaked).
     res.json({
       success: true,
-      data: sessions,
+      data: sessions.map((s) => {
+        const { sessionToken, ...safe } = s as typeof s & { sessionToken?: string }
+        return { ...safe, isCurrent: Boolean(currentToken && sessionToken === currentToken) }
+      }),
     })
   } catch (error) {
     next(error)

@@ -272,16 +272,28 @@ describe('authController', () => {
 
       expect(statusSpy).toHaveBeenCalledWith(429)
 
-      // Now successful login - should clear rate limit
+      // Security behaviour (US-018): while locked, even correct credentials are refused WITHOUT being evaluated
       vi.clearAllMocks()
       ;(authService.login as any).mockResolvedValue({
-        user: {
-          id: 1,
-          email: 'test@example.com',
-          fullName: 'Test User',
-          roles: ['LANDLORD'],
-          status: 'ACTIVE',
-        },
+        user: { id: 1, email: 'test@example.com', fullName: 'Test User', roles: ['LANDLORD'], status: 'ACTIVE' },
+        token: 'mock-token',
+      })
+      const lockedRes = {
+        cookie: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+        status: vi.fn().mockReturnThis(),
+        set: vi.fn().mockReturnThis(),
+      } as unknown as Response
+      await authController.login(req as Request, lockedRes, next)
+      expect(lockedRes.status).toHaveBeenCalledWith(429)
+      expect(authService.login).not.toHaveBeenCalled()
+      expect(lockedRes.cookie).not.toHaveBeenCalled()
+
+      // Once the lock window has expired (simulated by clearing the store) a successful login works and resets the counter
+      authController.clearFailedLoginStore()
+      vi.clearAllMocks()
+      ;(authService.login as any).mockResolvedValue({
+        user: { id: 1, email: 'test@example.com', fullName: 'Test User', roles: ['LANDLORD'], status: 'ACTIVE' },
         token: 'mock-token',
       })
 
@@ -290,11 +302,11 @@ describe('authController', () => {
         cookie: vi.fn().mockReturnThis(),
         json: vi.fn(),
         status: successStatusSpy,
+        set: vi.fn().mockReturnThis(),
       } as unknown as Response
 
       await authController.login(req as Request, successRes, next)
 
-      // Should succeed without rate limit (clearFailedLoginStore clears the IP)
       expect(successStatusSpy).not.toHaveBeenCalledWith(429)
       expect(successRes.cookie).toHaveBeenCalled()
     })

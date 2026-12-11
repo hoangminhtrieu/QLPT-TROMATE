@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getAuditLogsController } from '../controllers/auditController.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+import { authMiddleware, roleMiddleware } from '../middleware/authMiddleware.js';
 
 const router = Router();
 
@@ -15,6 +15,6 @@ const router = Router();
  *   - limit: pagination limit (default 50, max 100)
  *   - offset: pagination offset (default 0)
  */
-router.get('/', authMiddleware, getAuditLogsController);
+router.get('/', authMiddleware, roleMiddleware(['ADMIN']), getAuditLogsController);
 
 export default router;

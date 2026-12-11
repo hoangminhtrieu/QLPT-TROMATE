@@ -11,6 +11,15 @@ interface SplitViewMapProps {
   radiusKm?: number | null
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function formatShortPrice(price: number | null): string {
   if (price === null || price <= 0) return 'Xem'
   if (price >= 1_000_000) {
@@ -114,11 +123,11 @@ export default function SplitViewMap({
       marker.on('click', () => onSelectPost(post.id))
       marker.bindPopup(
         `<div style="min-width:170px;font-family:sans-serif">
-          <div style="font-weight:700;color:#0F2942;font-size:13px;margin-bottom:4px">${post.title}</div>
+          <div style="font-weight:700;color:#0F2942;font-size:13px;margin-bottom:4px">${escapeHtml(post.title)}</div>
           <div style="font-weight:700;color:#0E7490;font-size:13px">${
-            post.price !== null ? post.price.toLocaleString('vi-VN') + ' đ/tháng' : 'Tin cộng đồng'
+            post.price !== null ? escapeHtml(post.price.toLocaleString('vi-VN')) + ' đ/tháng' : 'Tin cộng đồng'
           }</div>
-          ${post.distanceLabel ? `<div style="font-size:11px;color:#475569;margin-top:2px">Cách tâm ~${post.distanceLabel}</div>` : ''}
+          ${post.distanceLabel ? `<div style="font-size:11px;color:#475569;margin-top:2px">Cách tâm ~${escapeHtml(post.distanceLabel)}</div>` : ''}
           ${post.isLocationBlurred ? `<div style="font-size:10px;color:#64748B;margin-top:2px">Vị trí đã làm mờ bảo vệ chủ trọ</div>` : ''}
         </div>`
       )

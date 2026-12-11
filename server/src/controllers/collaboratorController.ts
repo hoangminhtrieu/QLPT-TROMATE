@@ -31,7 +31,7 @@ export async function getCollaboratorHouses(req: Request, res: Response, next: N
 
     // Get all houses user is collaborator of
     const houses = await prisma.houseCollaborator.findMany({
-      where: { userId, house: { status: 'ACTIVE' } },
+      where: { userId, status: 'ACTIVE', house: { status: 'ACTIVE' } },
       include: {
         house: {
           include: {
@@ -91,18 +91,28 @@ export async function getCollaboratorRooms(req: Request, res: Response, next: Ne
       })
     }
 
-    // Get all rooms from houses user is collaborator of
+    // Get rooms from houses where the CTV link is ACTIVE; expose public listing fields only
+    // (never inventory, contracts, meters, invoices or tenant data).
     const rooms = await prisma.room.findMany({
       where: {
         house: {
           status: 'ACTIVE',
           collaborators: {
-            some: { userId },
+            some: { userId, status: 'ACTIVE' },
           },
         },
         isHidden: false,
+        status: { not: 'DELETED' },
       },
-      include: {
+      select: {
+        id: true,
+        houseId: true,
+        roomNumber: true,
+        monthlyRent: true,
+        area: true,
+        capacity: true,
+        status: true,
+        description: true,
         house: {
           select: {
             id: true,

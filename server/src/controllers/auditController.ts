@@ -52,7 +52,13 @@ export const getAuditLogsController = async (req: Request, res: Response): Promi
     // Check authorization: only ADMIN can view all audit logs
     // For now, restrict to ADMIN role
     const user = (req as any).user;
-    const userRoles = user?.roles ? user.roles.split(',') : [];
+    // JWT payload carries roles as an array (older callers/tests used a comma-separated string)
+    const rawRoles = user?.roles as unknown;
+    const userRoles: string[] = Array.isArray(rawRoles)
+      ? (rawRoles as string[])
+      : typeof rawRoles === 'string'
+        ? rawRoles.split(',')
+        : [];
     if (!userRoles.includes('ADMIN')) {
       res.status(403).json({
         success: false,

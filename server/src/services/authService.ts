@@ -38,11 +38,23 @@ export interface AuthResult {
   token: string
 }
 
+export const SELF_SERVICE_ROLES = ['LANDLORD', 'TENANT', 'COLLABORATOR', 'SEEKER'] as const
+
 export async function register(input: RegisterInput): Promise<AuthResult> {
-  const { email, password, fullName, phone, avatarUrl, roles = ['LANDLORD'] } = input
+  const { email, password, fullName, phone, avatarUrl } = input
+  const rawRoles = input.roles === undefined ? ['LANDLORD'] : input.roles
 
   if (!email || !password || !fullName) {
     throw new Error('Missing required fields: email, password, fullName')
+  }
+
+  // Security: a visitor may only pick self-service roles. ADMIN (and any unknown role) can never be
+  // claimed at sign-up; it is granted by an existing ADMIN through the role-management API (US-015).
+  const roles = Array.isArray(rawRoles)
+    ? Array.from(new Set(rawRoles.map((r) => String(r).trim().toUpperCase())))
+    : []
+  if (roles.length === 0 || roles.some((r) => !(SELF_SERVICE_ROLES as readonly string[]).includes(r))) {
+    throw new Error(`Invalid roles: choose from ${SELF_SERVICE_ROLES.join(', ')}`)
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -249,10 +261,18 @@ export async function deleteSession(sessionId: string): Promise<void> {
   })
 }
 
-/** Delete all sessions for a user */
+/**
+ * Delete all sessions for a user ("log out everywhere", US-019).
+ * Also bumps tokenVersion so every outstanding JWT of the account stops working immediately
+ * (the auth middleware rejects tokens whose version no longer matches).
+ */
 export async function deleteUserSessions(userId: number): Promise<void> {
   await prisma.session.deleteMany({
     where: { userId },
+  })
+  await prisma.user.update({
+    where: { id: userId },
+    data: { tokenVersion: { increment: 1 } },
   })
 }
 
@@ -439,6 +459,10 @@ export async function updateUserRoles(
   // Only ADMIN can grant the ADMIN role
   if (roles.includes('ADMIN') && !requesterRoles.includes('ADMIN')) {
     throw new Error('Only ADMIN can assign the ADMIN role')
+  }
+  // Defence in depth: role management is ADMIN-only regardless of which route reaches this service
+  if (!requesterRoles.includes('ADMIN')) {
+    throw new Error('Only ADMIN can change user roles')
   }
 
   const user = await prisma.user.findUnique({ where: { id: targetUserId } })

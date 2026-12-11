@@ -16,12 +16,12 @@
 
 **Status**: Sprint 01–11 hoàn thành; Sprint 12 đạt 9/10 US (US-120 PARTIAL). Sprint Backlog V4 (120 US) đã hết; Product Backlog còn 13 US (US-121..US-133) chưa được phân Sprint.
 **Total User Stories**: 133 (Product Backlog) — 120 US trong Sprint Backlog V4 + 13 US chưa phân Sprint
-**Completed (DONE)**: 111 US
+**Completed (DONE)**: 118 US
 **Partial**: 2 US (US-040, US-120)
-**Needs Review**: 7 US (Sprint 02, mâu thuẫn nguồn trạng thái)
+**Needs Review**: 0 US (7 US Sprint 02 đã chuyển DONE sau Final QA, xem mục Final QA)
 **Not Started**: 13 US (US-121..US-133, chưa phân Sprint)
 
-**Progress**: 83.5% (111/133 US)
+**Progress**: 88.7% (118/133 US)
 
 ---
 
@@ -794,3 +794,13 @@ None currently. Project has not started implementation.
 - **Master Plan**: `docs/requirements/MASTER_PLAN.md`
 - **Test Evidence**: `docs/TEST_EVIDENCE.md`
 - **Decisions**: `docs/DECISIONS.md`
+
+## Final QA & Release Readiness (2026-12-11)
+
+- **Kết luận phát hành: NOT READY (READY có điều kiện cho demo nội bộ).** Lý do: 2 cảnh báo `npm audit` còn lại (react-router high + react-router-dom moderate, cần nâng major v7; đã đánh giá không khai thác được trong app), `US-040` PARTIAL (thiếu ảnh bàn giao thực tế), `US-120` PARTIAL, giới hạn đã biết: xoá 1 phiên đơn lẻ chưa thu hồi JWT; rate limiter lưu trong bộ nhớ, chưa cấu hình `trust proxy`.
+- **Lỗi bảo mật đã sửa (có test `releaseAudit.test.ts`):** đăng ký tự chọn vai trò ADMIN; `PATCH /auth/roles/:id` không giới hạn quyền; khóa đăng nhập không chặn trước khi xét mật khẩu; CTV REVOKED/INVITED vẫn xem phòng; `GET /audit-logs` luôn 500 và không giới hạn ADMIN; `GET /auth/sessions` lộ JWT; "đăng xuất mọi nơi" không vô hiệu JWT; XSS (popup bản đồ, link thông báo, sanitize tin đăng); validation hồ sơ; thêm rate limit đăng ký & chat; `ws` được vá bằng `overrides` (8.23.2).
+- **7 US Sprint 02 (US-014..020): chuyển `DONE`** dựa trên test HTTP thực + sửa lỗi ở trên. AC chỉ ở mức API (không có màn hình riêng) — đề nghị Product Owner xác nhận.
+- **Tiến độ chính xác:** 118 DONE, 2 PARTIAL (`US-040`, `US-120`), 13 NOT STARTED (`US-121..133`, chưa phân Sprint). Không triển khai US-121..133.
+- **Kiểm thử:** server **295/295 PASS** (31 file, DB test `3307`), client 12/12, `lint` 0 error, `typecheck` & `build` PASS, Chrome CDP E2E (desktop + mobile 390px) 12/12, E2E đa vai trò `releaseE2E.test.ts` 10/10, backup/restore `RESTORE VERIFIED` 44 bảng.
+- **Hiệu năng (đo thật, 300 req, concurrency 20):** xem [TEST_EVIDENCE](TEST_EVIDENCE.md#final-qa--release-readiness). Điểm nóng: tìm bán kính + tiện ích p50 398 ms.
+- **Chưa kiểm thử (NOT TESTED):** accessibility bằng công cụ chuyên dụng (chỉ có kiểm tra không tràn ngang mobile), stress trên hạ tầng thật, trust proxy/HTTPS production.

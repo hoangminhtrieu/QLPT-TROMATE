@@ -38,7 +38,7 @@ async function assertRoomHistoryAccess(userId: number, roles: string[], roomId: 
         id: roomId,
         house: {
           status: 'ACTIVE',
-          collaborators: { some: { userId } },
+          collaborators: { some: { userId, status: 'ACTIVE' } },
         },
       },
       select: { id: true, houseId: true, roomNumber: true },

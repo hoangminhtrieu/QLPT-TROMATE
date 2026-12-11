@@ -32,7 +32,10 @@ export function sanitizePlainText(input: string): string {
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<[^>]+>/g, '')
     .replace(/javascript:/gi, '')
-    .replace(/\son\w+\s*=/gi, ' ')
+    .replace(/[\s/"']on\w+\s*=/gi, ' ')
+    // Any stray angle bracket left after tag stripping (e.g. an unclosed "<img src=x/onerror=...") is removed,
+    // so user text can never open an HTML tag when it is rendered or interpolated into markup.
+    .replace(/[<>]/g, '')
     .trim()
 }
 

@@ -460,3 +460,9 @@ Use this template for new decisions:
 
 - **Context:** `ERD.md` is the Sprint-0 design; implementation evolved (Decimal money, split photo tables, Sprint 10–12 tables).
 - **Decision:** Keep `ERD.md` as the design reference and publish `ERD_AS_BUILT.md` generated from the live migrated schema, listing the deviations.
+
+### ADR-018: Final QA security decisions
+
+- **Context:** Final QA phát hiện đăng ký tự chọn ADMIN, đổi vai trò không giới hạn, khóa đăng nhập sau khi xét mật khẩu.
+- **Decision:** Đăng ký chỉ nhận LANDLORD/TENANT/COLLABORATOR/SEEKER; đổi vai trò chỉ ADMIN; IP bị khóa nhận 429 trước khi xét mật khẩu; `ws` ghim 8.23.2 bằng `overrides`; không nâng major react-router trước khi có kiểm thử hồi quy.
+- **Consequences:** Người dùng sai mật khẩu quá giới hạn bị khóa kể cả khi nhập đúng sau đó, đến hết cửa sổ.

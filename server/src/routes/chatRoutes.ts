@@ -12,8 +12,17 @@ import {
   unblockUser,
 } from '../services/chatService.js'
 import { emitNewMessage, emitReadReceipt } from '../socket/chatSocket.js'
+import { ipRateLimit } from '../middleware/rateLimitMiddleware.js'
 
 const router = Router()
+
+// Spam guard: per authenticated user (default 60 messages / minute)
+const chatSendLimiter = ipRateLimit({
+  name: 'chat-send',
+  max: Number(process.env.CHAT_RATE_LIMIT_MAX ?? 60),
+  windowMs: Number(process.env.CHAT_RATE_LIMIT_WINDOW_MS ?? 60_000),
+  perUser: true,
+})
 
 function handleError(res: Response, err: unknown) {
   if (err instanceof PostServiceError) {
@@ -76,7 +85,7 @@ router.get('/conversations/:id/messages', authMiddleware, async (req: Request, r
 })
 
 // US-108: Send message via REST (also broadcasts over Socket.IO)
-router.post('/conversations/:id/messages', authMiddleware, async (req: Request, res: Response) => {
+router.post('/conversations/:id/messages', authMiddleware, chatSendLimiter, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthRequest).user!
     const id = parseId(req.params.id)

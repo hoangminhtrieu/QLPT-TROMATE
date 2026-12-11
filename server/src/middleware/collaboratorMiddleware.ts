@@ -38,11 +38,12 @@ export async function collaboratorMiddleware(
       })
     }
 
-    // Check if user is collaborator of this house
+    // Check if user is an ACTIVE collaborator of this house (INVITED / REVOKED links grant nothing)
     const collaborator = await prisma.houseCollaborator.findFirst({
       where: {
         userId: user.id,
-        houseId
+        houseId,
+        status: 'ACTIVE'
       }
     })
 
@@ -71,7 +72,7 @@ export async function collaboratorMiddleware(
  */
 export async function getCollaboratorHouses(userId: number) {
   return prisma.houseCollaborator.findMany({
-    where: { userId },
+    where: { userId, status: 'ACTIVE' },
     include: { house: true }
   })
 }
