@@ -1540,3 +1540,15 @@ Ngày 2026-12-11, kiểm chứng trên MySQL test cô lập `127.0.0.1:3307` (`t
 - **Đối chiếu ảnh chụp Trước → Sau (lưu trong thư mục artifacts):**
   - Trước nâng cấp: `before_home.png`, `before_findrooms.png`, `before_postdetail.png`.
   - Sau nâng cấp: `after_home_districts.png`, `after_home_featured_listings.png`, `after_findrooms_districts.png`, `after_findrooms_splitmap.png`, `after_postdetail_gallery_sidebar.png`, `after_postdetail_lightbox.png`, `after_postdetail_map_related.png`, `after_demo_chat_isolated.png`, `after_mobile_findrooms.png`, `after_mobile_postdetail.png`.
+
+## Automated Rental Listing Discovery & Moderation Pipeline (2026-12-11)
+
+Ngày 2026-12-11, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tromate_test`), Migration #30 `20261211174000_add_listing_import_pipeline` áp dụng không phá hủy. Tài liệu kiểm tra nguồn: `docs/LISTING_DISCOVERY_SOURCES.md`.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Targeted Pipeline Tests (RBAC, `robots.txt` & Anti-bot, Chống trùng 3 lớp, Lọc PII/ảnh, Quy trình 5 bước & Cách ly dữ liệu) | PASS **5/5** | `server/src/test/listingImports.test.ts` (chặn `401`/`403` ngoài `ADMIN`; parser `robots.txt` chặn `/Property/` & `?*paged=*`, dừng ngay khi gặp `429`/Turnstile; chống trùng theo URL chuẩn hóa, `externalListingId` và `dedupeFingerprint`; lọc SĐT/email/ảnh; khóa nguồn hạn chế ở `METADATA_REFERENCE_ONLY`; bắt buộc tuần tự `DISCOVERED → PENDING_PERMISSION → PENDING_VERIFICATION → APPROVED → PUBLISHED`, `0` tài khoản chủ trọ giả sinh ra, giữ nguyên tin thật & tin `DEMO`) |
+| Full Server Vitest Suite | PASS **315/315** (36 file) | `npm run test:isolated -- --no-file-parallelism` |
+| Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Chrome CDP Browser QA (`/admin/listing-imports` Desktop `1440×900` & Mobile `390×844`) | PASS **7/7**, `0` tràn ngang mobile, `0` lỗi JS/network | Chặn khách vãng lai về `/login`; `ADMIN` xem ma trận 6 nguồn TP.HCM; bấm quét thử lô nhỏ OpenStreetMap (ODbL 1.0) thực tế; ghi nhận URL tham khảo nguồn hạn chế tự khóa `METADATA_REFERENCE_ONLY` & xóa SĐT/giá; chuyển bước tuần tự sang `PENDING_VERIFICATION` (`0` tự động xuất bản). Ảnh: `admin_listing_imports_desktop.png`, `admin_listing_imports_records.png`, `admin_listing_imports_mobile.png` |

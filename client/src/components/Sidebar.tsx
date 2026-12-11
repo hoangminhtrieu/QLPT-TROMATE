@@ -103,7 +103,10 @@ export default function Sidebar({ role }: SidebarProps) {
     supportItems.push({ label: 'Bảo trì & sự cố', to: '/maintenance', icon: <KeyIcon className="w-4 h-4" /> })
   }
   if (normalized === 'admin') {
-    supportItems.push({ label: 'Hàng đợi kiểm duyệt', to: '/admin/moderation', icon: <BarChartIcon className="w-4 h-4" /> })
+    supportItems.push(
+      { label: 'Hàng đợi kiểm duyệt', to: '/admin/moderation', icon: <BarChartIcon className="w-4 h-4" /> },
+      { label: 'Thu thập & Kiểm duyệt nguồn tin', to: '/admin/listing-imports', icon: <SearchIcon className="w-4 h-4" /> },
+    )
   }
   groups.push({ heading: 'Hỗ trợ & vận hành', items: supportItems })
 

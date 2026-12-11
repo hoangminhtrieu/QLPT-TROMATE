@@ -25,6 +25,7 @@ import PostDetailPage from './pages/PostDetailPage'
 import MarketplaceManagePage from './pages/MarketplaceManagePage'
 import ChatPage from './pages/ChatPage'
 import ModerationPage from './pages/ModerationPage'
+import AdminListingImportsPage from './pages/AdminListingImportsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import MaintenancePage from './pages/MaintenancePage'
 import Layout from './components/Layout'
@@ -61,6 +62,14 @@ function App() {
             element={
               <ProtectedRoute requiredRole="ADMIN">
                 <ModerationPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/listing-imports"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminListingImportsPage />
               </ProtectedRoute>
             }
           />

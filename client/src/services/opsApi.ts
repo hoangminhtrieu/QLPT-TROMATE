@@ -102,3 +102,127 @@ export async function fetchMyContractsApi() {
   const res = await axios.get<{ data: TenantContractOption[] }>('/api/v1/contracts/mine')
   return res.data.data
 }
+
+export type ImportStatus =
+  | 'DISCOVERED'
+  | 'PENDING_PERMISSION'
+  | 'PENDING_VERIFICATION'
+  | 'APPROVED'
+  | 'PUBLISHED'
+  | 'REJECTED'
+
+export type ReusePermission =
+  | 'UNKNOWN'
+  | 'PROHIBITED'
+  | 'METADATA_REFERENCE_ONLY'
+  | 'OPEN_DATA_ATTRIBUTION'
+  | 'OWNER_CONSENT_GRANTED'
+
+export type VerificationStatus = 'UNVERIFIED' | 'IN_PROGRESS' | 'VERIFIED' | 'REJECTED'
+
+export interface ListingImportItem {
+  id: number
+  sourceUrl: string
+  sourceName: string
+  externalListingId: string
+  dedupeFingerprint: string
+  title: string
+  districtWard: string
+  latitude: number | null
+  longitude: number | null
+  price: number | null
+  area: number | null
+  amenities: string[]
+  attributionNote: string | null
+  collectedAt: string
+  lastCheckedAt: string
+  reusePermission: ReusePermission
+  permissionEvidence: string | null
+  verificationStatus: VerificationStatus
+  verificationNote: string | null
+  verifiedBy: number | null
+  verifiedAt: string | null
+  importStatus: ImportStatus
+  rejectionReason: string | null
+  publishedPostId: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AuditedSourcePolicyItem {
+  key: string
+  sourceName: string
+  domains: string[]
+  accessMethod: 'OPEN_API' | 'CONSENT_FEED' | 'RESTRICTED_WEB'
+  policy: 'ALLOWED_OPEN_DATA' | 'ALLOWED_WITH_CONSENT' | 'REFERENCE_ONLY'
+  defaultReusePermission: ReusePermission
+  crawlAllowed: boolean
+  minDelayMs: number
+  licenseOrTerms: string
+  robotsTxtFinding: string
+  complianceSummary: string
+}
+
+export interface ListingImportsResponse {
+  items: ListingImportItem[]
+  total: number
+  page: number
+  limit: number
+  hasMore: boolean
+  summary: Record<string, number>
+  auditedSources: AuditedSourcePolicyItem[]
+}
+
+export async function fetchListingImportsApi(params: {
+  importStatus?: string
+  reusePermission?: string
+  verificationStatus?: string
+  sourceName?: string
+  q?: string
+  page?: number
+}) {
+  const res = await axios.get<{ data: ListingImportsResponse }>(`${base}/listing-imports`, { params })
+  return res.data.data
+}
+
+export async function discoverOsmHcmcListingsApi(payload: { limit?: number; areaFilter?: string }) {
+  const res = await axios.post<{
+    data: { fetchedCount: number; insertedCount: number; duplicateCount: number; items: ListingImportItem[] }
+  }>(`${base}/listing-imports/discover-osm`, payload)
+  return res.data.data
+}
+
+export async function registerListingImportApi(payload: {
+  sourceUrl: string
+  sourceName?: string
+  externalListingId?: string
+  title: string
+  districtWard: string
+  price?: number | null
+  area?: number | null
+  amenities?: string[]
+  reusePermission?: ReusePermission
+  permissionEvidence?: string
+}) {
+  const res = await axios.post<{
+    data: { insertedCount: number; duplicateCount: number; items: ListingImportItem[] }
+  }>(`${base}/listing-imports`, { items: [payload] })
+  return res.data.data
+}
+
+export async function transitionListingImportApi(
+  id: number,
+  payload: {
+    targetStatus: ImportStatus
+    reusePermission?: ReusePermission
+    permissionEvidence?: string
+    verificationStatus?: VerificationStatus
+    verificationNote?: string
+    price?: number | null
+    area?: number | null
+    rejectionReason?: string
+  }
+) {
+  const res = await axios.patch<{ data: ListingImportItem }>(`${base}/listing-imports/${id}/transition`, payload)
+  return res.data.data
+}

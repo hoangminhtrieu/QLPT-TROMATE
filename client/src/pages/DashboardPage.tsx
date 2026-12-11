@@ -117,6 +117,7 @@ export default function DashboardPage() {
 
   const adminModules = [
     { icon: BarChartIcon, title: 'Hàng đợi kiểm duyệt', desc: 'Xử lý báo cáo vi phạm theo mức độ ưu tiên, ẩn hoặc khôi phục bài đăng.', to: '/admin/moderation' },
+    { icon: SearchIcon, title: 'Thu thập & Kiểm duyệt nguồn tin', desc: 'Quản lý dữ liệu mở, nguồn đối tác cấp phép và quy trình 5 bước trước xuất bản.', to: '/admin/listing-imports' },
     { icon: SearchIcon, title: 'Bảng tin công khai', desc: 'Kiểm tra danh sách tin phòng đang hiển thị trên Marketplace.', to: '/tim-phong' },
     { icon: FileTextIcon, title: 'Thông báo hệ thống', desc: 'Xem thông báo vận hành và cập nhật kiểm duyệt.', to: '/notifications' },
   ]

@@ -854,3 +854,18 @@ None currently. Project has not started implementation.
 - **Kiểm thử & Tiến độ Backlog (Phase E–F):**
   - Server Vitest: **310/310 PASS** (35 file trên MySQL test cô lập `3307`, gồm bộ test mới `marketplaceDemoAndRedesign.test.ts` 5/5). Client Vitest: **13/13 PASS**. `lint` (`0` errors), `typecheck`, `build` PASS. Chrome CDP Browser E2E: **12/12 PASS** (Desktop `1440×900` & Mobile `390×844`, `0` tràn ngang, `0` lỗi JS/network).
   - Giữ nguyên số lượng User Story chính thức (**124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED** — không tự ý đánh dấu thêm US `DONE`).
+
+## Automated Rental Listing Discovery & Moderation Pipeline (2026-12-11)
+
+- **Khảo sát Nguồn Dữ liệu & Tuân thủ Pháp lý (`docs/LISTING_DISCOVERY_SOURCES.md`):**
+  - Đã kiểm tra thực tế điều khoản sử dụng và `robots.txt` trên **6 nguồn**:
+    - **Được phép sử dụng:** **OpenStreetMap (Overpass & Nominatim API — giấy phép dữ liệu mở ODbL 1.0)** có ghi nguồn `© OpenStreetMap contributors (ODbL 1.0)` và **Nguồn Đối tác / Chủ nhà cấp phép văn bản** (`OWNER_CONSENT_GRANTED`).
+    - **Không cho phép thu thập tự động / tái xuất bản:** `Phongtro123.com`, `NhaTot.com / Chợ Tốt`, `Batdongsan.com.vn`, `Mogi.vn` (điều khoản cấm sao chép ảnh/mô tả/SĐT hoặc `robots.txt` cấm đường dẫn `/Property/`, `/api/`, `/*price=`, lớp chống bot Cloudflare). Hệ thống khóa quét tự động; nếu quản trị viên nhập URL đối chiếu thì chỉ lưu URL tham khảo & địa bàn (`METADATA_REFERENCE_ONLY` / `PROHIBITED`) và chặn cứng chuyển sang `APPROVED` / `PUBLISHED`.
+- **Kiến trúc Pipeline & Giao diện Quản trị (`/admin/listing-imports`):**
+  - Migration không phá hủy #30 (`20261211174000_add_listing_import_pipeline`: bảng `listing_import` tách biệt hoàn toàn với 300 tin `DEMO` và dữ liệu chính chủ).
+  - Đầy đủ các trường: `sourceUrl`, `sourceName`, `externalListingId`, `title`, `districtWard`, `price`, `area`, `amenities`, `collectedAt`, `lastCheckedAt`, `reusePermission`, `verificationStatus`, `importStatus` kèm mã chống trùng `dedupeFingerprint`.
+  - Chống nhập trùng 3 lớp (`sourceUrl` chuẩn hóa bỏ tham số tracking, cặp `sourceName + externalListingId`, và fingerprint thuộc tính); tự động lọc bỏ số điện thoại, email, liên kết cá nhân, ảnh và văn bản mô tả dài.
+  - Quy trình 5 bước tuần tự bắt buộc chỉ dành cho `ADMIN`: `DISCOVERED → PENDING_PERMISSION → PENDING_VERIFICATION → APPROVED → PUBLISHED` (hoặc `REJECTED`), không tạo tài khoản chủ trọ giả mạo, không gắn nhãn xác minh ảo và không tự động xuất bản.
+- **Thử nghiệm lô nhỏ & Kiểm thử:**
+  - Thử nghiệm lô nhỏ an toàn: nhập hợp lệ `2` bản ghi dữ liệu mở `OpenStreetMap (ODbL 1.0)` (đã chuyển sang `PENDING_VERIFICATION` chờ xác minh giá & tình trạng phòng, `0` tự động xuất bản) và `1` bản ghi URL tham khảo nguồn hạn chế (`METADATA_REFERENCE_ONLY`, khóa ở `DISCOVERED`); bảo toàn nguyên vẹn `300` tin `DEMO` và `3` khu nhà thật.
+  - Server Vitest: **315/315 PASS** (36 file trên MySQL test `3307`, gồm `listingImports.test.ts` **5/5 PASS**). Client Vitest: **13/13 PASS**. `lint` (`0` errors), `typecheck`, `build` PASS. Chrome CDP Browser QA (`/admin/listing-imports` Desktop & Mobile `390px`): **7/7 PASS** (`0` tràn ngang, `0` lỗi JS/network).
