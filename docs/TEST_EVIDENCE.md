@@ -1509,3 +1509,14 @@ Môi trường kiểm thử cô lập: Backend `3002`, Frontend `5180`, MySQL `t
 | Client Vitest (bổ sung test sửa diện tích phòng thiếu US-040) | PASS **13/13** (3 file) | `client/src/test/ownerRoomReadiness.test.tsx`, `homepage.test.tsx` |
 | Targeted Server Vitest (bổ sung test sửa diện tích + đồng bộ & phân quyền `/api/v1/posts/room-photos/:id`) | PASS **24/24** (3 file) | `ownerRooms.test.ts`, `syncAndCtv.test.ts`, `releaseE2E.test.ts` |
 | Chrome CDP Pre-Defense QA (Desktop `1440×900` & Mobile `390×844`) | PASS **12/12**, 0 rò rỉ nhãn `Sprint`/`US-`/`MySQL`/`Planned`, 0 tràn ngang mobile, 0 lỗi JS/network | Quét 16 route công khai & quản trị đa vai trò; kiểm chứng giải mã ảnh `320×240 px`, hộp thoại `Xem rõ` và xem trước ảnh đồng bộ 1 chạm |
+## Phase 1 — TrueRent & Transparent Costs (US-123, US-124, US-127, US-129, US-130)
+
+Ngày 2026-12-11, DB test cô lập `127.0.0.1:3307` (`tromate_test`), migration #28 `20261211161500_phase1_truerent_terms` áp dụng không phá hủy.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| HTTP + MySQL Integration (`US-123, 124, 127, 129, 130`) | PASS **3/3** | `server/src/test/phase1TrueRent.test.ts` (làm tròn Decimal `81.25×3555=288.844`, `5.5×15333=84.332`, định kỳ `4.106.509`, tháng đầu `11.106.509`; `0` hóa đơn/thanh toán sinh ra, `0` lộ STK/email; phát hiện 7 mục chưa công bố + gắn nguồn `SEEKER_ASSUMPTION`; đồng bộ hợp đồng `ACTIVE`/`ENDED` trên bài chủ trọ + CTV + `DRAFT`) |
+| Full Server Vitest Suite | PASS **305/305** (34 file) | `npm run test:isolated -- --no-file-parallelism` |
+| Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (`exit=0`) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Chrome CDP Browser E2E (Desktop `1440×900` & Mobile `390×844`) | PASS **12/12**, `0` tràn ngang, `0` lỗi JS/network | Chọn tin thật trên `HomePage` (`4.490.000` định kỳ / `8.490.000` tháng đầu); `PostDetailPage` banner đồng bộ hợp đồng, preset `150 kWh · 10 m³` → `4.795.000` / `8.795.000`, cảnh báo `Không phải hóa đơn`, 2 điều khoản thiếu + sao chép câu hỏi, checklist `3/6` bền vững sau tải lại + nút Đặt lại |

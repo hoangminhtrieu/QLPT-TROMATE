@@ -127,11 +127,44 @@ export async function oneClickPublishRoom(
     title?: string
     content?: string
     roomType?: string | null
+    depositAmount?: number | string | null
+    minLeaseMonths?: number | string | null
+    noticeDays?: number | string | null
     photos?: string[]
     updateExisting?: boolean
   } = {}
 ) {
   const extraPhotos = input.photos ? validatePhotoUrls(input.photos) : []
+  const depositDec =
+    input.depositAmount !== undefined && input.depositAmount !== null && input.depositAmount !== ''
+      ? (() => {
+          const n = Number(input.depositAmount)
+          if (!Number.isFinite(n) || n < 0) {
+            throw new PostServiceError(400, 'INVALID_DEPOSIT', 'Tiền đặt cọc không hợp lệ')
+          }
+          return new Prisma.Decimal(n.toFixed(2))
+        })()
+      : null
+  const minLeaseMonths =
+    input.minLeaseMonths !== undefined && input.minLeaseMonths !== null && input.minLeaseMonths !== ''
+      ? (() => {
+          const n = Number(input.minLeaseMonths)
+          if (!Number.isInteger(n) || n < 1 || n > 120) {
+            throw new PostServiceError(400, 'INVALID_MIN_LEASE', 'Thời hạn thuê tối thiểu phải từ 1 đến 120 tháng')
+          }
+          return n
+        })()
+      : null
+  const noticeDays =
+    input.noticeDays !== undefined && input.noticeDays !== null && input.noticeDays !== ''
+      ? (() => {
+          const n = Number(input.noticeDays)
+          if (!Number.isInteger(n) || n < 0 || n > 365) {
+            throw new PostServiceError(400, 'INVALID_NOTICE_DAYS', 'Số ngày báo trước phải từ 0 đến 365 ngày')
+          }
+          return n
+        })()
+      : null
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM room WHERE id = ${roomId} FOR UPDATE`
@@ -243,6 +276,9 @@ export async function oneClickPublishRoom(
           title: input.title ? title : existingActive.title,
           content: input.content ? content : existingActive.content,
           price: new Prisma.Decimal(room.monthlyRent.toFixed(2)),
+          ...(input.depositAmount !== undefined ? { depositAmount: depositDec } : {}),
+          ...(input.minLeaseMonths !== undefined ? { minLeaseMonths } : {}),
+          ...(input.noticeDays !== undefined ? { noticeDays } : {}),
           area: room.area !== null ? new Prisma.Decimal(room.area.toFixed(2)) : null,
           location: room.house.address,
           amenities: amenities.length > 0 ? amenities : Prisma.JsonNull,
@@ -275,6 +311,9 @@ export async function oneClickPublishRoom(
         title,
         content,
         price: new Prisma.Decimal(room.monthlyRent.toFixed(2)),
+        depositAmount: depositDec,
+        minLeaseMonths,
+        noticeDays,
         area: room.area !== null ? new Prisma.Decimal(room.area.toFixed(2)) : null,
         location: room.house.address,
         roomType,

@@ -12,6 +12,9 @@ export interface MarketplacePost {
   title: string
   content: string
   price: number | null
+  depositAmount?: number | null
+  minLeaseMonths?: number | null
+  noticeDays?: number | null
   area: number | null
   location: string
   displayLat?: number | null
@@ -217,5 +220,110 @@ export async function updateCommentApi(commentId: number, content: string) {
 
 export async function deleteCommentApi(commentId: number) {
   const res = await axios.delete(`/api/v1/posts/comments/${commentId}`)
+  return res.data.data
+}
+
+export interface TrueRentLineItem {
+  code: 'RENT' | 'ELECTRIC' | 'WATER' | 'SERVICE' | 'DEPOSIT'
+  scope: 'RECURRING' | 'ONE_TIME_MOVE_IN'
+  label: string
+  formula: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  amount: number
+  source: 'POST_DISCLOSED' | 'HOUSE_CONFIG' | 'SEEKER_ASSUMPTION' | 'UNDISCLOSED'
+  sourceLabel: string
+}
+
+export interface TrueRentEstimateData {
+  postId: number
+  postType: PostType
+  isEstimateOnly: boolean
+  disclaimer: string
+  inputs: {
+    electricKwh: number
+    waterM3: number
+    occupants: number
+    waterBillingMode: 'METERED' | 'PER_PERSON'
+    assumedElectricRate: number | null
+    assumedWaterRate: number | null
+    assumedDeposit: number | null
+  }
+  configuredRates: {
+    monthlyRent: number | null
+    depositAmount: number | null
+    electricRate: number | null
+    waterRate: number | null
+    waterBillingMode: 'METERED' | 'PER_PERSON' | null
+    minLeaseMonths: number | null
+    noticeDays: number | null
+    roomCapacity: number | null
+  }
+  recurringLines: TrueRentLineItem[]
+  depositLine: TrueRentLineItem
+  totals: {
+    recurringMonthlyTotal: number
+    moveInOneTimeTotal: number
+    firstMonthTotal: number
+  }
+  assumptions: string[]
+  warnings: string[]
+  disclosure: {
+    totalChecked: number
+    providedCount: number
+    missingCount: number
+    completenessPercent: number
+    providedItems: Array<{
+      key: string
+      label: string
+      category: 'COST' | 'TERM'
+      valueText: string
+      sourceLabel: string
+    }>
+    missingItems: Array<{
+      key: string
+      label: string
+      category: 'COST' | 'TERM'
+      impact: string
+      questionToAsk: string
+    }>
+  }
+  preDepositChecklist: Array<{
+    id: string
+    title: string
+    guidance: string
+    priority: 'CRITICAL' | 'RECOMMENDED'
+    linkedMissingKeys: string[]
+    needsExtraAttention: boolean
+  }>
+  contractSync: {
+    isLinkedToRoom: boolean
+    roomStatus: string | null
+    hasActiveContract: boolean
+    postStatus: string
+    isAvailableToRent: boolean
+    isConsistent: boolean
+    summaryLabel: string
+  }
+}
+
+export async function fetchPostTrueRentApi(postId: number) {
+  const res = await axios.get<{ data: TrueRentEstimateData }>(`/api/v1/posts/${postId}/truerent`)
+  return res.data.data
+}
+
+export async function estimatePostTrueRentApi(
+  postId: number,
+  payload: {
+    electricKwh?: number
+    waterM3?: number
+    occupants?: number
+    assumedElectricRate?: number | null
+    assumedWaterRate?: number | null
+    assumedDeposit?: number | null
+  }
+) {
+  const res = await axios.post<{ data: TrueRentEstimateData }>(`/api/v1/posts/${postId}/truerent/estimate`, payload)
   return res.data.data
 }

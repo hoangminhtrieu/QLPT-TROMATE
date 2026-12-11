@@ -549,6 +549,9 @@ model Post {
   title            String    @db.VarChar(150)
   content          String    @db.Text
   price            Decimal?  @db.Decimal(12, 2)
+  depositAmount    Decimal?  @map("deposit_amount") @db.Decimal(12, 2)
+  minLeaseMonths   Int?      @map("min_lease_months")
+  noticeDays       Int?      @map("notice_days")
   area             Decimal?  @db.Decimal(8, 2)
   location         String    @db.VarChar(255)
   latitude         Float?    @map("latitude")

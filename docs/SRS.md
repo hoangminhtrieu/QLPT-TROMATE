@@ -20,7 +20,7 @@ TrọMate là nền tảng PropTech All-in-One: quản lý khu trọ/phòng/hợ
 
 ## 3. Tổng quan phạm vi
 
-Backlog chính thức: **133 User Story**; hoàn thành (DONE) tại thời điểm sinh tài liệu: **118**.
+Backlog chính thức: **134 User Story**; hoàn thành (DONE) tại thời điểm sinh tài liệu: **124**.
 
 ## 4. Yêu cầu chức năng theo Epic
 
@@ -202,25 +202,31 @@ Backlog chính thức: **133 User Story**; hoàn thành (DONE) tại thời đi�
 | US-117 | Nhóm đồ án | Là Nhóm đồ án, tôi muốn chạy test unit các công thức hóa đơn để giảm sai lệch tiền. | Test tiền phòng/điện/nước/giảm trừ và biên giá trị pass | Sprint 12 | US-041 | DONE |
 | US-118 | Nhóm đồ án | Là Nhóm đồ án, tôi muốn chạy integration/E2E các luồng P0 để bảo đảm nghiệm thu. | Test ownership, contract overlap, issue/pay invoice, sync pass | Sprint 12 | US-041 | DONE |
 | US-119 | Quản trị hệ thống | Là Quản trị hệ thống, tôi muốn có sao lưu và phục hồi dữ liệu kiểm chứng để tránh mất dữ liệu demo. | Backup tự động hoặc checklist backup; restore thử thành công | Sprint 12 | US-041 | DONE |
-| US-120 | Nhóm đồ án | Là Nhóm đồ án, tôi muốn có hồ sơ demo, hiệu năng và bảo mật trước bảo vệ để trình diễn đáng tin. | README/SRS/ERD/test evidence; không còn lỗi blocker; demo script được chạy thử | Sprint 12 | US-041 | PARTIAL |
+| US-120 | Nhóm đồ án | Là Nhóm đồ án, tôi muốn có hồ sơ demo, hiệu năng và bảo mật trước bảo vệ để trình diễn đáng tin. | README/SRS/ERD/test evidence; không còn lỗi blocker; demo script được chạy thử | Sprint 12 | US-041 | DONE |
 
-### Chưa phân epic (không thuộc Sprint Backlog V4)
+### Chưa phân Epic
 
 | US | Vai trò | Yêu cầu | Tiêu chí chấp nhận | Sprint | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|---|
-| US-121 |  |  |  |  |  | NOT STARTED |
-| US-122 |  |  |  |  |  | NOT STARTED |
-| US-123 |  |  |  |  |  | NOT STARTED |
-| US-124 |  |  |  |  |  | NOT STARTED |
-| US-125 |  |  |  |  |  | NOT STARTED |
-| US-126 |  |  |  |  |  | NOT STARTED |
-| US-127 |  |  |  |  |  | NOT STARTED |
-| US-128 |  |  |  |  |  | NOT STARTED |
-| US-129 |  |  |  |  |  | NOT STARTED |
-| US-130 |  |  |  |  |  | NOT STARTED |
-| US-131 |  |  |  |  |  | NOT STARTED |
-| US-132 |  |  |  |  |  | NOT STARTED |
-| US-133 |  |  |  |  |  | NOT STARTED |
+| US-121 |  | Là Admin, tôi muốn ghi nhận bằng chứng, người kiểm tra và ngày xác minh (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~10h / Phụ thuộc: US-015, US-083, US-120(PB). Liên quan trực tiếp story xác minh bị trùng mã US-120 ở ProductBacklog.xlsx; không nên mở sát ngày 27/12 | Chưa phân Sprint | US-015, US-083, US-120(PB) | NOT STARTED |
+| US-122 |  | Hệ thống thu hồi nhãn xác minh hết hạn hoặc không còn hợp lệ (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~8h / Phụ thuộc: US-121. Phụ thuộc trực tiếp US-121 | Chưa phân Sprint | US-121 | NOT STARTED |
+| US-123 |  | Là Người tìm trọ, tôi muốn nhập mức dùng điện, nước dự kiến để tính chi phí(mới) | Người tìm trọ nhập điện (kWh), nước (m³), số người dự kiến (hoặc chọn 3 mức dùng mẫu + giả định tạm tính cho khoản chưa công bố) trên PostDetailPage & HomePage; tính chính xác bằng Prisma.Decimal (ROUND_HALF_UP), phân biệt rõ với hóa đơn thực tế. | Phase 1 (TrueRent) | US-026, US-027, US-028, US-086 | DONE |
+| US-124 |  | Là Người tìm trọ, tôi muốn xem tổng tiền tháng đầu và chi phí định kỳ (mới) | Hiển thị song song Chi phí định kỳ hàng tháng (phòng + điện + nước + dịch vụ) và Tổng tiền cần chuẩn bị tháng đầu (định kỳ tháng đầu + tiền đặt cọc ban đầu), kèm bảng kê công thức & nguồn dữ liệu từng dòng. | Phase 1 (TrueRent) | US-123, US-041 | DONE |
+| US-125 |  | Là Người tìm trọ, tôi muốn so sánh tổng chi phí tối đa 3 phòng (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~8h / Phụ thuộc: US-123, US-124. Phụ thuộc US-123 & US-124 | Chưa phân Sprint | US-123, US-124 | NOT STARTED |
+| US-126 |  | Là Người tìm trọ xem nguồn và thời điểm xác nhận trạng thái phòng (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~6h / Phụ thuộc: US-091, US-094. Cần thống nhất quy ước nguồn xác nhận (chủ trọ / hợp đồng / admin) | Chưa phân Sprint | US-091, US-094 | NOT STARTED |
+| US-127 |  | Hệ thống đồng bộ hợp đồng với trạng thái bài đăng (mới) | Đồng bộ hai chiều Hợp đồng ↔ Bài đăng: kích hoạt hợp đồng chuyển mọi bài PUBLISHED (cả chủ trọ & CTV qua ListingRoomLink) sang RENTED + gắn cờ DRAFT & chặn xuất bản + thông báo CTV; kết thúc hợp đồng gắn cờ needsUpdate & thông báo chủ trọ mở lại có xác nhận preview; banner đồng bộ trên PostDetailPage. | Phase 1 (TrueRent) | US-043, US-094 | DONE |
+| US-128 |  | Là Người thuê, tộ muốn nhận cảnh báo khi thông tin phòng quá hạn xác nhận (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~7h / Phụ thuộc: US-126, US-114. Phụ thuộc US-126; giữ nguyên văn story gốc | Chưa phân Sprint | US-126, US-114 | NOT STARTED |
+| US-129 |  | Là Người tìm trọ, tôi muốn sử dụng checklist trước khi đặt cọc (mới) | Checklist an toàn trước khi đặt cọc (RentSafe 6 bước) trên PostDetailPage: lưu trạng thái theo từng bài đăng, thanh tiến độ X/6, nút Đặt lại, tự động đánh dấu 'Cần lưu ý cho tin này' cho các mục gắn với chi phí/điều khoản chưa công bố. | Phase 1 (TrueRent) | US-086 | DONE |
+| US-130 |  | Là Người tìm trọ, tôi muốn xem các điều khoản/chi phí chưa được cung cấp (mới) | Kiểm toán tự động 8 hạng mục chi phí & điều khoản (giá thuê, tiền cọc, giá điện, giá/cách tính nước, phí dịch vụ, diện tích/sức chứa, kỳ hạn tối thiểu, ngày báo trước): tách rõ mục chưa cung cấp, tác động, gợi ý câu hỏi, nút Sao chép câu hỏi & Nhắn tin hỏi ngay. | Phase 1 (TrueRent) | US-028, US-086 | DONE |
+| US-131 |  | Là Chủ trọ, tôi muốn chia sẻ liên kết bài đăng minh bạch lên Facebook/Zalo (mới) | [Định hướng phát triển (sau bảo vệ)] Ước lượng ~6h / Phụ thuộc: US-082, US-124. Cần domain/HTTPS công khai để crawler Facebook/Zalo đọc thẻ preview | Chưa phân Sprint | US-082, US-124 | NOT STARTED |
+| US-132 |  | Hoàn thành báo cáo | [Bắt buộc trước bảo vệ (27/12/2026)] Ước lượng ~12h / Phụ thuộc: US-118, US-119, US-120(V4). Hạng mục tài liệu học phần bắt buộc trước hội đồng bảo vệ | Chưa phân Sprint | US-118, US-119, US-120(V4) | NOT STARTED |
+| US-133 |  | Nộp báo cái | [Bắt buộc trước bảo vệ (27/12/2026)] Ước lượng ~2h / Phụ thuộc: US-132. Giữ nguyên văn 'Nộp báo cái' từ ProductBacklog.xlsx (nghĩa: Nộp báo cáo) | Chưa phân Sprint | US-132 | NOT STARTED |
+
+### E12 - Xác minh & Minh bạch (Phase 2)
+
+| US | Vai trò | Yêu cầu | Tiêu chí chấp nhận | Sprint | Phụ thuộc | Trạng thái |
+|---|---|---|---|---|---|---|
+| US-134 |  | Là Người tìm trọ, tôi muốn xem chi tiết từng loại xác minh của tin đăng( mới) | [Phương án A — PO đã phê duyệt] Mapping từ dòng 121 ProductBacklog.xlsx (gốc trùng mã US-120 với Sprint Backlog V4; file gốc ProductBacklog.xlsx được bảo toàn nguyên vẹn). Thuộc Phase 2 — TrọMate Trust Passport cùng US-121, US-122. | Chưa phân Sprint (Phase 2) | US-086, US-121 | NOT STARTED |
 
 ## 5. Yêu cầu phi chức năng (đã kiểm chứng trong dự án)
 

@@ -81,7 +81,16 @@ export async function fetchRoomSyncPreview(roomId: number) {
 
 export async function oneClickPublishRoomApi(
   roomId: number,
-  payload: { title?: string; content?: string; roomType?: string; photos?: string[]; updateExisting?: boolean } = {}
+  payload: {
+    title?: string
+    content?: string
+    roomType?: string
+    depositAmount?: number | null
+    minLeaseMonths?: number | null
+    noticeDays?: number | null
+    photos?: string[]
+    updateExisting?: boolean
+  } = {}
 ) {
   const res = await axios.post<{ data: { post: any; action: 'CREATED' | 'UPDATED' } }>(
     `/api/v1/sync/rooms/${roomId}/publish`,

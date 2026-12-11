@@ -470,3 +470,8 @@ Use this template for new decisions:
 
 - **Decision:** Xóa một phiên giữ lại bản ghi làm tombstone (`expiresAt` quá khứ) và `authMiddleware` từ chối JWT của phiên đó; mỗi JWT có `jti` duy nhất. `TRUST_PROXY` mặc định tắt (từ chối `true`). Tìm bán kính dùng bounding box bảo thủ trước `ST_Distance_Sphere`. Nâng `react-router-dom` 7.18.7 sau khi hồi quy đầy đủ PASS.
 - **Consequences:** Thêm một truy vấn có chỉ mục mỗi request xác thực; cần đặt `TRUST_PROXY` đúng khi triển khai sau proxy.
+### ADR-020: Backlog reconciliation Option A (US-120 / US-134) & TrueRent Decimal estimator
+
+- **Context:** `Sprint_Backlog_PropTech_120_US_V4.xlsx` dùng `US-120` cho hồ sơ demo/hiệu năng/bảo mật Sprint 12, trong khi `ProductBacklog.xlsx` dòng 121 gán trùng `US-120` cho story mới *"Người tìm trọ xem chi tiết từng loại xác minh của tin đăng (mới)"*. Đồng thời Phase 1 triển khai bộ tính chi phí minh bạch TrueRent (`US-123`, `US-124`, `US-127`, `US-129`, `US-130`).
+- **Decision:** Product Owner phê duyệt **Phương án A**: giữ nguyên `US-001..US-120` theo Sprint Backlog V4, ánh xạ story xác minh dòng 121 `ProductBacklog.xlsx` sang mã **`US-134`** trong `TROMATE_SPRINT_REPORT.xlsx` và `SRS.md` (bảo toàn nguyên vẹn hai file Excel nguồn). Bộ tính TrueRent dùng chung hàm `Prisma.Decimal` (`ROUND_HALF_UP` từng dòng) của Sprint 07 ở chế độ chỉ đọc (`isEstimateOnly: true`), không ghi bảng `invoices`/`payments` và không tiết lộ số hợp đồng đang thuê của khu trọ.
+- **Consequences:** Tổng backlog hợp nhất là 134 US rõ ràng, không mất lịch sử 12 Sprint và không lẫn chi phí ước tính với hóa đơn thực tế.

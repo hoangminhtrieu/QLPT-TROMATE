@@ -145,22 +145,53 @@ export function activateContract(landlordId: number, id: number) {
     }
     await tx.contract.update({ where: { id }, data: { status: 'ACTIVE' } })
     await tx.room.update({ where: { id: contract.roomId }, data: { status: 'OCCUPIED' } })
-    // US-094: Auto-mark any PUBLISHED listing linked to this room as RENTED
-    const rentedPosts = await tx.post.updateMany({
-      where: { roomId: contract.roomId, status: 'PUBLISHED' },
-      data: { status: 'RENTED' },
+    // US-094 & US-127: Synchronize all linked FOR_RENT listings (primary roomId or ListingRoomLink)
+    const linkedPostWhere: Prisma.PostWhereInput = {
+      type: 'FOR_RENT',
+      OR: [{ roomId: contract.roomId }, { roomLinks: { some: { roomId: contract.roomId } } }],
+    }
+    const publishedLinked = await tx.post.findMany({
+      where: { ...linkedPostWhere, status: 'PUBLISHED' },
+      select: { id: true, authorId: true, title: true },
     })
-    if (rentedPosts.count > 0) {
+    if (publishedLinked.length > 0) {
+      await tx.post.updateMany({
+        where: { id: { in: publishedLinked.map((p) => p.id) } },
+        data: { status: 'RENTED', needsUpdate: false, needsUpdateReason: null },
+      })
       await tx.auditLog.create({
         data: {
           userId: landlordId,
           action: 'POST_AUTO_RENTED',
           resource: 'post',
           resourceId: contract.roomId,
-          changes: JSON.stringify({ contractId: id, roomId: contract.roomId, updatedPosts: rentedPosts.count }),
+          changes: JSON.stringify({
+            contractId: id,
+            roomId: contract.roomId,
+            updatedPostIds: publishedLinked.map((p) => p.id),
+          }),
         },
       })
+      const ctvAuthorIds = [...new Set(publishedLinked.map((p) => p.authorId).filter((aid) => aid !== landlordId))]
+      if (ctvAuthorIds.length > 0) {
+        await tx.notification.createMany({
+          data: ctvAuthorIds.map((authorId) => ({
+            userId: authorId,
+            type: 'CONTRACT_POST_SYNC',
+            title: `Phòng ${contract.room.roomNumber} đã ký hợp đồng thuê`,
+            body: `Bài đăng liên kết phòng ${contract.room.roomNumber} (${contract.room.house.name}) đã tự động chuyển sang trạng thái Đã cho thuê.`,
+            linkUrl: '/marketplace',
+          })),
+        })
+      }
     }
+    await tx.post.updateMany({
+      where: { ...linkedPostWhere, status: 'DRAFT' },
+      data: {
+        needsUpdate: true,
+        needsUpdateReason: 'Phòng vừa kích hoạt hợp đồng thuê đang hiệu lực — không thể xuất bản khi hợp đồng còn hiệu lực',
+      },
+    })
   })
 }
 
@@ -192,6 +223,46 @@ export function endContract(landlordId: number, id: number, endedOn: Date, reaso
     const anotherActive = await tx.contract.findFirst({ where: overlapWhere(contract.roomId, now, now, id), select: { id: true } })
     if (contract.room.status === 'OCCUPIED' && !anotherActive) {
       await tx.room.update({ where: { id: contract.roomId }, data: { status: 'AVAILABLE' } })
+      // US-127: Flag linked RENTED listings as ready for landlord preview & reopen (respecting US-096 confirmPreview)
+      const rentedPosts = await tx.post.findMany({
+        where: {
+          type: 'FOR_RENT',
+          status: 'RENTED',
+          OR: [{ roomId: contract.roomId }, { roomLinks: { some: { roomId: contract.roomId } } }],
+        },
+        select: { id: true },
+      })
+      if (rentedPosts.length > 0) {
+        await tx.post.updateMany({
+          where: { id: { in: rentedPosts.map((p) => p.id) } },
+          data: {
+            needsUpdate: true,
+            needsUpdateReason: 'Hợp đồng thuê đã kết thúc — phòng đã trống, sẵn sàng xem trước để mở lại tin đăng',
+          },
+        })
+        await tx.auditLog.create({
+          data: {
+            userId: landlordId,
+            action: 'POST_VACANCY_READY_AFTER_CONTRACT_END',
+            resource: 'post',
+            resourceId: contract.roomId,
+            changes: JSON.stringify({
+              contractId: id,
+              roomId: contract.roomId,
+              flaggedPostIds: rentedPosts.map((p) => p.id),
+            }),
+          },
+        })
+        await tx.notification.create({
+          data: {
+            userId: landlordId,
+            type: 'CONTRACT_POST_SYNC',
+            title: `Phòng ${contract.room.roomNumber} đã trống trở lại`,
+            body: `Hợp đồng #${id} đã kết thúc. Bạn có thể kiểm tra lại giá/ảnh và mở lại tin đăng cho phòng ${contract.room.roomNumber}.`,
+            linkUrl: '/marketplace',
+          },
+        })
+      }
     }
   })
 }

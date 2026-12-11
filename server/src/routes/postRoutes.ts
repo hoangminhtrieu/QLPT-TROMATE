@@ -24,6 +24,7 @@ import {
   updatePost,
   updatePostStatus,
 } from '../services/postService.js'
+import { estimatePostTrueRent } from '../services/trueRentService.js'
 
 const prisma = new PrismaClient()
 const router = Router()
@@ -199,6 +200,40 @@ router.get('/:id', optionalAuth, async (req: Request, res: Response) => {
     const viewer = (req as AuthRequest).user
     const post = await getPostDetail(id, viewer)
     return res.json({ success: true, data: post })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-123, US-124, US-127, US-129 & US-130: Public TrueRent cost breakdown, undisclosed terms & pre-deposit checklist
+router.get('/:id/truerent', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const data = await estimatePostTrueRent(
+      id,
+      {
+        electricKwh: typeof req.query.electricKwh === 'string' ? req.query.electricKwh : undefined,
+        waterM3: typeof req.query.waterM3 === 'string' ? req.query.waterM3 : undefined,
+        occupants: typeof req.query.occupants === 'string' ? req.query.occupants : undefined,
+        assumedElectricRate: typeof req.query.assumedElectricRate === 'string' ? req.query.assumedElectricRate : undefined,
+        assumedWaterRate: typeof req.query.assumedWaterRate === 'string' ? req.query.assumedWaterRate : undefined,
+        assumedDeposit: typeof req.query.assumedDeposit === 'string' ? req.query.assumedDeposit : undefined,
+      },
+      viewer
+    )
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/:id/truerent/estimate', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const data = await estimatePostTrueRent(id, req.body || {}, viewer)
+    return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)
   }

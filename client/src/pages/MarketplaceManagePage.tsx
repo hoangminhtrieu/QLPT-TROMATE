@@ -73,6 +73,9 @@ export default function MarketplaceManagePage() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [price, setPrice] = useState('')
+  const [depositAmount, setDepositAmount] = useState('')
+  const [minLeaseMonths, setMinLeaseMonths] = useState('')
+  const [noticeDays, setNoticeDays] = useState('')
   const [area, setArea] = useState('')
   const [location, setLocation] = useState('')
   const [roomType, setRoomType] = useState('Studio')
@@ -112,6 +115,9 @@ export default function MarketplaceManagePage() {
     setTitle('')
     setContent('')
     setPrice('')
+    setDepositAmount('')
+    setMinLeaseMonths('')
+    setNoticeDays('')
     setArea('')
     setLocation('')
     setRoomType('Studio')
@@ -130,6 +136,9 @@ export default function MarketplaceManagePage() {
     setTitle(post.title)
     setContent(post.content)
     setPrice(post.price !== null ? String(post.price) : '')
+    setDepositAmount(post.depositAmount !== null && post.depositAmount !== undefined ? String(post.depositAmount) : '')
+    setMinLeaseMonths(post.minLeaseMonths !== null && post.minLeaseMonths !== undefined ? String(post.minLeaseMonths) : '')
+    setNoticeDays(post.noticeDays !== null && post.noticeDays !== undefined ? String(post.noticeDays) : '')
     setArea(post.area !== null ? String(post.area) : '')
     setLocation(post.location)
     setRoomType(post.roomType || '')
@@ -183,8 +192,13 @@ export default function MarketplaceManagePage() {
         amenities,
         photos,
       }
-      if (postType === 'FOR_RENT' && roomId && !editingPost) {
-        payload.roomId = Number(roomId)
+      if (postType === 'FOR_RENT') {
+        payload.depositAmount = depositAmount !== '' ? Number(depositAmount) : null
+        payload.minLeaseMonths = minLeaseMonths !== '' ? Number(minLeaseMonths) : null
+        payload.noticeDays = noticeDays !== '' ? Number(noticeDays) : null
+        if (roomId && !editingPost) {
+          payload.roomId = Number(roomId)
+        }
       }
       if (postType === 'ROOMMATE') {
         payload.shareScope = shareScope.trim()
@@ -580,6 +594,49 @@ export default function MarketplaceManagePage() {
                 </select>
               </div>
             </div>
+
+            {postType === 'FOR_RENT' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div className="form-group">
+                  <label htmlFor="post-deposit" className="label">Tiền đặt cọc (đ, tùy chọn)</label>
+                  <input
+                    id="post-deposit"
+                    type="number"
+                    min={0}
+                    value={depositAmount}
+                    onChange={(e) => setDepositAmount(e.target.value)}
+                    placeholder="Để trống nếu thỏa thuận"
+                    className="input-field bg-white"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="post-min-lease" className="label">Thuê tối thiểu (tháng)</label>
+                  <input
+                    id="post-min-lease"
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={minLeaseMonths}
+                    onChange={(e) => setMinLeaseMonths(e.target.value)}
+                    placeholder="VD: 6 hoặc 12"
+                    className="input-field bg-white"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="post-notice-days" className="label">Báo trước trả phòng (ngày)</label>
+                  <input
+                    id="post-notice-days"
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={noticeDays}
+                    onChange={(e) => setNoticeDays(e.target.value)}
+                    placeholder="VD: 30"
+                    className="input-field bg-white"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="form-group">
               <label htmlFor="post-location" className="label">Vị trí / Địa chỉ *</label>

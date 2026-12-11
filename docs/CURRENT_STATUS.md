@@ -16,12 +16,12 @@
 
 **Status**: Sprint 01–11 hoàn thành; Sprint 12 đạt 9/10 US (US-120 PARTIAL). Sprint Backlog V4 (120 US) đã hết; Product Backlog còn 13 US (US-121..US-133) chưa được phân Sprint.
 **Total User Stories**: 133 (Product Backlog) — 120 US trong Sprint Backlog V4 + 13 US chưa phân Sprint
-**Completed (DONE)**: 118 US
-**Partial**: 2 US (US-040, US-120)
+**Completed (DONE)**: 124 US
+**Partial**: 1 US (US-040 — chờ ảnh hiện trạng/bàn giao thực tế)
 **Needs Review**: 0 US (7 US Sprint 02 đã chuyển DONE sau Final QA, xem mục Final QA)
-**Not Started**: 13 US (US-121..US-133, chưa phân Sprint)
+**Not Started**: 9 US (US-121, 122, 125, 126, 128, 131, 132, 133, 134 — chờ Phase 2 & Báo cáo)
 
-**Progress**: 88.7% (118/133 US)
+**Progress**: 92.5% (124/134 US)
 
 ---
 
@@ -825,3 +825,15 @@ None currently. Project has not started implementation.
   - Đã ghi 2 phương án hợp nhất backlog (Phương án A: giữ `US-001..120` theo V4, tách story xác minh thành `US-134`; Phương án B: giữ `US-120` theo `ProductBacklog.xlsx`, chuyển hồ sơ demo sang `US-134`/`US-132`) để Product Owner phê duyệt.
 - **UI Product Polish:** Đã gỡ bỏ toàn bộ nhãn `Sprint xx`, `US-xxx`, `Planned`, `Đang phát triển`, `MySQL`, `DECIMAL`, `JWT`, `Đồ án` khỏi giao diện người dùng (Home, MegaMenu, FindRooms, Login/Signup, Dashboard cho mọi vai trò, Sidebar, Footer, OneClickSyncModal, CtvPartnershipsTab, OwnerRoomsPage, ChatPage, InvoicesPage). Toàn bộ thông tin quản lý giữ nguyên trong tài liệu `docs/`.
 - **Phân loại `US-121..US-133`:** Đã cập nhật phân loại (2 mục Bắt buộc trước bảo vệ là `US-132`, `US-133`; 5 US Nên làm nếu còn thời gian: `US-123, 124, 127, 129, 130`; 6 US Định hướng phát triển sau bảo vệ: `US-121, 122, 125, 126, 128, 131`), dependencies và ước lượng giờ công vào sheet `Next sprint` của `TROMATE_SPRINT_REPORT.xlsx`.
+## Advanced Product Development — Phase 1: TrueRent & Transparent Costs (2026-12-11)
+
+- **Quyết định Product Owner đã áp dụng:**
+  1. Hợp nhất xung đột `US-120` theo **Phương án A**: giữ nguyên lịch sử 120 US của `Sprint_Backlog_PropTech_120_US_V4.xlsx` (`US-120` hồ sơ demo/hiệu năng/bảo mật đạt đủ tiêu chí → `DONE`), ánh xạ story xác minh trùng mã ở dòng 121 `ProductBacklog.xlsx` sang **`US-134`** (`NOT STARTED`, thuộc Phase 2 Trust Passport) mà vẫn bảo toàn nguyên vẹn hai file Excel gốc.
+  2. Giữ **`US-040 = PARTIAL`** cho đến khi có ảnh hiện trạng/bàn giao thực tế (không tạo bằng chứng giả).
+- **5 US Phase 1 hoàn thành (`DONE`):**
+  - **`US-123`:** Bảng tính chi phí dự kiến TrueRent theo mức điện (`kWh`), nước (`m³` hoặc `đầu người`), số người ở (kèm 3 mức dùng mẫu & giả định tạm tính cho khoản chủ trọ chưa công bố), tính bằng `Prisma.Decimal` (`ROUND_HALF_UP` từng dòng, không chạm hóa đơn/thanh toán, không lộ dữ liệu riêng tư).
+  - **`US-124`:** Hiển thị song song **Chi phí định kỳ hàng tháng** và **Tổng tiền cần chuẩn bị tháng đầu** (gồm tiền đặt cọc ban đầu), kèm công thức, nguồn dữ liệu từng dòng, giải thích giả định và cảnh báo rõ *không phải hóa đơn thanh toán thực tế* trên cả `PostDetailPage` và `HomePage`.
+  - **`US-127`:** Đồng bộ nguyên tử hai chiều Hợp đồng ↔ Bài đăng: kích hoạt hợp đồng tự chuyển mọi bài `PUBLISHED` liên kết phòng (chủ trọ + CTV `ListingRoomLink`) sang `RENTED`, thông báo CTV, gắn cờ `DRAFT` và chặn xuất bản khi còn hợp đồng `ACTIVE`; kết thúc hợp đồng gắn cờ `needsUpdate` và thông báo chủ trọ xem trước để mở lại (`US-096`); hiển thị banner đồng bộ hợp đồng trực tiếp trên `PostDetailPage`.
+  - **`US-129`:** Checklist an toàn 6 bước trước khi đặt cọc (RentSafe) trên `PostDetailPage`, lưu tiến độ theo từng bài đăng, tự động đánh dấu mục cần lưu ý khi bài đăng còn thiếu thông tin chi phí/điều khoản.
+  - **`US-130`:** Kiểm toán minh bạch 8 hạng mục chi phí & điều khoản thuê, liệt kê rõ các mục chưa được cung cấp kèm tác động, câu hỏi gợi ý, nút **Sao chép câu hỏi** và **Nhắn tin hỏi người đăng ngay**.
+- **Kiểm thử & Tiến độ tổng:** Migration không phá hủy #28 (`20261211161500_phase1_truerent_terms`), server **305/305 PASS** (34 file, DB test `3307`), client **13/13 PASS**, `lint`/`typecheck`/`build` PASS, Chrome CDP Phase 1 E2E **12/12 PASS** (Desktop + Mobile `390px`). Tiến độ: **124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED (`US-121, 122, 125, 126, 128, 131, 132, 133, 134`)**. Chưa bắt đầu Phase 2.

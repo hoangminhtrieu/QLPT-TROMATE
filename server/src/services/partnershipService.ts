@@ -181,6 +181,7 @@ export async function listCollaboratorPool(actor: PostActor) {
       houseId: { in: houseIds },
       status: 'AVAILABLE',
       isHidden: false,
+      contracts: { none: { status: 'ACTIVE' } },
     },
     orderBy: [{ houseId: 'asc' }, { roomNumber: 'asc' }],
     select: {
@@ -253,6 +254,14 @@ export async function publishCollaboratorPost(
 
   if (room.isHidden || room.status !== 'AVAILABLE') {
     throw new PostServiceError(400, 'ROOM_NOT_AVAILABLE', 'Phòng không còn trống hoặc đang bị ẩn')
+  }
+
+  const activeContract = await prisma.contract.findFirst({
+    where: { roomId: room.id, status: 'ACTIVE' },
+    select: { id: true },
+  })
+  if (activeContract) {
+    throw new PostServiceError(409, 'ACTIVE_CONTRACT_EXISTS', 'Phòng đang có hợp đồng thuê hiệu lực, không thể đăng bài')
   }
 
   const syncedRoomPhotos = room.photos.map((p) => `/api/v1/posts/room-photos/${p.id}`)

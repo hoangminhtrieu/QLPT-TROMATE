@@ -7,6 +7,7 @@ import Card from '../components/Card'
 import ErrorMessage from '../components/ErrorMessage'
 import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
+import TrueRentTransparencyPanel from '../components/TrueRentTransparencyPanel'
 import { ChevronRightIcon, MapPinIcon } from '../components/Icons'
 import { useAuth } from '../services/authContext'
 import {
@@ -328,7 +329,17 @@ export default function PostDetailPage() {
                       <div>
                         <p className="text-xs text-slate-500">Trạng thái phòng</p>
                         <p className="text-sm font-bold text-emerald-700 mt-1">
-                          {post.room ? `${post.room.roomNumber} · ${post.room.status}` : 'Tin cộng đồng'}
+                          {post.room
+                            ? `${post.room.roomNumber} · ${
+                                post.room.status === 'AVAILABLE'
+                                  ? 'Còn trống'
+                                  : post.room.status === 'OCCUPIED'
+                                    ? 'Đang thuê'
+                                    : post.room.status === 'MAINTENANCE'
+                                      ? 'Đang bảo trì'
+                                      : post.room.status
+                              }`
+                            : 'Tin cộng đồng'}
                         </p>
                       </div>
                     </div>
@@ -362,6 +373,14 @@ export default function PostDetailPage() {
                     )}
                   </div>
                 </Card>
+
+                {post.type === 'FOR_RENT' && (
+                  <TrueRentTransparencyPanel
+                    postId={post.id}
+                    postTitle={post.title}
+                    onAskAuthor={() => void handleStartChat()}
+                  />
+                )}
 
                 {/* Comments & Replies (US-090) */}
                 <Card title={`Bình luận (${post.commentsCount})`}>

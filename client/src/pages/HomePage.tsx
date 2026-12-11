@@ -6,7 +6,12 @@ import Badge from '../components/Badge'
 import Button from '../components/Button'
 import ListingCard from '../components/ListingCard'
 import Skeleton from '../components/Skeleton'
-import { fetchPublicPosts, MarketplacePost } from '../services/postApi'
+import {
+  estimatePostTrueRentApi,
+  fetchPublicPosts,
+  MarketplacePost,
+  TrueRentEstimateData,
+} from '../services/postApi'
 import {
   BoltIcon,
   BuildingIcon,
@@ -141,15 +146,20 @@ export default function HomePage() {
   const [priceRange, setPriceRange] = useState('')
   const [roomType, setRoomType] = useState('')
 
-  // Interactive TrueRent illustrative calculator (clearly labeled as illustrative)
+  // Interactive TrueRent illustrative calculator (clearly labeled as illustrative vs live listing mode)
   const [estRent, setEstRent] = useState(3500000)
+  const [estDeposit, setEstDeposit] = useState(3500000)
   const [estKwh, setEstKwh] = useState(80)
   const [estWaterM3, setEstWaterM3] = useState(6)
   const [estService, setEstService] = useState(150000)
+  const [selectedLivePostId, setSelectedLivePostId] = useState<string>('')
+  const [liveEstimate, setLiveEstimate] = useState<TrueRentEstimateData | null>(null)
+  const [liveEstimating, setLiveEstimating] = useState(false)
 
   const estElectricCost = estKwh * 3500
   const estWaterCost = estWaterM3 * 15000
   const estTotal = estRent + estElectricCost + estWaterCost + estService
+  const estFirstMonthTotal = estTotal + estDeposit
 
   const searchParams = new URLSearchParams(pageLocation.search)
   const criteria = [searchParams.get('q'), searchParams.get('price'), searchParams.get('type')].filter(Boolean)
@@ -182,6 +192,33 @@ export default function HomePage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    const pid = Number(selectedLivePostId)
+    if (!Number.isInteger(pid) || pid <= 0) {
+      setLiveEstimate(null)
+      return
+    }
+    let cancelled = false
+    setLiveEstimating(true)
+    estimatePostTrueRentApi(pid, {
+      electricKwh: estKwh,
+      waterM3: estWaterM3,
+      occupants: 1,
+    })
+      .then((res) => {
+        if (!cancelled) setLiveEstimate(res)
+      })
+      .catch(() => {
+        if (!cancelled) setLiveEstimate(null)
+      })
+      .finally(() => {
+        if (!cancelled) setLiveEstimating(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedLivePostId, estKwh, estWaterM3])
 
   const handleHeroSearch = (e: FormEvent) => {
     e.preventDefault()
@@ -581,43 +618,87 @@ export default function HomePage() {
             {/* Interactive Estimator Card */}
             <div className="lg:col-span-7">
               <Card className="!p-6 sm:!p-8 border-cyan-200/80 shadow-lg">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-cyan-700">
-                      Ước tính nhanh chi phí tháng (Minh họa)
+                      {selectedLivePostId
+                        ? 'Ước tính từ bảng giá thực của tin đăng (Không phải hóa đơn)'
+                        : 'Ước tính nhanh chi phí thuê (Mô phỏng tham khảo — không phải hóa đơn)'}
                     </p>
                     <h3 className="text-xl font-bold text-slate-900 mt-0.5">Bảng kê TrueRent</h3>
                   </div>
-                  <Badge label="Động cơ hóa đơn đã hoạt động" variant="success" />
+                  <Badge
+                    label={selectedLivePostId ? 'Dữ liệu tin đăng thật' : 'Chế độ mô phỏng'}
+                    variant={selectedLivePostId ? 'cyan' : 'warning'}
+                  />
                 </div>
 
+                {featuredPosts.length > 0 && (
+                  <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <label htmlFor="home-truerent-post" className="label">
+                      Chọn tin đăng thực tế để áp dụng đơn giá khu trọ (hoặc để chế độ tự nhập)
+                    </label>
+                    <select
+                      id="home-truerent-post"
+                      value={selectedLivePostId}
+                      onChange={(e) => setSelectedLivePostId(e.target.value)}
+                      className="input-field bg-white"
+                    >
+                      <option value="">Tự nhập giả định tham khảo</option>
+                      {featuredPosts.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.title} ({(p.price ?? 0).toLocaleString('vi-VN')} đ/tháng)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                  {!selectedLivePostId && (
+                    <>
+                      <div className="form-group">
+                        <label htmlFor="est-rent" className="label">Tiền phòng / tháng (đ)</label>
+                        <input
+                          id="est-rent"
+                          type="number"
+                          min={0}
+                          step={100000}
+                          value={estRent}
+                          onChange={(e) => setEstRent(Math.max(0, Number(e.target.value) || 0))}
+                          className="input-field font-semibold"
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="est-deposit" className="label">Tiền đặt cọc ban đầu (đ)</label>
+                        <input
+                          id="est-deposit"
+                          type="number"
+                          min={0}
+                          step={100000}
+                          value={estDeposit}
+                          onChange={(e) => setEstDeposit(Math.max(0, Number(e.target.value) || 0))}
+                          className="input-field font-semibold"
+                        />
+                      </div>
+                      <div className="form-group sm:col-span-2">
+                        <label htmlFor="est-service" className="label">Phí dịch vụ (Wifi, rác, xe)</label>
+                        <input
+                          id="est-service"
+                          type="number"
+                          min={0}
+                          step={50000}
+                          value={estService}
+                          onChange={(e) => setEstService(Math.max(0, Number(e.target.value) || 0))}
+                          className="input-field font-semibold"
+                        />
+                      </div>
+                    </>
+                  )}
                   <div className="form-group">
-                    <label htmlFor="est-rent" className="label">Tiền phòng / tháng (đ)</label>
-                    <input
-                      id="est-rent"
-                      type="number"
-                      min={0}
-                      step={100000}
-                      value={estRent}
-                      onChange={(e) => setEstRent(Math.max(0, Number(e.target.value) || 0))}
-                      className="input-field font-semibold"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="est-service" className="label">Phí dịch vụ (Wifi, rác, xe)</label>
-                    <input
-                      id="est-service"
-                      type="number"
-                      min={0}
-                      step={50000}
-                      value={estService}
-                      onChange={(e) => setEstService(Math.max(0, Number(e.target.value) || 0))}
-                      className="input-field font-semibold"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="est-kwh" className="label">Điện tiêu thụ (kWh × 3.500 đ)</label>
+                    <label htmlFor="est-kwh" className="label">
+                      {selectedLivePostId ? 'Điện dự kiến / tháng (kWh)' : 'Điện tiêu thụ (kWh × 3.500 đ)'}
+                    </label>
                     <input
                       id="est-kwh"
                       type="number"
@@ -628,7 +709,9 @@ export default function HomePage() {
                     />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="est-water" className="label">Nước tiêu thụ (m³ × 15.000 đ)</label>
+                    <label htmlFor="est-water" className="label">
+                      {selectedLivePostId ? 'Nước dự kiến / tháng (m³)' : 'Nước tiêu thụ (m³ × 15.000 đ)'}
+                    </label>
                     <input
                       id="est-water"
                       type="number"
@@ -640,28 +723,83 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#0F2942] text-white p-5 space-y-2.5">
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Tiền phòng cố định</span>
-                    <span>{estRent.toLocaleString('vi-VN')} đ</span>
+                {selectedLivePostId && liveEstimate ? (
+                  <div className="rounded-2xl bg-[#0F2942] text-white p-5 space-y-2.5">
+                    {liveEstimate.recurringLines.map((line, idx) => (
+                      <div key={`${line.code}-${idx}`} className="flex justify-between gap-2 text-xs text-slate-300">
+                        <span>{line.label} ({line.formula})</span>
+                        <span className="whitespace-nowrap">{line.amount.toLocaleString('vi-VN')} đ</span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between gap-2 text-xs text-amber-200">
+                      <span>{liveEstimate.depositLine.label} ({liveEstimate.depositLine.formula})</span>
+                      <span className="whitespace-nowrap">{liveEstimate.depositLine.amount.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="border-t border-white/15 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <span className="block text-xs font-semibold text-cyan-200">Chi phí định kỳ / tháng</span>
+                        <span className="text-xl font-extrabold text-white">
+                          {liveEstimate.totals.recurringMonthlyTotal.toLocaleString('vi-VN')} đ
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-xs font-semibold text-amber-300">Tổng chuẩn bị tháng đầu</span>
+                        <span className="text-xl font-extrabold text-white">
+                          {liveEstimate.totals.firstMonthTotal.toLocaleString('vi-VN')} đ
+                        </span>
+                      </div>
+                    </div>
+                    <div className="border-t border-white/15 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-300">
+                        {liveEstimate.disclosure.missingCount > 0
+                          ? `Còn ${liveEstimate.disclosure.missingCount} điều khoản/chi phí chưa công bố cần hỏi rõ.`
+                          : 'Tin đăng đã công bố đủ 8/8 nhóm chi phí & điều khoản.'}
+                      </span>
+                      <Link
+                        to={`/posts/${liveEstimate.postId}`}
+                        className="inline-flex items-center gap-1 font-bold text-cyan-300 hover:text-cyan-200"
+                      >
+                        <span>Xem chi tiết & Checklist trước đặt cọc</span>
+                        <ChevronRightIcon className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Tiền điện ({estKwh} kWh × 3.500 đ)</span>
-                    <span>{estElectricCost.toLocaleString('vi-VN')} đ</span>
+                ) : selectedLivePostId && liveEstimating ? (
+                  <Skeleton className="h-40 w-full rounded-2xl" />
+                ) : (
+                  <div className="rounded-2xl bg-[#0F2942] text-white p-5 space-y-2.5">
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>Tiền phòng cố định</span>
+                      <span>{estRent.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>Tiền điện ({estKwh} kWh × 3.500 đ)</span>
+                      <span>{estElectricCost.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>Tiền nước ({estWaterM3} m³ × 15.000 đ)</span>
+                      <span>{estWaterCost.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-300">
+                      <span>Phí dịch vụ định kỳ</span>
+                      <span>{estService.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-amber-200">
+                      <span>Tiền đặt cọc ban đầu (1 lần)</span>
+                      <span>{estDeposit.toLocaleString('vi-VN')} đ</span>
+                    </div>
+                    <div className="border-t border-white/15 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <span className="block text-xs font-semibold text-cyan-200">Chi phí định kỳ / tháng</span>
+                        <span className="text-2xl font-extrabold text-white">{estTotal.toLocaleString('vi-VN')} đ</span>
+                      </div>
+                      <div>
+                        <span className="block text-xs font-semibold text-amber-300">Tổng chuẩn bị tháng đầu</span>
+                        <span className="text-2xl font-extrabold text-white">{estFirstMonthTotal.toLocaleString('vi-VN')} đ</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Tiền nước ({estWaterM3} m³ × 15.000 đ)</span>
-                    <span>{estWaterCost.toLocaleString('vi-VN')} đ</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-slate-300">
-                    <span>Phí dịch vụ định kỳ</span>
-                    <span>{estService.toLocaleString('vi-VN')} đ</span>
-                  </div>
-                  <div className="border-t border-white/15 pt-3 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-cyan-200">Tổng ước tính TrueRent / tháng</span>
-                    <span className="text-2xl font-extrabold text-white">{estTotal.toLocaleString('vi-VN')} đ</span>
-                  </div>
-                </div>
+                )}
               </Card>
             </div>
           </div>

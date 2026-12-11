@@ -24,6 +24,9 @@ export default function OneClickSyncModal({ roomId, onClose, onPublished }: OneC
   const [preview, setPreview] = useState<RoomSyncPreview | null>(null)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [depositAmount, setDepositAmount] = useState('')
+  const [minLeaseMonths, setMinLeaseMonths] = useState('')
+  const [noticeDays, setNoticeDays] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [successPostId, setSuccessPostId] = useState<number | null>(null)
@@ -57,6 +60,9 @@ export default function OneClickSyncModal({ roomId, onClose, onPublished }: OneC
       const res = await oneClickPublishRoomApi(preview.roomId, {
         title: title.trim() || preview.suggestedTitle,
         content: content.trim() || preview.suggestedContent,
+        depositAmount: depositAmount.trim() !== '' ? Number(depositAmount) : undefined,
+        minLeaseMonths: minLeaseMonths.trim() !== '' ? Number(minLeaseMonths) : undefined,
+        noticeDays: noticeDays.trim() !== '' ? Number(noticeDays) : undefined,
         updateExisting,
       })
       setSuccessPostId(res.post.id)
@@ -168,6 +174,47 @@ export default function OneClickSyncModal({ roomId, onClose, onPublished }: OneC
               onChange={(e) => setContent(e.target.value)}
               className="input-field"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="sync-deposit" className="label">Tiền đặt cọc (đ, tùy chọn)</label>
+              <input
+                id="sync-deposit"
+                type="number"
+                min={0}
+                value={depositAmount}
+                onChange={(e) => setDepositAmount(e.target.value)}
+                placeholder="VD: 1 tháng cọc"
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label htmlFor="sync-min-lease" className="label">Thuê tối thiểu (tháng)</label>
+              <input
+                id="sync-min-lease"
+                type="number"
+                min={1}
+                max={120}
+                value={minLeaseMonths}
+                onChange={(e) => setMinLeaseMonths(e.target.value)}
+                placeholder="VD: 6"
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label htmlFor="sync-notice-days" className="label">Báo trước (ngày)</label>
+              <input
+                id="sync-notice-days"
+                type="number"
+                min={0}
+                max={365}
+                value={noticeDays}
+                onChange={(e) => setNoticeDays(e.target.value)}
+                placeholder="VD: 30"
+                className="input-field"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

@@ -78,6 +78,20 @@ export function validatePhotoUrls(photos: unknown): string[] {
   return valid
 }
 
+function parseOptionalBoundedInt(
+  value: unknown,
+  fieldName: string,
+  min: number,
+  max: number
+): number | null {
+  if (value === undefined || value === null || value === '') return null
+  const num = Number(value)
+  if (!Number.isInteger(num) || num < min || num > max) {
+    throw new PostServiceError(400, 'INVALID_INTEGER', `${fieldName} phải là số nguyên từ ${min} đến ${max}`)
+  }
+  return num
+}
+
 function parseOptionalPositiveDecimal(value: unknown, fieldName: string): Prisma.Decimal | null {
   if (value === undefined || value === null || value === '') return null
   const num = Number(value)
@@ -138,6 +152,19 @@ async function assertRoomEligibleForPost(roomId: number, actor: PostActor) {
       400,
       'ROOM_NOT_AVAILABLE',
       `Phòng hiện ở trạng thái ${room.status}, chỉ phòng AVAILABLE mới được đăng cho thuê`
+    )
+  }
+
+  // US-127: Reject linking/publishing any room that currently has an ACTIVE contract
+  const activeContract = await prisma.contract.findFirst({
+    where: { roomId: room.id, status: 'ACTIVE' },
+    select: { id: true },
+  })
+  if (activeContract) {
+    throw new PostServiceError(
+      409,
+      'ACTIVE_CONTRACT_EXISTS',
+      'Phòng đang có hợp đồng thuê hiệu lực, không thể tạo hoặc xuất bản tin cho thuê'
     )
   }
 
@@ -227,6 +254,9 @@ function serializePost(
     title: post.title,
     content: post.content,
     price: post.price !== null ? Number(post.price) : null,
+    depositAmount: post.depositAmount !== null ? Number(post.depositAmount) : null,
+    minLeaseMonths: post.minLeaseMonths,
+    noticeDays: post.noticeDays,
     area: post.area !== null ? Number(post.area) : null,
     location: post.location,
     displayLat,
@@ -305,6 +335,9 @@ export async function createPost(
     title: string
     content?: string
     price?: number | string | null
+    depositAmount?: number | string | null
+    minLeaseMonths?: number | string | null
+    noticeDays?: number | string | null
     area?: number | string | null
     location?: string
     latitude?: number | string | null
@@ -331,6 +364,9 @@ export async function createPost(
   let content = sanitizePlainText(String(input.content || ''))
   let location = sanitizePlainText(String(input.location || ''))
   let price = parseOptionalPositiveDecimal(input.price, 'Giá thuê')
+  const depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc')
+  const minLeaseMonths = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
+  const noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
   let area = parseOptionalPositiveDecimal(input.area, 'Diện tích')
   const photos = validatePhotoUrls(input.photos)
   const amenities = parseAmenities(input.amenities)
@@ -405,6 +441,9 @@ export async function createPost(
       title,
       content,
       price,
+      depositAmount,
+      minLeaseMonths,
+      noticeDays,
       area,
       location,
       latitude:
@@ -445,6 +484,9 @@ export async function updatePost(
     title?: string
     content?: string
     price?: number | string | null
+    depositAmount?: number | string | null
+    minLeaseMonths?: number | string | null
+    noticeDays?: number | string | null
     area?: number | string | null
     location?: string
     latitude?: number | string | null
@@ -504,6 +546,18 @@ export async function updatePost(
 
   if (input.area !== undefined) {
     updateData.area = parseOptionalPositiveDecimal(input.area, 'Diện tích')
+  }
+
+  if (input.depositAmount !== undefined) {
+    updateData.depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc')
+  }
+
+  if (input.minLeaseMonths !== undefined) {
+    updateData.minLeaseMonths = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
+  }
+
+  if (input.noticeDays !== undefined) {
+    updateData.noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
   }
 
   if (input.roomType !== undefined) {
@@ -690,6 +744,7 @@ export async function listPublicPosts(
             isHidden: false,
             status: 'AVAILABLE',
             house: { status: 'ACTIVE' },
+            contracts: { none: { status: 'ACTIVE' } },
           },
         },
       ],
@@ -1298,6 +1353,7 @@ export async function listEligibleRoomsForPosting(actor: PostActor) {
     isHidden: false,
     status: 'AVAILABLE',
     house: { status: 'ACTIVE' },
+    contracts: { none: { status: 'ACTIVE' } },
   }
 
   if (!isAdmin) {
