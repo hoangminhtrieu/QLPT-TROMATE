@@ -416,19 +416,59 @@ export async function completePasswordReset(
   })
 }
 
-/** Update user profile (fullName, avatarUrl) */
+/** Update user profile (fullName, avatarUrl, phone) */
 export async function updateUserProfile(userId: number, input: {
   fullName?: string
   avatarUrl?: string
+  phone?: string | null
 }): Promise<void> {
-  const { fullName, avatarUrl } = input
+  const data: { fullName?: string; avatarUrl?: string | null; phone?: string | null } = {}
+  if (input.fullName !== undefined) data.fullName = input.fullName
+  if (input.avatarUrl !== undefined) data.avatarUrl = input.avatarUrl === '' ? null : input.avatarUrl
+  if (input.phone !== undefined) data.phone = input.phone === '' ? null : input.phone
+
   await prisma.user.update({
     where: { id: userId },
-    data: {
-      fullName,
-      avatarUrl,
-    },
+    data,
   })
+}
+
+/** Change password for authenticated user */
+export async function changeUserPassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string,
+  currentToken?: string,
+  revokeOtherSessions = false
+): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true, status: true },
+  })
+  if (!user || user.status !== 'ACTIVE') {
+    throw new Error('USER_NOT_FOUND')
+  }
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash)
+  if (!valid) {
+    throw new Error('INVALID_CURRENT_PASSWORD')
+  }
+
+  const nextHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: nextHash },
+  })
+
+  if (revokeOtherSessions) {
+    await prisma.session.updateMany({
+      where: {
+        userId,
+        ...(currentToken ? { NOT: { sessionToken: currentToken } } : {}),
+      },
+      data: { expiresAt: new Date(0) },
+    })
+  }
 }
 
 function generateJwtToken(userId: number, email: string, roles: string[], tokenVersion: number): string {

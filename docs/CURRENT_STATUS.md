@@ -880,3 +880,23 @@ None currently. Project has not started implementation.
   - Backend: `announcementService.ts`, `announcementRoutes.ts` (`/api/v1/announcements` — `GET / POST / PATCH /:id / DELETE /:id`), kiểm tra sở hữu khu trọ (`house.ownerId`), mức độ (`NORMAL` / `IMPORTANT` / `URGENT`), ghim tin ưu tiên lên đầu (`isPinned`), và giới hạn Khách thuê chỉ xem thông báo khu trọ có hợp đồng `ACTIVE` (`403` khi truy cập trái phép).
   - Frontend: `announcementApi.ts` và trang `/announcements` (`AnnouncementsPage.tsx`).
 - **Kiểm thử:** `appointmentsAndAnnouncements.test.ts` **6/6 PASS** (tổng Server **321/321 PASS** trên 37 file), Client **13/13 PASS**, `lint`/`typecheck`/`build` PASS, Chrome CDP Browser E2E **7/7 PASS** (`0` lỗi JS/network).
+
+## Complete Multi-Role Account Center (Checkpoints A–F — 2026-12-14)
+
+- **Migration không phá hủy #32 (`20261214123000_account_center_support_and_post_fields`):** Bổ sung bảng `support_ticket` và các cột tùy chọn `video_url`, `contact_name`, `contact_phone` trên `post` (áp dụng sạch trên cả `tromate_test` `3307` và `tromate` `3306`; `contact_phone` chỉ trả về cho tác giả/ADMIN, không lộ công khai).
+- **Unified Account Center Layout & Multi-Role Context (`LANDLORD`, `TENANT`, `SEEKER`, `COLLABORATOR`, `ADMIN`):**
+  - Sidebar cố định Desktop + Slide-Over Drawer Mobile (`390px`, `0` tràn ngang), hiển thị Avatar, mã tài khoản, vai trò hiện tại, chuông thông báo chưa đọc, chuyển đổi nền Sáng/Tối thanh điều hướng, và bộ chuyển đổi ngữ cảnh đa vai trò xác thực trực tiếp qua `/api/v1/auth/me` & `/api/v1/account/summary?role=...` (`403` nếu chọn role chưa được cấp).
+  - `GUEST` bị chặn khỏi toàn bộ route Account Center (`/login`); người dùng đăng nhập truy cập URL trái quyền nhận màn hình `403` rõ ràng kèm kiểm tra phân quyền độc lập ở từng API backend.
+- **Các trang vận hành với dữ liệu MySQL thực tế:**
+  - `/dashboard`: KPI thực tế và tác vụ nhanh riêng biệt cho từng vai trò + danh sách thông báo gần đây.
+  - `/account/profile`: Cập nhật họ tên, ảnh đại diện, số điện thoại (kiểm tra trùng `409`), đổi mật khẩu xác thực `currentPassword` + ghi `AuditLog`, xem & thu hồi từng phiên đăng nhập hoặc đăng xuất mọi thiết bị (`US-014`, `US-019`).
+  - `/account/post-new` & `/account/posts/:id/edit`: Wizard đăng tin 6 bước (`Khu vực → Thông tin → Hình ảnh → Video → Liên hệ → Xem trước`), hỗ trợ tải tệp ảnh thật / chọn ảnh nội bộ / liên kết phòng trống `AVAILABLE`, lưu nháp (`DRAFT`) và xuất bản tuân thủ kiểm duyệt hiện có (`US-081..084`, đồng bộ `COLLABORATOR` & `CTV`).
+  - `/account/posts`: Tìm kiếm, lọc trạng thái/chuyên mục, thống kê tương tác thật (`likes`, `saves`, `comments`), ẩn/đóng/mở lại bài chính chủ và tab `Tin đã lưu`.
+  - `/account/referrals`: Mã giới thiệu `referralCode`, sao chép liên kết giới thiệu, bộ lọc lịch sử lead, thống kê hoa hồng tách bạch `UNPAID` / `PENDING_CONFIRMATION` / `PAID` (không tự chuyển `UNPAID` thành `PAID`).
+  - `/account/support`: FAQ theo nhóm nghiệp vụ, gửi phiếu hỗ trợ lưu MySQL và luồng Admin phản hồi/cập nhật trạng thái (`OPEN` → `IN_PROGRESS` → `RESOLVED`) kèm thông báo tự động.
+  - `/admin/users` & `/admin/audit-logs`: Danh bạ người dùng, phân quyền đa vai trò (`US-015`), tạm khóa/mở tài khoản (chặn tự khóa chính mình) và tra cứu nhật ký Audit (`US-020`).
+- **Đề xuất thay đổi phạm vi ngoài Product Backlog (Chế độ Prototype minh bạch — `ADR-021`):**
+  - `/account/membership`: Đối chiếu rõ `Gói Tiêu Chuẩn TrọMate` (**Đang sử dụng thật — Miễn phí**) với 2 gói đề xuất mở rộng (**Prototype — Chờ Product Owner phê duyệt biểu phí, khóa mua gói giả lập**).
+  - `/account/wallet`: Giao diện nguyên mẫu Ví dịch vụ đăng tin gắn nhãn `DEMO / PROTOTYPE`, khóa nạp/rút tiền thật, không hiển thị cổng thanh toán chưa tích hợp như đang hoạt động, và tách biệt rõ với **Thanh toán tiền thuê nhà VietQR (`/payments`)**.
+- **Kiểm thử tổng thể:** Server **326/326 PASS** (38 file trên DB `3307`, gồm `accountCenter.test.ts` **5/5 PASS**), Client **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP Multi-Role E2E **14/14 PASS** (Desktop `1440×940` & Mobile `390×844`, `0` lỗi JS/network). Giữ nguyên số lượng US chính thức (**124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED**).
+

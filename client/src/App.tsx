@@ -30,6 +30,15 @@ import NotificationsPage from './pages/NotificationsPage'
 import MaintenancePage from './pages/MaintenancePage'
 import AppointmentsPage from './pages/AppointmentsPage'
 import AnnouncementsPage from './pages/AnnouncementsPage'
+import AccountProfilePage from './pages/AccountProfilePage'
+import AccountSupportPage from './pages/AccountSupportPage'
+import AccountPostWizardPage from './pages/AccountPostWizardPage'
+import AccountPostsPage from './pages/AccountPostsPage'
+import AccountReferralsPage from './pages/AccountReferralsPage'
+import AccountMembershipPage from './pages/AccountMembershipPage'
+import AccountWalletPage from './pages/AccountWalletPage'
+import AdminUsersPage from './pages/AdminUsersPage'
+import AdminAuditLogsPage from './pages/AdminAuditLogsPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -72,6 +81,51 @@ function App() {
             element={
               <ProtectedRoute requiredRole="ADMIN">
                 <AdminListingImportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminUsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/audit-logs"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminAuditLogsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/account/profile" element={<ProtectedRoute><AccountProfilePage /></ProtectedRoute>} />
+          <Route path="/account/support" element={<ProtectedRoute><AccountSupportPage /></ProtectedRoute>} />
+          <Route path="/account/post-new" element={<ProtectedRoute><AccountPostWizardPage /></ProtectedRoute>} />
+          <Route path="/account/posts/:id/edit" element={<ProtectedRoute><AccountPostWizardPage /></ProtectedRoute>} />
+          <Route path="/account/posts" element={<ProtectedRoute><AccountPostsPage /></ProtectedRoute>} />
+          <Route
+            path="/account/referrals"
+            element={
+              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR']}>
+                <AccountReferralsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/membership"
+            element={
+              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR', 'ADMIN']}>
+                <AccountMembershipPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/account/wallet"
+            element={
+              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR', 'ADMIN']}>
+                <AccountWalletPage />
               </ProtectedRoute>
             }
           />

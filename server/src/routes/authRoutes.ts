@@ -19,6 +19,7 @@ router.get('/me', authMiddleware, authController.me)
 router.post('/forgot-password', authController.forgotPassword)
 router.post('/reset-password', authController.resetPassword)
 router.patch('/profile', authMiddleware, authController.updateProfile)
+router.post('/change-password', authMiddleware, authController.changePassword)
 router.patch('/roles/:id', authMiddleware, roleMiddleware(['ADMIN']), authController.updateUserRoles)
 
 // US-019: Session management routes

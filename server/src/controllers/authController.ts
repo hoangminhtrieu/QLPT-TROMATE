@@ -61,6 +61,7 @@ export interface UpdateProfileRequest {
   body: {
     fullName?: string
     avatarUrl?: string
+    phone?: string | null
   }
 }
 
@@ -350,9 +351,10 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       })
     }
 
-    const { fullName, avatarUrl } = req.body as UpdateProfileRequest['body']
+    const { fullName, avatarUrl, phone } = req.body as UpdateProfileRequest['body']
 
     // Validate input (US-014: length + format; avatar must be an http(s) or in-app image URL)
+    let normalizedName: string | undefined
     if (fullName !== undefined) {
       const trimmedName = typeof fullName === 'string' ? fullName.trim() : ''
       if (trimmedName.length < 2 || trimmedName.length > 100 || /[<>]/.test(trimmedName)) {
@@ -364,6 +366,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
           },
         })
       }
+      normalizedName = trimmedName
     }
 
     if (avatarUrl !== undefined && avatarUrl !== '') {
@@ -379,7 +382,43 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       }
     }
 
-    await authService.updateUserProfile(userId, { fullName, avatarUrl })
+    let normalizedPhone: string | null | undefined
+    if (phone !== undefined) {
+      if (phone === null || phone === '') {
+        normalizedPhone = null
+      } else {
+        const cleaned = typeof phone === 'string' ? phone.trim().replace(/\s+/g, '') : ''
+        if (!/^[0-9+]{9,15}$/.test(cleaned)) {
+          return res.status(400).json({
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Số điện thoại phải gồm từ 9 đến 15 chữ số hợp lệ',
+            },
+          })
+        }
+        const conflict = await prisma.user.findFirst({
+          where: { phone: cleaned, NOT: { id: userId } },
+          select: { id: true },
+        })
+        if (conflict) {
+          return res.status(409).json({
+            success: false,
+            error: {
+              code: 'PHONE_ALREADY_IN_USE',
+              message: 'Số điện thoại này đã được liên kết với một tài khoản khác',
+            },
+          })
+        }
+        normalizedPhone = cleaned
+      }
+    }
+
+    await authService.updateUserProfile(userId, {
+      fullName: normalizedName,
+      avatarUrl,
+      ...(normalizedPhone !== undefined ? { phone: normalizedPhone } : {}),
+    })
 
     res.json({
       success: true,
@@ -545,6 +584,84 @@ export async function deleteAllSessions(req: Request, res: Response, next: NextF
     res.json({
       success: true,
       message: 'All sessions deleted successfully',
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+/**
+ * Authenticated password change from Account Center
+ */
+export async function changePassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = (req as any).user?.id as number | undefined
+    const currentToken = (req as any).user?.token as string | undefined
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Not authenticated' },
+      })
+    }
+
+    const { currentPassword, newPassword, revokeOtherSessions } = (req.body || {}) as {
+      currentPassword?: string
+      newPassword?: string
+      revokeOtherSessions?: boolean
+    }
+
+    if (!currentPassword || !newPassword || typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới' },
+      })
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Mật khẩu mới phải có từ 8 đến 128 ký tự' },
+      })
+    }
+
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Mật khẩu mới phải khác mật khẩu hiện tại' },
+      })
+    }
+
+    try {
+      await authService.changeUserPassword(
+        userId,
+        currentPassword,
+        newPassword,
+        currentToken,
+        Boolean(revokeOtherSessions)
+      )
+    } catch (err: any) {
+      if (err?.message === 'INVALID_CURRENT_PASSWORD') {
+        return res.status(400).json({
+          success: false,
+          error: { code: 'INVALID_CURRENT_PASSWORD', message: 'Mật khẩu hiện tại không chính xác' },
+        })
+      }
+      throw err
+    }
+
+    await logAuditEvent({
+      userId,
+      action: 'PASSWORD_CHANGED',
+      resource: 'user',
+      resourceId: userId,
+      changes: { revokeOtherSessions: Boolean(revokeOtherSessions) },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    })
+
+    return res.json({
+      success: true,
+      message: 'Đổi mật khẩu thành công',
     })
   } catch (error) {
     next(error)

@@ -809,6 +809,23 @@ export default function PostDetailPage() {
                         <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{post.content}</p>
                       </div>
 
+                      {post.videoUrl && (
+                        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-bold text-slate-900">Video giới thiệu thực tế</p>
+                            <p className="text-xs text-slate-500 truncate max-w-md">{post.videoUrl}</p>
+                          </div>
+                          <a
+                            href={post.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center rounded-xl bg-[#0F2942] hover:bg-[#163A5C] text-white px-3.5 py-2 text-xs font-bold transition-colors"
+                          >
+                            Mở xem Video ↗
+                          </a>
+                        </div>
+                      )}
+
                       {post.amenities.length > 0 && (
                         <div>
                           <h2 className="text-base font-bold text-slate-900 mb-2.5">Tiện ích phòng & khu nhà</h2>

@@ -44,6 +44,7 @@ model User {
   postReports  PostReport[]
   seekerAppointments ViewingAppointment[] @relation("SeekerAppointments")
   houseAnnouncements HouseAnnouncement[]
+  supportTickets     SupportTicket[]
 
   @@map("user")
 }
@@ -564,6 +565,9 @@ model Post {
   blurLocation     Boolean   @default(true) @map("blur_location")
   roomType         String?   @map("room_type") @db.VarChar(50)
   amenities        Json?
+  videoUrl         String?   @map("video_url") @db.VarChar(500)
+  contactName      String?   @map("contact_name") @db.VarChar(100)
+  contactPhone     String?   @map("contact_phone") @db.VarChar(20)
   shareScope       String?   @map("share_scope") @db.VarChar(255)
   rating           Int?
   status           String    @default("DRAFT") @db.VarChar(20) // DRAFT | PUBLISHED | HIDDEN | CLOSED | RENTED
@@ -904,4 +908,26 @@ model HouseAnnouncement {
   @@index([houseId, isPinned, createdAt])
   @@index([authorId])
   @@map("house_announcement")
+}
+
+// Multi-Role Account Center — Support Tickets & FAQ Tracking
+model SupportTicket {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  roleContext String    @default("SEEKER") @map("role_context") @db.VarChar(30)
+  category    String    @default("GENERAL") @db.VarChar(40) // GENERAL | ACCOUNT | LISTING | BILLING | TECHNICAL
+  subject     String    @db.VarChar(180)
+  message     String    @db.Text
+  status      String    @default("OPEN") @db.VarChar(20) // OPEN | IN_PROGRESS | RESOLVED
+  adminReply  String?   @map("admin_reply") @db.VarChar(1000)
+  handledBy   Int?      @map("handled_by")
+  resolvedAt  DateTime? @map("resolved_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("support_ticket")
 }

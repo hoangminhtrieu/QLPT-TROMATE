@@ -27,6 +27,9 @@ export interface MarketplacePost {
   distanceLabel?: string | null
   roomType: string | null
   amenities: string[]
+  videoUrl?: string | null
+  contactName?: string | null
+  contactPhone?: string | null
   shareScope: string | null
   rating: number | null
   status: PostStatus

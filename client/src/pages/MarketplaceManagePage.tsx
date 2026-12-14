@@ -53,7 +53,7 @@ export default function MarketplaceManagePage() {
     : typeof rawRoles === 'string'
       ? rawRoles.split(',').map((r) => r.trim()).filter(Boolean)
       : []
-  const canPostForRent = roles.some((r) => ['LANDLORD', 'CTV', 'ADMIN'].includes(r))
+  const canPostForRent = roles.some((r) => ['LANDLORD', 'COLLABORATOR', 'CTV', 'ADMIN'].includes(r))
   const isLandlord = roles.includes('LANDLORD') || roles.includes('ADMIN')
   const isAdmin = roles.includes('ADMIN')
 

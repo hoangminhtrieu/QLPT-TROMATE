@@ -1563,3 +1563,16 @@ Ngày 2026-12-14, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tro
 | Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
 | Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Chrome CDP Browser E2E (`/posts/:id` → `/appointments` & `/announcements`) | PASS **7/7**, `0` lỗi JS/network | Người tìm trọ mở Modal đặt lịch trên `/posts/:id`, chủ trọ xác nhận kèm phản hồi trên `/appointments` (`defense_feat1_appointments.png`); chủ trọ đăng & ghim thông báo `URGENT`, khách thuê đang có hợp đồng `ACTIVE` đăng nhập xem bảng tin cư dân trên `/announcements` (`defense_feat2_announcements.png`) |
+
+## Complete Multi-Role Account Center (Checkpoints A–F — 2026-12-14)
+
+Ngày 2026-12-14, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tromate_test`), Migration #32 `20261214123000_account_center_support_and_post_fields` áp dụng không phá hủy trên cả DB test `3307` và DB dev `3306`.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Multi-Role Account Center API & RBAC (`accountCenter.test.ts`) | PASS **5/5** | Chặn `GUEST` (`401`); chặn `SEEKER` mượn ngữ cảnh `LANDLORD`/`ADMIN` (`403 ROLE_CONTEXT_FORBIDDEN`); tài khoản đa vai trò (`LANDLORD,TENANT,COLLABORATOR`) truy vấn hợp lệ 3 ngữ cảnh và bị chặn ở `ADMIN`; cập nhật SĐT chống trùng `409` + đổi mật khẩu xác thực `currentPassword` & ghi `PASSWORD_CHANGED` vào `AuditLog`; `COLLABORATOR` tạo bài `FOR_RENT` kèm `videoUrl` (chặn `javascript:`) và ẩn `contactPhone` khỏi truy vấn công khai; cách ly `SupportTicket` theo chủ sở hữu + `ADMIN` xử lý; bảo vệ `/api/v1/users` chỉ cho `ADMIN` và chặn tự khóa chính mình |
+| Full Server Vitest Regression Suite | PASS **326/326** (38 file) | `npx dotenv -e .env.test -- vitest run --no-file-parallelism` |
+| Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Chrome CDP Multi-Role Browser E2E (`1440×940` Desktop & `390×844` Mobile) | PASS **14/14**, `0` tràn ngang mobile, `0` lỗi JS/network | Kiểm chứng đủ 5 vai trò (`SEEKER`, `TENANT`, `COLLABORATOR`, `LANDLORD`, `ADMIN`) + tài khoản đa role (`LANDLORD,TENANT,COLLABORATOR`) + chặn `GUEST` về `/login` + chặn URL trái quyền `/houses` bằng màn hình `403` + chuyển đổi vai trò trực tiếp + đăng bài qua Wizard 6 bước xuất bản sang `/account/posts` + quản lý phiên đăng nhập `/account/profile` + tách bạch `Gói Tiêu Chuẩn` thật với `Hội viên / Ví DEMO Prototype` + `/admin/users` & `/admin/audit-logs` + Mobile Drawer `390px`. Ảnh chụp: `account_center_desktop_landlord.png`, `account_center_wizard_preview.png`, `account_center_posts_manage.png`, `account_center_profile_sessions.png`, `account_center_wallet_prototype.png`, `account_center_admin_users.png`, `account_center_mobile_drawer.png` |
+

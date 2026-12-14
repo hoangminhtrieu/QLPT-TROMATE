@@ -475,3 +475,13 @@ Use this template for new decisions:
 - **Context:** `Sprint_Backlog_PropTech_120_US_V4.xlsx` dùng `US-120` cho hồ sơ demo/hiệu năng/bảo mật Sprint 12, trong khi `ProductBacklog.xlsx` dòng 121 gán trùng `US-120` cho story mới *"Người tìm trọ xem chi tiết từng loại xác minh của tin đăng (mới)"*. Đồng thời Phase 1 triển khai bộ tính chi phí minh bạch TrueRent (`US-123`, `US-124`, `US-127`, `US-129`, `US-130`).
 - **Decision:** Product Owner phê duyệt **Phương án A**: giữ nguyên `US-001..US-120` theo Sprint Backlog V4, ánh xạ story xác minh dòng 121 `ProductBacklog.xlsx` sang mã **`US-134`** trong `TROMATE_SPRINT_REPORT.xlsx` và `SRS.md` (bảo toàn nguyên vẹn hai file Excel nguồn). Bộ tính TrueRent dùng chung hàm `Prisma.Decimal` (`ROUND_HALF_UP` từng dòng) của Sprint 07 ở chế độ chỉ đọc (`isEstimateOnly: true`), không ghi bảng `invoices`/`payments` và không tiết lộ số hợp đồng đang thuê của khu trọ.
 - **Consequences:** Tổng backlog hợp nhất là 134 US rõ ràng, không mất lịch sử 12 Sprint và không lẫn chi phí ước tính với hóa đơn thực tế.
+
+### ADR-021: Unified Multi-Role Account Center & Scope Proposal Boundary (Membership & Service Wallet)
+
+- **Date:** 2026-12-14
+- **Status:** Accepted (Account Center Core) / Proposed (Commercial Membership & Service Wallet)
+- **Context:** Hệ thống cần một Trung tâm tài khoản thống nhất cho cả 5 vai trò (`LANDLORD`, `TENANT`, `SEEKER`, `COLLABORATOR`, `ADMIN`) và tài khoản đa vai trò (`US-015`), kèm Wizard đăng tin 6 bước, quản lý hồ sơ/phiên đăng nhập (`US-014`, `US-019`), CTV/lead (`US-097..100`), quản trị người dùng & nhật ký audit (`US-020`), hỗ trợ kỹ thuật, cũng như khu vực Hội viên & Ví dịch vụ đăng tin.
+- **Decision:**
+  1. Mọi quyền chuyển đổi ngữ cảnh đa vai trò (`activeRole`) được xác thực độc lập tại backend (`/api/v1/account/summary?role=...` và middleware phân quyền từng API); truy cập trực tiếp URL trái quyền trả màn hình `403` rõ ràng và API trả `403 FORBIDDEN`.
+  2. Các tính năng **ngoài Product Backlog chính thức** gồm **Mua gói Hội viên thương mại (`/account/membership`)** và **Ví dịch vụ đăng tin (`/account/wallet`)** được ghi nhận dưới dạng **Đề xuất thay đổi phạm vi (`PROPOSED / DEMO PROTOTYPE`)**: hiển thị minh bạch Gói Tiêu Chuẩn đang hoạt động thật miễn phí, khóa nút mua gói/nạp rút tiền thật, không tạo giao dịch ví giả và tách biệt tuyệt đối với luồng **Thanh toán tiền thuê nhà VietQR Sprint 08 (`/payments`)**.
+- **Consequences:** Giao diện Account Center đồng bộ trên Desktop (`1440px`) và Mobile Drawer (`390px`), không tự ý tăng số US `DONE` ngoài backlog và không phát sinh rủi ro tài chính chưa được Product Owner phê duyệt.

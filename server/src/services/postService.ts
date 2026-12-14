@@ -84,6 +84,49 @@ export function validatePhotoUrls(photos: unknown): string[] {
   return valid
 }
 
+export function validateVideoUrl(raw: unknown): string | null {
+  if (raw === undefined || raw === null || raw === '') return null
+  if (typeof raw !== 'string') {
+    throw new PostServiceError(400, 'INVALID_VIDEO_URL', 'Đường dẫn video không hợp lệ')
+  }
+  const url = raw.trim()
+  if (!url) return null
+  if (url.length > 500) {
+    throw new PostServiceError(400, 'INVALID_VIDEO_URL', 'Đường dẫn video không được vượt quá 500 ký tự')
+  }
+  const isValidVideo =
+    /^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)\/[^\s<>"{}|\\^`[\]]+$/i.test(url) ||
+    /^https?:\/\/[^\s<>"{}|\\^`[\]]+\.(mp4|webm)(\?[^\s<>"{}|\\^`[\]]*)?$/i.test(url)
+  if (!isValidVideo) {
+    throw new PostServiceError(
+      400,
+      'INVALID_VIDEO_URL',
+      'Video phải là liên kết YouTube, Vimeo hoặc tệp MP4/WebM hợp lệ (https://...)'
+    )
+  }
+  return url
+}
+
+function parseContactFields(nameRaw: unknown, phoneRaw: unknown) {
+  let contactName: string | null = null
+  let contactPhone: string | null = null
+  if (nameRaw !== undefined && nameRaw !== null && String(nameRaw).trim() !== '') {
+    const cleanedName = sanitizePlainText(String(nameRaw))
+    if (cleanedName.length < 2 || cleanedName.length > 100) {
+      throw new PostServiceError(400, 'INVALID_CONTACT_NAME', 'Tên liên hệ phải từ 2 đến 100 ký tự')
+    }
+    contactName = cleanedName
+  }
+  if (phoneRaw !== undefined && phoneRaw !== null && String(phoneRaw).trim() !== '') {
+    const cleanedPhone = sanitizePlainText(String(phoneRaw)).replace(/\s+/g, '')
+    if (!/^[0-9+]{9,15}$/.test(cleanedPhone)) {
+      throw new PostServiceError(400, 'INVALID_CONTACT_PHONE', 'Số điện thoại liên hệ phải từ 9 đến 15 chữ số')
+    }
+    contactPhone = cleanedPhone
+  }
+  return { contactName, contactPhone }
+}
+
 function parseOptionalBoundedInt(
   value: unknown,
   fieldName: string,
@@ -236,7 +279,12 @@ export function computeBlurredCoords(postId: number, lat: number | null, lng: nu
 
 function serializePost(
   post: RawPostWithRelations,
-  viewerState?: { likedIds: Set<number>; savedIds: Set<number>; distanceMap?: Map<number, number> }
+  viewerState?: {
+    likedIds: Set<number>
+    savedIds: Set<number>
+    distanceMap?: Map<number, number>
+    includePrivateContact?: boolean
+  }
 ) {
   const mergedAmenities = Array.isArray(post.amenities)
     ? (post.amenities as string[])
@@ -276,6 +324,9 @@ function serializePost(
     distanceLabel: distanceKm !== null ? `${distanceKm.toFixed(1)} km` : null,
     roomType: post.roomType,
     amenities: mergedAmenities,
+    videoUrl: post.videoUrl ?? null,
+    contactName: post.contactName ?? null,
+    contactPhone: viewerState?.includePrivateContact ? (post.contactPhone ?? null) : null,
     shareScope: post.shareScope,
     rating: post.rating,
     status: post.status,
@@ -356,6 +407,9 @@ export async function createPost(
     roomType?: string | null
     roomId?: number | string | null
     amenities?: string[]
+    videoUrl?: string | null
+    contactName?: string | null
+    contactPhone?: string | null
     shareScope?: string | null
     rating?: number | string | null
     photos?: string[]
@@ -380,6 +434,8 @@ export async function createPost(
   let area = parseOptionalPositiveDecimal(input.area, 'Diện tích')
   const photos = validatePhotoUrls(input.photos)
   const amenities = parseAmenities(input.amenities)
+  const videoUrl = validateVideoUrl(input.videoUrl)
+  const { contactName, contactPhone } = parseContactFields(input.contactName, input.contactPhone)
   const roomType = input.roomType ? sanitizePlainText(String(input.roomType)).slice(0, 50) : null
   const shareScope = input.shareScope ? sanitizePlainText(String(input.shareScope)).slice(0, 255) : null
 
@@ -404,7 +460,7 @@ export async function createPost(
   let moderationStatus: ModerationStatus = 'APPROVED'
 
   if (type === 'FOR_RENT') {
-    const canPostForRent = actor.roles.some((r) => ['LANDLORD', 'CTV', 'ADMIN'].includes(r))
+    const canPostForRent = actor.roles.some((r) => ['LANDLORD', 'COLLABORATOR', 'CTV', 'ADMIN'].includes(r))
     if (!canPostForRent) {
       throw new PostServiceError(403, 'FORBIDDEN', 'Chỉ Chủ trọ, Cộng tác viên hoặc Quản trị viên mới được đăng bài cho thuê')
     }
@@ -467,6 +523,9 @@ export async function createPost(
       blurLocation: input.blurLocation !== undefined ? Boolean(input.blurLocation) : true,
       roomType,
       amenities: amenities && amenities.length > 0 ? amenities : Prisma.JsonNull,
+      videoUrl,
+      contactName,
+      contactPhone,
       shareScope,
       rating,
       status: 'DRAFT', // US-081 AC: starts in DRAFT
@@ -480,7 +539,11 @@ export async function createPost(
     include: PUBLIC_POST_INCLUDE,
   })
 
-  return serializePost(created)
+  return serializePost(created, {
+    likedIds: new Set(),
+    savedIds: new Set(),
+    includePrivateContact: true,
+  })
 }
 
 /**
@@ -504,6 +567,9 @@ export async function updatePost(
     blurLocation?: boolean
     roomType?: string | null
     amenities?: string[]
+    videoUrl?: string | null
+    contactName?: string | null
+    contactPhone?: string | null
     shareScope?: string | null
     rating?: number | string | null
     photos?: string[]
@@ -597,6 +663,19 @@ export async function updatePost(
     updateData.amenities = amenities && amenities.length > 0 ? amenities : Prisma.JsonNull
   }
 
+  if (input.videoUrl !== undefined) {
+    updateData.videoUrl = validateVideoUrl(input.videoUrl)
+  }
+
+  if (input.contactName !== undefined || input.contactPhone !== undefined) {
+    const parsedContact = parseContactFields(
+      input.contactName !== undefined ? input.contactName : existing.contactName,
+      input.contactPhone !== undefined ? input.contactPhone : existing.contactPhone
+    )
+    if (input.contactName !== undefined) updateData.contactName = parsedContact.contactName
+    if (input.contactPhone !== undefined) updateData.contactPhone = parsedContact.contactPhone
+  }
+
   const validatedPhotos = input.photos !== undefined ? validatePhotoUrls(input.photos) : null
 
   // Note: moderationStatus is intentionally untouched (US-084 AC: không tự mất trạng thái kiểm duyệt)
@@ -616,7 +695,11 @@ export async function updatePost(
     })
   })
 
-  return serializePost(updated)
+  return serializePost(updated, {
+    likedIds: new Set(),
+    savedIds: new Set(),
+    includePrivateContact: true,
+  })
 }
 
 /**
@@ -1049,7 +1132,7 @@ export async function listMyPosts(actor: PostActor, statusFilter?: string) {
     rows.map((p) => p.id),
     actor.id
   )
-  return rows.map((p) => serializePost(p, interactions))
+  return rows.map((p) => serializePost(p, { ...interactions, includePrivateContact: true }))
 }
 
 /**
@@ -1084,7 +1167,7 @@ export async function getPostDetail(postId: number, viewer?: PostActor) {
   }
 
   const interactions = await getViewerInteractions([post.id], viewer?.id)
-  return serializePost(post, interactions)
+  return serializePost(post, { ...interactions, includePrivateContact: isAuthorOrAdmin })
 }
 
 /**

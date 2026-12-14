@@ -17,9 +17,25 @@ interface HeaderProps {
   role?: 'guest' | 'landlord' | 'tenant' | 'seeker' | 'collaborator' | 'admin'
   onLogout?: () => void
   userEmail?: string
+  userFullName?: string
+  userAvatarUrl?: string | null
+  roleLabel?: string
+  unreadNotifications?: number
+  hasAccountSidebar?: boolean
+  onOpenAccountDrawer?: () => void
 }
 
-export default function Header({ role = 'guest', onLogout, userEmail }: HeaderProps) {
+export default function Header({
+  role = 'guest',
+  onLogout,
+  userEmail,
+  userFullName,
+  userAvatarUrl,
+  roleLabel,
+  unreadNotifications = 0,
+  hasAccountSidebar = false,
+  onOpenAccountDrawer,
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState<'find' | 'explore' | null>(null)
   const [quickQuery, setQuickQuery] = useState('')
@@ -43,26 +59,38 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
       className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-50 shadow-[0_1px_2px_rgba(15,41,66,0.04)]"
     >
       <div className="page-container">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 flex-shrink-0"
-            onClick={() => {
-              setMobileMenuOpen(false)
-              setOpenMenu(null)
-            }}
-          >
-            <LogoMark className="w-8 h-8" />
-            <div>
-              <span className="text-lg font-bold tracking-tight text-slate-900 block leading-none">
-                TrọMate
-              </span>
-              <span className="text-[11px] text-slate-500 hidden sm:block mt-0.5">
-                PropTech All-in-One
-              </span>
-            </div>
-          </Link>
+        <div className="flex items-center justify-between h-16 gap-3">
+          {/* Left: Mobile Account Drawer Trigger (when inside Account Center) + Logo */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {isAuthenticated && hasAccountSidebar && onOpenAccountDrawer && (
+              <button
+                type="button"
+                onClick={onOpenAccountDrawer}
+                aria-label="Mở menu tài khoản"
+                className="lg:hidden inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F2942] transition-colors"
+              >
+                <UsersIcon className="w-5 h-5" />
+              </button>
+            )}
+            <Link
+              to="/"
+              className="flex items-center gap-2.5 flex-shrink-0"
+              onClick={() => {
+                setMobileMenuOpen(false)
+                setOpenMenu(null)
+              }}
+            >
+              <LogoMark className="w-8 h-8" />
+              <div>
+                <span className="text-lg font-bold tracking-tight text-slate-900 block leading-none">
+                  TrọMate
+                </span>
+                <span className="text-[11px] text-slate-500 hidden sm:block mt-0.5">
+                  PropTech All-in-One
+                </span>
+              </div>
+            </Link>
+          </div>
 
           {/* Quick Search (Desktop) */}
           <form onSubmit={handleQuickSearch} className="hidden lg:flex items-center flex-1 max-w-xs">
@@ -212,27 +240,61 @@ export default function Header({ role = 'guest', onLogout, userEmail }: HeaderPr
           </nav>
 
           {/* Auth / User Actions */}
-          <div className="hidden md:flex items-center gap-2.5 flex-shrink-0">
+          <div className="hidden md:flex items-center gap-2 flex-shrink-0">
             {isAuthenticated ? (
               <>
+                {(role === 'landlord' || role === 'collaborator' || role === 'admin') && (
+                  <Link
+                    to="/account/post-new"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#091A2B] text-xs font-bold transition-colors"
+                  >
+                    <KeyIcon className="w-3.5 h-3.5" />
+                    <span>Đăng tin</span>
+                  </Link>
+                )}
+                <Link
+                  to="/notifications"
+                  aria-label="Thông báo hệ thống"
+                  className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                >
+                  <FileTextIcon className="w-4 h-4" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                    </span>
+                  )}
+                </Link>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
                 >
-                  <span className="w-6 h-6 rounded-full bg-[#0F2942] text-white flex items-center justify-center text-[11px] font-bold">
-                    {(userEmail?.[0] || 'U').toUpperCase()}
-                  </span>
-                  <span>Dashboard</span>
+                  {userAvatarUrl ? (
+                    <img
+                      src={userAvatarUrl}
+                      alt={userFullName || 'Avatar'}
+                      className="w-7 h-7 rounded-full object-cover border border-cyan-400"
+                    />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-[#0F2942] text-white flex items-center justify-center text-[11px] font-bold">
+                      {((userFullName || userEmail)?.[0] || 'U').toUpperCase()}
+                    </span>
+                  )}
+                  <span className="max-w-[120px] truncate">{userFullName || 'Tài khoản'}</span>
+                  {roleLabel && (
+                    <span className="hidden xl:inline-block rounded-full bg-[#0F2942]/10 text-[#0F2942] px-2 py-0.5 text-[10px] font-bold">
+                      {roleLabel}
+                    </span>
+                  )}
                 </Link>
                 {onLogout && (
                   <button
                     type="button"
                     onClick={onLogout}
                     aria-label="Đăng xuất"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
                   >
                     <LogOutIcon className="w-4 h-4" />
-                    <span>Đăng xuất</span>
+                    <span className="hidden lg:inline">Đăng xuất</span>
                   </button>
                 )}
               </>
