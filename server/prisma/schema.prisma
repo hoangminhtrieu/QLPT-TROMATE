@@ -45,6 +45,7 @@ model User {
   seekerAppointments ViewingAppointment[] @relation("SeekerAppointments")
   houseAnnouncements HouseAnnouncement[]
   supportTickets     SupportTicket[]
+  verificationsIssued PostVerification[] @relation("VerifierRecords")
 
   @@map("user")
 }
@@ -577,6 +578,8 @@ model Post {
   moderationReason String?   @map("moderation_reason") @db.VarChar(500)
   needsUpdate      Boolean   @default(false) @map("needs_update")
   needsUpdateReason String?  @map("needs_update_reason") @db.VarChar(255)
+  statusConfirmedAt DateTime? @map("status_confirmed_at")
+  statusConfirmedSource String? @map("status_confirmed_source") @db.VarChar(50)
   syncSnapshot     Json?     @map("sync_snapshot")
   referralCode     String?   @unique @map("referral_code") @db.VarChar(40)
   isDemo           Boolean   @default(false) @map("is_demo")
@@ -597,6 +600,8 @@ model Post {
   referralLeads ReferralLead[]
   conversations Conversation[]
   appointments  ViewingAppointment[]
+  verifications PostVerification[]
+  statusConfirmations PostStatusConfirmation[]
 
   @@index([type, status, moderationStatus, createdAt])
   @@index([authorId, status])
@@ -930,4 +935,46 @@ model SupportTicket {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@map("support_ticket")
+}
+
+// Phase 2 — Trust Passport & Vacancy Evidence (US-121, US-122, US-126, US-128, US-134)
+model PostVerification {
+  id               Int       @id @default(autoincrement())
+  postId           Int       @map("post_id")
+  verificationType String    @map("verification_type") @db.VarChar(40) // OWNER_IDENTITY | PROPERTY_ADDRESS | PRICE_TRANSPARENCY | PHOTO_AUTHENTICITY
+  status           String    @default("ACTIVE") @db.VarChar(20) // ACTIVE | EXPIRED | REVOKED
+  evidenceType     String    @map("evidence_type") @db.VarChar(50) // OWNERSHIP_DOC | ONSITE_INSPECTION | UTILITY_BILL_CHECK | LIVE_VIDEO_CALL | PARTNERSHIP_AUTHORIZATION
+  publicSummary    String    @map("public_summary") @db.VarChar(300)
+  evidenceRef      String    @map("evidence_ref") @db.VarChar(500)
+  verifiedBy       Int       @map("verified_by")
+  verifiedAt       DateTime  @default(now()) @map("verified_at")
+  expiresAt        DateTime  @map("expires_at")
+  revokedBy        Int?      @map("revoked_by")
+  revokedAt        DateTime? @map("revoked_at")
+  revokedReason    String?   @map("revoked_reason") @db.VarChar(300)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  verifier User @relation("VerifierRecords", fields: [verifiedBy], references: [id], onDelete: Restrict)
+
+  @@index([postId, verificationType, status])
+  @@index([status, expiresAt])
+  @@index([verifiedBy, verifiedAt])
+  @@map("post_verification")
+}
+
+model PostStatusConfirmation {
+  id                 Int      @id @default(autoincrement())
+  postId             Int      @map("post_id")
+  confirmedBy        Int?     @map("confirmed_by")
+  source             String   @db.VarChar(50) // LANDLORD_CONFIRMATION | COLLABORATOR_CONFIRMATION | ONE_CLICK_ROOM_SYNC | CONTRACT_SYSTEM_SYNC | ADMIN_VERIFICATION | AUTHOR_SELF_DECLARED
+  roomStatusSnapshot String?  @map("room_status_snapshot") @db.VarChar(20)
+  note               String?  @db.VarChar(300)
+  confirmedAt        DateTime @default(now()) @map("confirmed_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, confirmedAt])
+  @@map("post_status_confirmation")
 }

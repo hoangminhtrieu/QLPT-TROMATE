@@ -11,6 +11,7 @@ import ListingLocationMap from '../components/ListingLocationMap'
 import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
 import TrueRentTransparencyPanel from '../components/TrueRentTransparencyPanel'
+import TrustPassportPanel from '../components/TrustPassportPanel'
 import {
   BookmarkIcon,
   BuildingIcon,
@@ -844,6 +845,14 @@ export default function PostDetailPage() {
                       )}
                     </div>
                   </Card>
+
+                  {/* 2.5 TRUST PASSPORT & VACANCY EVIDENCE (US-121, US-122, US-126, US-128, US-134) */}
+                  {post.type === 'FOR_RENT' && (
+                    <TrustPassportPanel
+                      postId={post.id}
+                      isAuthor={user?.id === post.authorId}
+                    />
+                  )}
 
                   {/* 3. TRUERENT TRANSPARENT COST ESTIMATOR */}
                   {post.type === 'FOR_RENT' && (

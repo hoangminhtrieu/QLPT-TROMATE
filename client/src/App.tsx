@@ -39,6 +39,7 @@ import AccountMembershipPage from './pages/AccountMembershipPage'
 import AccountWalletPage from './pages/AccountWalletPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminAuditLogsPage from './pages/AdminAuditLogsPage'
+import AdminTrustPassportPage from './pages/AdminTrustPassportPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -73,6 +74,14 @@ function App() {
             element={
               <ProtectedRoute requiredRole="ADMIN">
                 <ModerationPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/trust-passport"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminTrustPassportPage />
               </ProtectedRoute>
             }
           />

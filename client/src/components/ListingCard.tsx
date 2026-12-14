@@ -1,7 +1,7 @@
 import { MouseEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Badge from './Badge'
-import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, MapPinIcon, PhotoIcon } from './Icons'
+import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, MapPinIcon, PhotoIcon, ShieldCheckIcon } from './Icons'
 import type { MarketplacePost } from '../services/postApi'
 
 interface ListingCardProps {
@@ -69,6 +69,9 @@ export default function ListingCard({
           {post.isDemo && <Badge label="DEMO" variant="warning" />}
           <Badge label={meta.label} variant={meta.variant} />
           {post.roomType && <Badge label={post.roomType} variant="neutral" />}
+          {post.trustSummary?.hasVerifiedBadge && (
+            <Badge label={post.trustSummary.badgeLabel} variant="success" />
+          )}
         </div>
 
         {post.type === 'FOR_RENT' && (
@@ -209,6 +212,33 @@ export default function ListingCard({
                   +{post.amenities.length - (layout === 'list' ? 6 : 4)}
                 </span>
               )}
+            </div>
+          )}
+
+          {/* US-126, US-128, US-134: Compact Vacancy Source, Freshness & Stale Warning on Marketplace Card */}
+          {post.type === 'FOR_RENT' && post.trustSummary && (
+            <div
+              className={`rounded-xl border px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-1.5 ${
+                post.trustSummary.isStale
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : post.trustSummary.hasVerifiedBadge
+                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                    : 'bg-slate-50 border-slate-200/80 text-slate-600'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1 font-semibold truncate">
+                <ShieldCheckIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {post.trustSummary.isStale
+                    ? `Quá hạn xác nhận (${post.trustSummary.daysSinceConfirmed} ngày)`
+                    : post.trustSummary.confirmedSourceLabel}
+                </span>
+              </span>
+              <span className="text-[10px] font-medium shrink-0">
+                {post.trustSummary.daysSinceConfirmed === 0
+                  ? 'Hôm nay'
+                  : `${post.trustSummary.daysSinceConfirmed} ngày trước`}
+              </span>
             </div>
           )}
         </div>

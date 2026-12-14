@@ -27,6 +27,13 @@ import {
   updatePostStatus,
 } from '../services/postService.js'
 import { estimatePostTrueRent } from '../services/trueRentService.js'
+import {
+  confirmPostAvailability,
+  getPostTrustPassport,
+  grantPostVerification,
+  listAdminVerificationCandidates,
+  revokePostVerification,
+} from '../services/trustPassportService.js'
 
 const prisma = new PrismaClient()
 const router = Router()
@@ -129,6 +136,7 @@ router.get('/', optionalAuth, async (req: Request, res: Response) => {
         lng: typeof req.query.lng === 'string' ? req.query.lng : undefined,
         radiusKm: typeof req.query.radiusKm === 'string' ? req.query.radiusKm : undefined,
         sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
+        verifiedOnly: typeof req.query.verifiedOnly === 'string' ? req.query.verifiedOnly : undefined,
         cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
         page: typeof req.query.page === 'string' ? req.query.page : undefined,
         limit: typeof req.query.limit === 'string' ? req.query.limit : undefined,
@@ -210,6 +218,22 @@ router.get('/eligible-rooms', authMiddleware, async (req: Request, res: Response
   }
 })
 
+// US-121 & US-122: Admin workspace list of real listings for Trust Passport verification
+router.get('/admin/verification-candidates', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthRequest).user!
+    const data = await listAdminVerificationCandidates(user, {
+      q: typeof req.query.q === 'string' ? req.query.q : undefined,
+      filter: typeof req.query.filter === 'string' ? req.query.filter : undefined,
+      page: typeof req.query.page === 'string' ? Number(req.query.page) : undefined,
+      limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
+    })
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
 // US-081, US-082, US-083: Create post (DRAFT)
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
@@ -273,6 +297,52 @@ router.post('/:id/truerent/estimate', optionalAuth, async (req: Request, res: Re
     const id = parsePositiveInt(req.params.id)
     const viewer = (req as AuthRequest).user
     const data = await estimatePostTrueRent(id, req.body || {}, viewer)
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-134, US-121, US-122, US-126, US-128: Trust Passport & Vacancy Evidence endpoints
+router.get('/:id/trust-passport', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const data = await getPostTrustPassport(id, viewer)
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/:id/verifications', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const data = await grantPostVerification(user, id, req.body || {})
+    return res.status(201).json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/:id/verifications/:verificationId/revoke', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const verificationId = parsePositiveInt(req.params.verificationId, 'verificationId')
+    const user = (req as AuthRequest).user!
+    const data = await revokePostVerification(user, id, verificationId, req.body?.reason)
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/:id/confirm-availability', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const user = (req as AuthRequest).user!
+    const data = await confirmPostAvailability(user, id, req.body?.note)
     return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)

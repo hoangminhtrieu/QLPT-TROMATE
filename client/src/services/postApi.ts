@@ -62,6 +62,110 @@ export interface MarketplacePost {
   } | null
   isLiked: boolean
   isSaved: boolean
+  statusConfirmedAt?: string | null
+  statusConfirmedSource?: string | null
+  trustSummary?: CompactTrustSummary | null
+}
+
+export type VerificationType =
+  | 'OWNER_IDENTITY'
+  | 'PROPERTY_ADDRESS'
+  | 'PRICE_TRANSPARENCY'
+  | 'PHOTO_AUTHENTICITY'
+
+export interface CompactTrustSummary {
+  hasVerifiedBadge: boolean
+  activeVerifiedCount: number
+  totalCategories: number
+  verifiedTypes: VerificationType[]
+  badgeLabel: string
+  confirmedAt: string
+  confirmedSource: string
+  confirmedSourceLabel: string
+  daysSinceConfirmed: number
+  staleThresholdDays: number
+  isStale: boolean
+  staleWarning: string | null
+}
+
+export interface TrustPassportCategory {
+  type: VerificationType
+  label: string
+  shortLabel: string
+  description: string
+  status: 'VERIFIED' | 'UNVERIFIED' | 'EXPIRED' | 'REVOKED'
+  verificationId: number | null
+  evidenceType: string | null
+  evidenceTypeLabel: string | null
+  publicSummary: string | null
+  evidenceRef: string | null
+  verifiedBy: number | null
+  verifierName: string | null
+  verifiedAt: string | null
+  expiresAt: string | null
+  revokedAt: string | null
+  revokedReason: string | null
+}
+
+export interface TrustPassportResponse {
+  postId: number
+  isDemo: boolean
+  hasVerifiedBadge: boolean
+  overallState: 'FULLY_VERIFIED' | 'PARTIALLY_VERIFIED' | 'REVOKED_OR_EXPIRED' | 'UNVERIFIED'
+  activeVerifiedCount: number
+  totalCategories: number
+  badgeLabel: string
+  policyNote: string
+  categories: TrustPassportCategory[]
+  vacancyConfirmation: {
+    confirmedAt: string
+    source: string
+    sourceLabel: string
+    roomLinked: boolean
+    roomNumber: string | null
+    roomStatus: string | null
+    houseName: string | null
+    needsUpdate: boolean
+    needsUpdateReason: string | null
+    daysSinceConfirmed: number
+    staleThresholdDays: number
+    isStale: boolean
+    staleWarning: string | null
+    recentHistory: Array<{
+      id: number
+      source: string
+      sourceLabel: string
+      roomStatusSnapshot: string | null
+      note: string | null
+      confirmedAt: string
+    }>
+  }
+}
+
+export interface AdminVerificationCandidate {
+  id: number
+  title: string
+  location: string
+  price: number | null
+  area: number | null
+  status: PostStatus
+  moderationStatus: ModerationStatus
+  author: {
+    id: number
+    fullName: string
+    email: string
+    roles: string[]
+  }
+  room: {
+    id: number
+    roomNumber: string
+    status: string
+    isHidden: boolean
+    houseName: string
+    houseStatus: string
+  } | null
+  trustSummary: CompactTrustSummary | null
+  updatedAt: string
 }
 
 export interface PostComment {
@@ -378,5 +482,51 @@ export async function estimatePostTrueRentApi(
   }
 ) {
   const res = await axios.post<{ data: TrueRentEstimateData }>(`/api/v1/posts/${postId}/truerent/estimate`, payload)
+  return res.data.data
+}
+
+export async function fetchPostTrustPassportApi(postId: number) {
+  const res = await axios.get<{ data: TrustPassportResponse }>(`/api/v1/posts/${postId}/trust-passport`)
+  return res.data.data
+}
+
+export async function grantPostVerificationApi(
+  postId: number,
+  payload: {
+    verificationType: VerificationType
+    evidenceType: string
+    publicSummary: string
+    evidenceRef: string
+    validDays?: number
+  }
+) {
+  const res = await axios.post<{ data: TrustPassportResponse }>(`/api/v1/posts/${postId}/verifications`, payload)
+  return res.data.data
+}
+
+export async function revokePostVerificationApi(postId: number, verificationId: number, reason: string) {
+  const res = await axios.post<{ data: TrustPassportResponse }>(
+    `/api/v1/posts/${postId}/verifications/${verificationId}/revoke`,
+    { reason }
+  )
+  return res.data.data
+}
+
+export async function confirmPostAvailabilityApi(postId: number, note?: string) {
+  const res = await axios.post<{ data: TrustPassportResponse }>(`/api/v1/posts/${postId}/confirm-availability`, {
+    note,
+  })
+  return res.data.data
+}
+
+export async function fetchAdminVerificationCandidatesApi(params?: {
+  q?: string
+  filter?: string
+  page?: number
+  limit?: number
+}) {
+  const res = await axios.get<{
+    data: { items: AdminVerificationCandidate[]; total: number; page: number; limit: number; totalPages: number }
+  }>('/api/v1/posts/admin/verification-candidates', { params })
   return res.data.data
 }

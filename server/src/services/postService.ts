@@ -6,6 +6,12 @@ import {
   resolveHcmcRegionTokens,
 } from '../utils/hcmcAreas.js'
 import { Prisma, PrismaClient } from '@prisma/client'
+import {
+  autoRevokePostVerifications,
+  buildBatchTrustSummaries,
+  CompactTrustSummary,
+  VerificationType,
+} from './trustPassportService.js'
 
 const prisma = new PrismaClient()
 
@@ -297,6 +303,7 @@ const PUBLIC_POST_INCLUDE = {
       house: {
         select: {
           id: true,
+          ownerId: true,
           name: true,
           address: true,
           latitude: true,
@@ -335,6 +342,7 @@ function serializePost(
     savedIds: Set<number>
     distanceMap?: Map<number, number>
     includePrivateContact?: boolean
+    trustMap?: Map<number, CompactTrustSummary>
   }
 ) {
   const mergedAmenities = Array.isArray(post.amenities)
@@ -412,6 +420,9 @@ function serializePost(
       : null,
     isLiked: viewerState ? viewerState.likedIds.has(post.id) : false,
     isSaved: viewerState ? viewerState.savedIds.has(post.id) : false,
+    statusConfirmedAt: post.statusConfirmedAt ?? null,
+    statusConfirmedSource: post.statusConfirmedSource ?? null,
+    trustSummary: viewerState?.trustMap?.get(post.id) ?? null,
   }
 }
 
@@ -629,6 +640,13 @@ export async function createPost(
       )
     }
 
+    const initialConfirmSource = linkedRoomId
+      ? effectiveRoles.includes('LANDLORD')
+        ? 'LANDLORD_CONFIRMATION'
+        : 'COLLABORATOR_CONFIRMATION'
+      : 'AUTHOR_SELF_DECLARED'
+    const nowConfirm = new Date()
+
     const created = await prisma.post.create({
       data: {
         authorId: actor.id,
@@ -654,6 +672,19 @@ export async function createPost(
         rating,
         status: 'DRAFT', // US-081 AC: starts in DRAFT
         moderationStatus,
+        statusConfirmedAt: nowConfirm,
+        statusConfirmedSource: initialConfirmSource,
+        statusConfirmations: {
+          create: [
+            {
+              confirmedBy: actor.id,
+              source: initialConfirmSource,
+              roomStatusSnapshot: linkedRoomId ? 'AVAILABLE' : 'STANDALONE',
+              note: 'Khởi tạo bài đăng và xác nhận thông tin phòng ban đầu.',
+              confirmedAt: nowConfirm,
+            },
+          ],
+        },
         roomLinks: linkedRoomId
           ? {
               create: [{ roomId: linkedRoomId, isPrimary: true }],
@@ -707,7 +738,10 @@ export async function updatePost(
     photos?: string[]
   }
 ) {
-  const existing = await prisma.post.findUnique({ where: { id: postId } })
+  const existing = await prisma.post.findUnique({
+    where: { id: postId },
+    include: { photos: { orderBy: { sortOrder: 'asc' }, select: { url: true } } },
+  })
   if (!existing) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Không tìm thấy bài đăng')
   }
@@ -716,6 +750,7 @@ export async function updatePost(
   }
 
   const updateData: Prisma.PostUpdateInput = {}
+  const typesToRevoke = new Set<VerificationType>()
 
   if (input.title !== undefined) {
     const title = sanitizePlainText(String(input.title))
@@ -741,6 +776,9 @@ export async function updatePost(
     if (!location) {
       throw new PostServiceError(400, 'LOCATION_REQUIRED', 'Vị trí không được để trống')
     }
+    if (location !== existing.location) {
+      typesToRevoke.add('PROPERTY_ADDRESS')
+    }
     updateData.location = location
   }
 
@@ -748,6 +786,11 @@ export async function updatePost(
     const price = parseOptionalPositiveDecimal(input.price, 'Giá thuê', 1_000_000_000)
     if (existing.type === 'FOR_RENT' && (price === null || price.lte(0))) {
       throw new PostServiceError(400, 'PRICE_REQUIRED', 'Bài FOR_RENT bắt buộc có giá thuê lớn hơn 0')
+    }
+    const prevPrice = existing.price !== null ? Number(existing.price) : null
+    const nextPrice = price !== null ? Number(price) : null
+    if (prevPrice !== nextPrice) {
+      typesToRevoke.add('PRICE_TRANSPARENCY')
     }
     updateData.price = price
   }
@@ -757,22 +800,36 @@ export async function updatePost(
   }
 
   if (input.depositAmount !== undefined) {
-    updateData.depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc', 1_000_000_000)
+    const dep = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc', 1_000_000_000)
+    const prevDep = existing.depositAmount !== null ? Number(existing.depositAmount) : null
+    const nextDep = dep !== null ? Number(dep) : null
+    if (prevDep !== nextDep) {
+      typesToRevoke.add('PRICE_TRANSPARENCY')
+    }
+    updateData.depositAmount = dep
   }
 
   if (input.minLeaseMonths !== undefined) {
-    updateData.minLeaseMonths = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
+    const ml = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
+    if (ml !== existing.minLeaseMonths) typesToRevoke.add('PRICE_TRANSPARENCY')
+    updateData.minLeaseMonths = ml
   }
 
   if (input.noticeDays !== undefined) {
-    updateData.noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
+    const nd = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
+    if (nd !== existing.noticeDays) typesToRevoke.add('PRICE_TRANSPARENCY')
+    updateData.noticeDays = nd
   }
 
   if (input.latitude !== undefined) {
-    updateData.latitude = parseOptionalCoordinate(input.latitude, 'Vĩ độ (latitude)', -90, 90)
+    const lat = parseOptionalCoordinate(input.latitude, 'Vĩ độ (latitude)', -90, 90)
+    if (lat !== existing.latitude) typesToRevoke.add('PROPERTY_ADDRESS')
+    updateData.latitude = lat
   }
   if (input.longitude !== undefined) {
-    updateData.longitude = parseOptionalCoordinate(input.longitude, 'Kinh độ (longitude)', -180, 180)
+    const lng = parseOptionalCoordinate(input.longitude, 'Kinh độ (longitude)', -180, 180)
+    if (lng !== existing.longitude) typesToRevoke.add('PROPERTY_ADDRESS')
+    updateData.longitude = lng
   }
   if (input.blurLocation !== undefined) {
     updateData.blurLocation = Boolean(input.blurLocation)
@@ -819,6 +876,14 @@ export async function updatePost(
   }
 
   const validatedPhotos = input.photos !== undefined ? validatePhotoUrls(input.photos) : null
+  if (validatedPhotos !== null) {
+    const oldUrls = existing.photos.map((p) => p.url)
+    const samePhotos =
+      oldUrls.length === validatedPhotos.length && oldUrls.every((u, i) => u === validatedPhotos[i])
+    if (!samePhotos) {
+      typesToRevoke.add('PHOTO_AUTHENTICITY')
+    }
+  }
 
   // Note: moderationStatus is intentionally untouched (US-084 AC: không tự mất trạng thái kiểm duyệt)
   const updated = await prisma.$transaction(async (tx) => {
@@ -837,10 +902,22 @@ export async function updatePost(
     })
   })
 
+  if (typesToRevoke.size > 0) {
+    await autoRevokePostVerifications({
+      postId,
+      types: Array.from(typesToRevoke),
+      reason:
+        'Người đăng đã chỉnh sửa thông tin thuộc hạng mục đã xác minh (giá/địa chỉ/hình ảnh) — cần kiểm tra lại bằng chứng.',
+      actorId: actor.id,
+    })
+  }
+
+  const trustMap = await buildBatchTrustSummaries([updated])
   return serializePost(updated, {
     likedIds: new Set(),
     savedIds: new Set(),
     includePrivateContact: true,
+    trustMap,
   })
 }
 
@@ -874,15 +951,39 @@ export async function publishPost(actor: PostActor, postId: number) {
     })
   }
 
+  const publishSource = existing.room
+    ? existing.room.house.ownerId === actor.id
+      ? 'LANDLORD_CONFIRMATION'
+      : 'COLLABORATOR_CONFIRMATION'
+    : 'AUTHOR_SELF_DECLARED'
+  const nowPublish = new Date()
+
   const updated = await prisma.post.update({
     where: { id: postId },
-    data: { status: 'PUBLISHED' },
+    data: {
+      status: 'PUBLISHED',
+      statusConfirmedAt: nowPublish,
+      statusConfirmedSource: publishSource,
+      statusConfirmations: {
+        create: [
+          {
+            confirmedBy: actor.id,
+            source: publishSource,
+            roomStatusSnapshot: existing.room?.status ?? 'STANDALONE',
+            note: 'Xuất bản bài đăng công khai lên Marketplace.',
+            confirmedAt: nowPublish,
+          },
+        ],
+      },
+    },
     include: PUBLIC_POST_INCLUDE,
   })
+  const trustMap = await buildBatchTrustSummaries([updated])
   return serializePost(updated, {
     likedIds: new Set(),
     savedIds: new Set(),
     includePrivateContact: true,
+    trustMap,
   })
 }
 
@@ -932,6 +1033,13 @@ export async function moderatePost(
     },
     include: PUBLIC_POST_INCLUDE,
   })
+  if (moderationStatus === 'REJECTED') {
+    await autoRevokePostVerifications({
+      postId,
+      reason: 'Bài đăng bị từ chối kiểm duyệt bởi Quản trị viên.',
+      actorId: actor.id,
+    })
+  }
   return serializePost(updated)
 }
 
@@ -960,6 +1068,7 @@ export async function listPublicPosts(
     lng?: string | number
     radiusKm?: string | number
     sort?: string
+    verifiedOnly?: string | boolean
     cursor?: string | number
     page?: string | number
     limit?: string | number
@@ -1005,6 +1114,18 @@ export async function listPublicPosts(
 
   if (!demoEnabled) {
     andConditions.push({ isDemo: false })
+  }
+
+  if (query.verifiedOnly === 'true' || query.verifiedOnly === true) {
+    andConditions.push({
+      isDemo: false,
+      verifications: {
+        some: {
+          status: 'ACTIVE',
+          expiresAt: { gt: new Date() },
+        },
+      },
+    })
   }
 
   if (query.roomStatus && query.roomStatus.trim().toUpperCase() === 'AVAILABLE') {
@@ -1197,13 +1318,16 @@ export async function listPublicPosts(
 
   const nextCursor = hasMore && sliced.length > 0 ? sliced[sliced.length - 1].id : null
 
-  const interactions = await getViewerInteractions(
-    sliced.map((p) => p.id),
-    viewerId
-  )
+  const [interactions, trustMap] = await Promise.all([
+    getViewerInteractions(
+      sliced.map((p) => p.id),
+      viewerId
+    ),
+    buildBatchTrustSummaries(sliced),
+  ])
 
   return {
-    items: sliced.map((p) => serializePost(p, { ...interactions, distanceMap })),
+    items: sliced.map((p) => serializePost(p, { ...interactions, distanceMap, trustMap })),
     total,
     page,
     limit,
@@ -1285,11 +1409,14 @@ export async function listMyPosts(actor: PostActor, statusFilter?: string) {
     include: PUBLIC_POST_INCLUDE,
   })
 
-  const interactions = await getViewerInteractions(
-    rows.map((p) => p.id),
-    actor.id
-  )
-  return rows.map((p) => serializePost(p, { ...interactions, includePrivateContact: true }))
+  const [interactions, trustMap] = await Promise.all([
+    getViewerInteractions(
+      rows.map((p) => p.id),
+      actor.id
+    ),
+    buildBatchTrustSummaries(rows),
+  ])
+  return rows.map((p) => serializePost(p, { ...interactions, includePrivateContact: true, trustMap }))
 }
 
 /**
@@ -1323,8 +1450,11 @@ export async function getPostDetail(postId: number, viewer?: PostActor) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Bài đăng không tồn tại hoặc đã bị ẩn')
   }
 
-  const interactions = await getViewerInteractions([post.id], viewer?.id)
-  return serializePost(post, { ...interactions, includePrivateContact: isAuthorOrAdmin })
+  const [interactions, trustMap] = await Promise.all([
+    getViewerInteractions([post.id], viewer?.id),
+    buildBatchTrustSummaries([post]),
+  ])
+  return serializePost(post, { ...interactions, includePrivateContact: isAuthorOrAdmin, trustMap })
 }
 
 /**

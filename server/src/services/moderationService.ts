@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client'
 import { PostActor, PostServiceError, sanitizePlainText, validatePhotoUrls } from './postService.js'
+import { autoRevokePostVerifications } from './trustPassportService.js'
 
 const prisma = new PrismaClient()
 
@@ -170,6 +171,16 @@ export async function moderatePostVisibility(
       await tx.postReport.updateMany({
         where: { postId, status: { in: ['OPEN', 'IN_REVIEW'] } },
         data: { status: 'RESOLVED', resolution: `Bài đăng đã bị ẩn: ${reason}`.slice(0, 500), moderatorId: actor.id, moderatedAt: new Date() },
+      })
+      // US-122: Auto-revoke any active verification badges when post is hidden for violation
+      await tx.postVerification.updateMany({
+        where: { postId, status: 'ACTIVE' },
+        data: {
+          status: 'REVOKED',
+          revokedBy: actor.id,
+          revokedAt: new Date(),
+          revokedReason: `Bài đăng bị ẩn do vi phạm: ${reason}`.slice(0, 300),
+        },
       })
     }
 

@@ -119,6 +119,7 @@ export default function FindRoomsPage() {
     .map((a) => a.trim())
     .filter(Boolean)
   const activeRegion = params.get('region')?.trim() || ''
+  const activeVerifiedOnly = params.get('verifiedOnly') === 'true'
   const currentPage = Math.max(1, Number(params.get('page') || 1) || 1)
 
   useEffect(() => {
@@ -188,6 +189,7 @@ export default function FindRoomsPage() {
       lng: lngParam ? Number(lngParam) : undefined,
       radiusKm: latParam && lngParam ? Number(radiusParam || 5) : undefined,
       amenities: amenitiesParam || undefined,
+      verifiedOnly: params.get('verifiedOnly') === 'true' ? 'true' : undefined,
       sort: sortBy,
       page: currentPage,
       limit: PAGE_LIMIT,
@@ -282,6 +284,7 @@ export default function FindRoomsPage() {
       .map((v) => String(v).trim())
       .filter(Boolean)
     if (chosenAms.length > 0) next.set('amenities', chosenAms.join(','))
+    if (form.get('verifiedOnly') === 'true') next.set('verifiedOnly', 'true')
     setParams(next)
     setMobileFilterOpen(false)
     resultHeading.current?.focus()
@@ -591,6 +594,20 @@ export default function FindRoomsPage() {
             </label>
           ))}
         </div>
+      </div>
+
+      {/* US-134: Verified Trust Passport filter */}
+      <div className="form-group border-t border-slate-100 pt-3">
+        <label className="inline-flex items-start gap-2 text-xs font-semibold text-[#0F2942] bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            name="verifiedOnly"
+            value="true"
+            defaultChecked={activeVerifiedOnly}
+            className="mt-0.5 rounded border-emerald-400 text-emerald-700"
+          />
+          <span>Chỉ hiện tin đã có bằng chứng xác minh (Trust Passport)</span>
+        </label>
       </div>
 
       <div className="flex flex-wrap gap-2 pt-2">

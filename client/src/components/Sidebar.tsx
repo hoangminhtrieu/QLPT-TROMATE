@@ -189,6 +189,7 @@ export function buildAccountSidebarGroups(
       heading: 'Quản trị & Kiểm duyệt',
       items: [
         { label: 'Hàng đợi kiểm duyệt báo cáo', to: '/admin/moderation', icon: <ShieldCheckIcon className="w-4 h-4" /> },
+        { label: 'Xác minh Trust Passport', to: '/admin/trust-passport', icon: <ShieldCheckIcon className="w-4 h-4" /> },
         { label: 'Thu thập & Kiểm duyệt nguồn tin', to: '/admin/listing-imports', icon: <SearchIcon className="w-4 h-4" /> },
         { label: 'Người dùng & Đa vai trò', to: '/admin/users', icon: <UsersIcon className="w-4 h-4" /> },
         { label: 'Nhật ký Audit hệ thống', to: '/admin/audit-logs', icon: <BarChartIcon className="w-4 h-4" /> },
