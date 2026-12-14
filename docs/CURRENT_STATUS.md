@@ -869,3 +869,14 @@ None currently. Project has not started implementation.
 - **Thử nghiệm lô nhỏ & Kiểm thử:**
   - Thử nghiệm lô nhỏ an toàn: nhập hợp lệ `2` bản ghi dữ liệu mở `OpenStreetMap (ODbL 1.0)` (đã chuyển sang `PENDING_VERIFICATION` chờ xác minh giá & tình trạng phòng, `0` tự động xuất bản) và `1` bản ghi URL tham khảo nguồn hạn chế (`METADATA_REFERENCE_ONLY`, khóa ở `DISCOVERED`); bảo toàn nguyên vẹn `300` tin `DEMO` và `3` khu nhà thật.
   - Server Vitest: **315/315 PASS** (36 file trên MySQL test `3307`, gồm `listingImports.test.ts` **5/5 PASS**). Client Vitest: **13/13 PASS**. `lint` (`0` errors), `typecheck`, `build` PASS. Chrome CDP Browser QA (`/admin/listing-imports` Desktop & Mobile `390px`): **7/7 PASS** (`0` tràn ngang, `0` lỗi JS/network).
+
+## Viewing Appointments & House Announcements (2026-12-14)
+
+- **Migration không phá hủy #31 (`20261214114500_add_appointments_and_announcements`):** Tạo bảng `viewing_appointment` và `house_announcement` trên cả `tromate_test` (`3307`) và `tromate` (`3306`).
+- **Đặt & Duyệt Lịch Hẹn Xem Phòng (`ViewingAppointment`):**
+  - Backend: `appointmentService.ts`, `appointmentRoutes.ts` (`/api/v1/appointments` — `GET / POST / PATCH /:id/status`), kiểm tra bài đăng công khai, chặn tự đặt lịch, validate thời gian tương lai & SĐT, chống trùng lịch `PENDING`, phân quyền chủ bài đăng xác nhận/từ chối kèm phản hồi (`ownerReply`) và người đặt hủy (`CANCELLED`), tự động gửi thông báo ứng dụng.
+  - Frontend: `appointmentApi.ts`, Modal đặt lịch trên `PostDetailPage.tsx` và trang quản lý `/appointments` (`AppointmentsPage.tsx`).
+- **Bảng Thông Báo Nội Quy Khu Trọ (`HouseAnnouncement`):**
+  - Backend: `announcementService.ts`, `announcementRoutes.ts` (`/api/v1/announcements` — `GET / POST / PATCH /:id / DELETE /:id`), kiểm tra sở hữu khu trọ (`house.ownerId`), mức độ (`NORMAL` / `IMPORTANT` / `URGENT`), ghim tin ưu tiên lên đầu (`isPinned`), và giới hạn Khách thuê chỉ xem thông báo khu trọ có hợp đồng `ACTIVE` (`403` khi truy cập trái phép).
+  - Frontend: `announcementApi.ts` và trang `/announcements` (`AnnouncementsPage.tsx`).
+- **Kiểm thử:** `appointmentsAndAnnouncements.test.ts` **6/6 PASS** (tổng Server **321/321 PASS** trên 37 file), Client **13/13 PASS**, `lint`/`typecheck`/`build` PASS, Chrome CDP Browser E2E **7/7 PASS** (`0` lỗi JS/network).

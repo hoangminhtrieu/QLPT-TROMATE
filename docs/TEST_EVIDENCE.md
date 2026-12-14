@@ -1552,3 +1552,14 @@ Ngày 2026-12-11, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tro
 | Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
 | Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Chrome CDP Browser QA (`/admin/listing-imports` Desktop `1440×900` & Mobile `390×844`) | PASS **7/7**, `0` tràn ngang mobile, `0` lỗi JS/network | Chặn khách vãng lai về `/login`; `ADMIN` xem ma trận 6 nguồn TP.HCM; bấm quét thử lô nhỏ OpenStreetMap (ODbL 1.0) thực tế; ghi nhận URL tham khảo nguồn hạn chế tự khóa `METADATA_REFERENCE_ONLY` & xóa SĐT/giá; chuyển bước tuần tự sang `PENDING_VERIFICATION` (`0` tự động xuất bản). Ảnh: `admin_listing_imports_desktop.png`, `admin_listing_imports_records.png`, `admin_listing_imports_mobile.png` |
+
+## Viewing Appointments & House Announcements (2026-12-14)
+
+Ngày 2026-12-14, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tromate_test`), Migration #31 `20261214114500_add_appointments_and_announcements` áp dụng không phá hủy.
+
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Targeted HTTP + MySQL Integration (`ViewingAppointment` & `HouseAnnouncement`) | PASS **6/6** | `server/src/test/appointmentsAndAnnouncements.test.ts` (chặn `401`, chặn tự đặt lịch `400`, chặn thời gian quá khứ/SĐT sai `400`, chống trùng `PENDING` `409`, phân quyền chủ bài đăng `CONFIRMED` + `ownerReply` & khách `CANCELLED`; chặn tạo thông báo ngoài chủ khu trọ `403`, sắp xếp `isPinned` lên đầu, khách thuê hợp đồng `ACTIVE` xem được và khách ngoài bị chặn `403` / rỗng, xóa thông báo đúng quyền) |
+| Client Vitest Suite | PASS **13/13** (3 file) | `npm test --workspace=client` |
+| Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
+| Chrome CDP Browser E2E (`/posts/:id` → `/appointments` & `/announcements`) | PASS **7/7**, `0` lỗi JS/network | Người tìm trọ mở Modal đặt lịch trên `/posts/:id`, chủ trọ xác nhận kèm phản hồi trên `/appointments` (`defense_feat1_appointments.png`); chủ trọ đăng & ghim thông báo `URGENT`, khách thuê đang có hợp đồng `ACTIVE` đăng nhập xem bảng tin cư dân trên `/announcements` (`defense_feat2_announcements.png`) |

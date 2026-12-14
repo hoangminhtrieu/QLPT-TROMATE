@@ -43,6 +43,8 @@ export default function Sidebar({ role }: SidebarProps) {
           { label: 'Quản lý khu trọ', to: '/houses', icon: <BuildingIcon className="w-4 h-4" /> },
           { label: 'Tổng quan phòng', to: '/houses/overview', icon: <KeyIcon className="w-4 h-4" /> },
           { label: 'Đăng & quản lý tin', to: '/marketplace', icon: <SearchIcon className="w-4 h-4" /> },
+          { label: 'Lịch hẹn xem phòng', to: '/appointments', icon: <FileTextIcon className="w-4 h-4" /> },
+          { label: 'Bảng thông báo khu trọ', to: '/announcements', icon: <BuildingIcon className="w-4 h-4" /> },
           { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
         ],
       },
@@ -68,6 +70,7 @@ export default function Sidebar({ role }: SidebarProps) {
       items: [
         { label: 'Nguồn phòng được giao', to: '/rooms', icon: <KeyIcon className="w-4 h-4" /> },
         { label: 'Đăng & quản lý tin', to: '/marketplace', icon: <SearchIcon className="w-4 h-4" /> },
+        { label: 'Lịch hẹn xem phòng', to: '/appointments', icon: <FileTextIcon className="w-4 h-4" /> },
         { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
       ],
     })
@@ -78,6 +81,7 @@ export default function Sidebar({ role }: SidebarProps) {
       heading: 'Tìm kiếm chỗ ở',
       items: [
         { label: 'Tìm phòng trọ', to: '/tim-phong', icon: <SearchIcon className="w-4 h-4" /> },
+        { label: 'Lịch hẹn xem phòng', to: '/appointments', icon: <FileTextIcon className="w-4 h-4" /> },
         { label: 'Bài đăng & đã lưu', to: '/marketplace', icon: <FileTextIcon className="w-4 h-4" /> },
         { label: 'Hộp thư & Tin nhắn', to: '/chat', icon: <FileTextIcon className="w-4 h-4" /> },
       ],
@@ -87,6 +91,7 @@ export default function Sidebar({ role }: SidebarProps) {
         heading: 'Không gian cư dân',
         items: [
           { label: 'Hợp đồng của tôi', to: '/my-contracts', icon: <FileTextIcon className="w-4 h-4" /> },
+          { label: 'Bảng thông báo khu trọ', to: '/announcements', icon: <BuildingIcon className="w-4 h-4" /> },
           { label: 'Điện nước & chỉ số', to: '/utilities', icon: <FileTextIcon className="w-4 h-4" /> },
           { label: 'Hóa đơn thanh toán', to: '/invoices', icon: <ReceiptIcon className="w-4 h-4" /> },
           { label: 'Lịch sử chuyển khoản', to: '/payments', icon: <ReceiptIcon className="w-4 h-4" /> },

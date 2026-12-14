@@ -22,6 +22,8 @@ import partnershipRoutes from './routes/partnershipRoutes.js'
 import chatRoutes from './routes/chatRoutes.js'
 import moderationRoutes from './routes/moderationRoutes.js'
 import listingImportRoutes from './routes/listingImportRoutes.js'
+import appointmentRoutes from './routes/appointmentRoutes.js'
+import announcementRoutes from './routes/announcementRoutes.js'
 import { attachChatSocket } from './socket/chatSocket.js'
 
 // Load environment variables
@@ -92,6 +94,8 @@ app.use('/api/v1/partnerships', partnershipRoutes)
 app.use('/api/v1/chat', chatRoutes)
 app.use('/api/v1/ops/listing-imports', listingImportRoutes)
 app.use('/api/v1/ops', moderationRoutes)
+app.use('/api/v1/appointments', appointmentRoutes)
+app.use('/api/v1/announcements', announcementRoutes)
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

@@ -28,6 +28,8 @@ import ModerationPage from './pages/ModerationPage'
 import AdminListingImportsPage from './pages/AdminListingImportsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import MaintenancePage from './pages/MaintenancePage'
+import AppointmentsPage from './pages/AppointmentsPage'
+import AnnouncementsPage from './pages/AnnouncementsPage'
 import Layout from './components/Layout'
 import './App.css'
 
@@ -75,6 +77,8 @@ function App() {
           />
           <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
           <Route path="/maintenance" element={<ProtectedRoute><MaintenancePage /></ProtectedRoute>} />
+          <Route path="/appointments" element={<ProtectedRoute><AppointmentsPage /></ProtectedRoute>} />
+          <Route path="/announcements" element={<ProtectedRoute><AnnouncementsPage /></ProtectedRoute>} />
           <Route path="/login" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/contracts" element={<ProtectedRoute requiredRole="LANDLORD"><OwnerContractsPage /></ProtectedRoute>} />

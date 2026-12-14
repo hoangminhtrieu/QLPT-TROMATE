@@ -96,12 +96,15 @@ export default function DashboardPage() {
     { icon: ReceiptIcon, title: 'Hóa đơn & công nợ', desc: 'Xem trước, lập nháp, phát hành bất biến, thay thế và chia sẻ.', to: '/invoices' },
     { icon: BarChartIcon, title: 'Thanh toán & VietQR', desc: 'Đối soát chuyển khoản, ghi thu từng phần, nhắc nợ và báo cáo doanh thu.', to: '/payments' },
     { icon: KeyIcon, title: 'Marketplace & tin đăng', desc: 'Tạo bài cho thuê từ phòng trống, xuất bản, ẩn/đóng và xem bài đã lưu.', to: '/marketplace' },
+    { icon: FileTextIcon, title: 'Lịch hẹn xem phòng', desc: 'Tiếp nhận, xác nhận hoặc từ chối lịch hẹn xem phòng từ khách tìm trọ.', to: '/appointments' },
+    { icon: BuildingIcon, title: 'Bảng thông báo khu trọ', desc: 'Đăng thông báo nội quy, ghim tin khẩn cấp gửi đến cư dân đang thuê.', to: '/announcements' },
     { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Trao đổi trực tiếp với người tìm trọ theo từng bài đăng, báo cáo & chặn tin rác.', to: '/chat' },
     { icon: KeyIcon, title: 'Bảo trì & sự cố', desc: 'Tiếp nhận yêu cầu sửa chữa từ cư dân và cập nhật tiến độ xử lý.', to: '/maintenance' },
   ]
 
   const tenantModules = [
     { icon: FileTextIcon, title: 'Hợp đồng của tôi', desc: 'Xem điều khoản hợp đồng, tiền cọc và gửi yêu cầu quyền riêng tư.', to: '/my-contracts' },
+    { icon: BuildingIcon, title: 'Bảng thông báo khu trọ', desc: 'Xem thông báo nội quy, lịch bảo trì và tin ghim từ chủ khu trọ.', to: '/announcements' },
     { icon: BoltIcon, title: 'Điện nước & chỉ số', desc: 'Theo dõi minh bạch chỉ số cũ→mới, đơn giá và công thức tính.', to: '/utilities' },
     { icon: ReceiptIcon, title: 'Hóa đơn thanh toán', desc: 'Xem hóa đơn đã phát hành, chi tiết từng khoản và thanh toán VietQR.', to: '/invoices' },
     { icon: BarChartIcon, title: 'Lịch sử chuyển khoản', desc: 'Theo dõi thông báo chuyển khoản và trạng thái chủ trọ xác nhận.', to: '/payments' },
@@ -111,6 +114,7 @@ export default function DashboardPage() {
 
   const seekerModules = [
     { icon: SearchIcon, title: 'Tìm phòng & Bản đồ', desc: 'Tìm kiếm theo khu vực, bán kính trên bản đồ, khoảng giá và tiện ích.', to: '/tim-phong' },
+    { icon: FileTextIcon, title: 'Lịch hẹn xem phòng', desc: 'Đặt lịch hẹn xem phòng trực tiếp trên tin đăng và theo dõi phản hồi chủ trọ.', to: '/appointments' },
     { icon: KeyIcon, title: 'Bài đăng & tin đã lưu', desc: 'Đăng tin tìm người ở ghép và quản lý danh sách phòng đã lưu.', to: '/marketplace' },
     { icon: FileTextIcon, title: 'Hộp thư & Tin nhắn', desc: 'Nhắn tin trực tiếp với chủ trọ và cộng tác viên ngay trên bài đăng.', to: '/chat' },
   ]
