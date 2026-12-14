@@ -13,6 +13,7 @@ import Skeleton from '../components/Skeleton'
 import TrueRentTransparencyPanel from '../components/TrueRentTransparencyPanel'
 import TrustPassportPanel from '../components/TrustPassportPanel'
 import TrueRentCompareTray from '../components/TrueRentCompareTray'
+import SocialShareModal from '../components/SocialShareModal'
 import { MAX_COMPARE_ROOMS, useCompareRooms } from '../services/compareStore'
 import {
   BookmarkIcon,
@@ -99,6 +100,7 @@ export default function PostDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [activePhotoIdx, setActivePhotoIdx] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [shareModalOpen, setShareModalOpen] = useState(false)
   const [shareNotice, setShareNotice] = useState<string | null>(null)
 
   // Comment state
@@ -262,41 +264,9 @@ export default function PostDetailPage() {
     }
   }
 
-  async function handleShare() {
+  function handleShare() {
     if (!post) return
-    const shareUrl = window.location.href
-    let copied = false
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await Promise.race([
-          navigator.clipboard.writeText(shareUrl),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 600)),
-        ])
-        copied = true
-      }
-    } catch {
-      copied = false
-    }
-    if (!copied) {
-      try {
-        const ta = document.createElement('textarea')
-        ta.value = shareUrl
-        ta.style.position = 'fixed'
-        ta.style.opacity = '0'
-        document.body.appendChild(ta)
-        ta.select()
-        copied = document.execCommand('copy')
-        document.body.removeChild(ta)
-      } catch {
-        copied = false
-      }
-    }
-    setShareNotice(
-      copied
-        ? 'Đã sao chép liên kết tin đăng vào bộ nhớ tạm.'
-        : `Liên kết chia sẻ: ${shareUrl}`
-    )
-    setTimeout(() => setShareNotice(null), 4500)
+    setShareModalOpen(true)
   }
 
   async function handleRelatedToggleSave(relatedPostId: number) {
@@ -1650,6 +1620,12 @@ export default function PostDetailPage() {
             </form>
           </ModalDialog>
         )}
+
+        <SocialShareModal
+          postId={post?.id ?? null}
+          isOpen={shareModalOpen}
+          onClose={() => setShareModalOpen(false)}
+        />
       </div>
       <TrueRentCompareTray />
     </Layout>

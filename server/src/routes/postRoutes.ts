@@ -34,6 +34,7 @@ import {
   listAdminVerificationCandidates,
   revokePostVerification,
 } from '../services/trustPassportService.js'
+import { getPostSocialShareKit, renderPostOpenGraphHtml } from '../services/socialBridgeService.js'
 
 const prisma = new PrismaClient()
 const router = Router()
@@ -378,6 +379,30 @@ router.post('/:id/confirm-availability', authMiddleware, async (req: Request, re
     const user = (req as AuthRequest).user!
     const data = await confirmPostAvailability(user, id, req.body?.note)
     return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-131: Social Bridge — transparent Facebook/Zalo share kit & OpenGraph preview card
+router.get('/:id/share-kit', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const viewer = (req as AuthRequest).user
+    const originHint = typeof req.query.origin === 'string' ? req.query.origin : req.headers.origin
+    const data = await getPostSocialShareKit(id, originHint, viewer)
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.get('/:id/og-card', async (req: Request, res: Response) => {
+  try {
+    const id = parsePositiveInt(req.params.id)
+    const originHint = typeof req.query.origin === 'string' ? req.query.origin : undefined
+    const html = await renderPostOpenGraphHtml(id, originHint)
+    return res.type('text/html; charset=utf-8').send(html)
   } catch (err) {
     return handleError(res, err)
   }

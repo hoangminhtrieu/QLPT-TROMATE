@@ -613,3 +613,50 @@ export async function comparePostsTrueRentApi(payload: {
   const res = await axios.post<{ data: TrueRentComparisonResponse }>('/api/v1/posts/truerent/compare', payload)
   return res.data.data
 }
+
+export interface ShareTemplateItem {
+  id: 'TRANSPARENT_COST' | 'COMMUNITY_GROUP' | 'ZALO_QUICK'
+  label: string
+  description: string
+  content: string
+}
+
+export interface PostSocialShareKit {
+  postId: number
+  postType: PostType
+  isDemo: boolean
+  isPublicStatus: boolean
+  shareUrl: string
+  isPublicHttpsDomain: boolean
+  summaryLine: string
+  platforms: {
+    facebook: {
+      supported: boolean
+      shareDialogUrl: string
+      requiresPublicHttpsForCardPreview: boolean
+      guidance: string
+    }
+    zalo: {
+      supported: boolean
+      shareUrl: string
+      supportsNativeWebShare: boolean
+      requiresPublicHttpsForCardPreview: boolean
+      guidance: string
+    }
+  }
+  openGraphMeta: {
+    title: string
+    description: string
+    url: string
+    image: string
+  }
+  complianceNote: string
+  templates: ShareTemplateItem[]
+}
+
+export async function fetchPostShareKitApi(postId: number, origin?: string) {
+  const res = await axios.get<{ data: PostSocialShareKit }>(`/api/v1/posts/${postId}/share-kit`, {
+    params: origin ? { origin } : undefined,
+  })
+  return res.data.data
+}

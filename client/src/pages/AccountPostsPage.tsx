@@ -7,7 +7,8 @@ import Badge from '../components/Badge'
 import EmptyState from '../components/EmptyState'
 import ErrorMessage from '../components/ErrorMessage'
 import Skeleton from '../components/Skeleton'
-import { BookmarkIcon, KeyIcon, MapPinIcon, SearchIcon } from '../components/Icons'
+import SocialShareModal from '../components/SocialShareModal'
+import { BookmarkIcon, KeyIcon, MapPinIcon, SearchIcon, ShareIcon } from '../components/Icons'
 import { useAuth } from '../services/authContext'
 import { normalizeFrontendRoles } from '../services/accountCenterApi'
 import {
@@ -53,6 +54,7 @@ export default function AccountPostsPage() {
   const [typeFilter, setTypeFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [actingId, setActingId] = useState<number | null>(null)
+  const [sharePostId, setSharePostId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -413,20 +415,33 @@ export default function AccountPostsPage() {
                             )}
 
                             {post.status === 'PUBLISHED' && (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                loading={actingId === post.id}
-                                onClick={() =>
-                                  void runPostAction(
-                                    post.id,
-                                    () => hidePostApi(post.id),
-                                    'Đã tạm ẩn bài đăng khỏi bảng tin công khai.'
-                                  )
-                                }
-                              >
-                                Ẩn tin
-                              </Button>
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => setSharePostId(post.id)}
+                                >
+                                  <span className="inline-flex items-center gap-1">
+                                    <ShareIcon className="w-3.5 h-3.5 text-cyan-700" />
+                                    <span>Chia sẻ (FB / Zalo)</span>
+                                  </span>
+                                </Button>
+
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  loading={actingId === post.id}
+                                  onClick={() =>
+                                    void runPostAction(
+                                      post.id,
+                                      () => hidePostApi(post.id),
+                                      'Đã tạm ẩn bài đăng khỏi bảng tin công khai.'
+                                    )
+                                  }
+                                >
+                                  Ẩn tin
+                                </Button>
+                              </>
                             )}
 
                             {post.status !== 'CLOSED' && (
@@ -520,6 +535,12 @@ export default function AccountPostsPage() {
           </div>
         )}
       </div>
+
+      <SocialShareModal
+        postId={sharePostId}
+        isOpen={sharePostId !== null}
+        onClose={() => setSharePostId(null)}
+      />
     </Layout>
   )
 }
