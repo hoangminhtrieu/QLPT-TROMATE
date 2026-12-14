@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-11 (Sprint 12: 9/10 US PASS, US-120 PARTIAL — Kiểm duyệt, bảo trì, P0 tests, sao lưu/phục hồi & hồ sơ demo)
-**Current Sprint**: Sprint 12 (Kiểm duyệt, vận hành & QA) — 9/10 US PASS, US-120 PARTIAL; Sprint Backlog V4 (120 US) đã hết; US-121..US-133 chưa được phân Sprint
+**Last Updated**: 2026-12-14 (Hoàn thiện Phase 2: Trust Passport, TrueRent Comparison 3 phòng, Social Bridge & Hồi quy 5 vai trò — 131/134 US DONE)
+**Current Sprint**: Phase 2 (Trust Passport, TrueRent Comparison & Social Bridge) — Hoàn tất 100% chức năng phần mềm; chỉ còn US-040 PARTIAL (chờ ảnh thực tế) & US-132, US-133 (báo cáo tốt nghiệp)
 
 ---
 
@@ -14,14 +14,14 @@
 
 ## Project Overview
 
-**Status**: Sprint 01–11 hoàn thành; Sprint 12 đạt 9/10 US (US-120 PARTIAL). Sprint Backlog V4 (120 US) đã hết; Product Backlog còn 13 US (US-121..US-133) chưa được phân Sprint.
-**Total User Stories**: 133 (Product Backlog) — 120 US trong Sprint Backlog V4 + 13 US chưa phân Sprint
-**Completed (DONE)**: 124 US
-**Partial**: 1 US (US-040 — chờ ảnh hiện trạng/bàn giao thực tế)
-**Needs Review**: 0 US (7 US Sprint 02 đã chuyển DONE sau Final QA, xem mục Final QA)
-**Not Started**: 9 US (US-121, 122, 125, 126, 128, 131, 132, 133, 134 — chờ Phase 2 & Báo cáo)
+**Status**: Sprint 01–12 hoàn thành (119/120 US DONE, US-040 PARTIAL); Phase 1 TrueRent (5/5 US DONE) và Phase 2 Trust Passport, TrueRent Comparison & Social Bridge (7/7 US DONE) đã nghiệm thu toàn diện.
+**Total User Stories**: 134 (hợp nhất từ 133 dòng `ProductBacklog.xlsx` + 120 US `Sprint_Backlog_PropTech_120_US_V4.xlsx` theo Phương án A `ADR-020`)
+**Completed (DONE)**: 131 US
+**Partial**: 1 US (`US-040` — code & test đã PASS, chờ Chủ trọ/Nhóm cung cấp ảnh chụp phòng bàn giao thực tế)
+**Needs Review**: 0 US
+**Not Started**: 2 US (`US-132` Hoàn thành báo cáo, `US-133` Nộp báo cáo — hạng mục tài liệu học phần trước hạn 27/12/2026)
 
-**Progress**: 92.5% (124/134 US)
+**Progress**: 97.8% (131/134 US — 100% các User Story phần mềm có thể lập trình đã hoạt động thực tế)
 
 ---
 
@@ -908,6 +908,23 @@ None currently. Project has not started implementation.
   - Tài khoản thuần `ADMIN` không được tạo tin đăng (`403 ADMIN_CANNOT_CREATE_POST`), ẩn nút `+ Đăng tin` trên Header/Sidebar/Dashboard và hiển thị màn hình hướng dẫn sử dụng vai trò `LANDLORD` / `COLLABORATOR` tại `/account/post-new`.
   - Tài khoản đa vai trò (`ADMIN + LANDLORD/COLLABORATOR`) bắt buộc chuyển sang ngữ cảnh `LANDLORD` hoặc `COLLABORATOR` trước khi đăng tin (`403 ADMIN_CONTEXT_CANNOT_POST` nếu đang ở ngữ cảnh `ADMIN`) và tuyệt đối không dùng quyền `ADMIN` để bỏ qua kiểm tra sở hữu khu trọ hoặc nguồn phòng `HouseCollaborator` (`ACTIVE` + `AVAILABLE` + không ẩn).
 - **Ổn định luồng Wizard 6 bước:** Hiển thị lỗi inline ngay dưới từng trường nhập, giữ dữ liệu khi Quay lại/Tiếp tục, lưu nháp điều hướng sang `/account/posts/:id/edit?saved=draft` bền vững khi F5 tải lại trang, khóa chống bấm đúp hai chiều (`submitLockRef` + `inFlightCreateKeys` + guard chống trùng 30 giây `409 DUPLICATE_POST_SUBMISSION` + `publishPost` idempotent).
-- **Kiểm thử:** `postPublishFix.test.ts` **4/4 PASS**, toàn bộ Server **330/330 PASS** (39 file trên DB `3307`), Client **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP Browser E2E **9/9 PASS** (`1440×940` Desktop & `390×844` Mobile, `0` lỗi JS/HTTP 500).
+- **Kiểm thử:** `postPublishFix.test.ts` **5/5 PASS**, toàn bộ Server **331/331 PASS** tại Checkpoint A (`590d196`), nâng giới hạn JSON body lên `16MB` (`413 PAYLOAD_TOO_LARGE` nếu vượt ngưỡng), kiểm tra biên tọa độ (`400 INVALID_COORDINATES`) và tự tạo `ListingRoomLink`.
+
+## Phase 2 — Trust Passport, TrueRent Comparison & Social Bridge (Checkpoints A–E — 2026-12-14)
+
+- **Checkpoint B — Trust Passport & Vacancy Evidence (`US-121`, `US-122`, `US-126`, `US-128`, `US-134` — commit `295fdc4`):**
+  - **Migration không phá hủy #34 (`20261214170000_add_trust_passport_and_vacancy_evidence`):** Thêm `status_confirmed_at`, `status_confirmed_source` trên `post` và tạo bảng `post_verification`, `post_status_confirmation` trên cả `tromate_test` (`3307`) và `tromate` (`3306`).
+  - **`US-134` & `US-121`:** Hồ sơ xác minh 4 hạng mục (`OWNER_IDENTITY`, `PROPERTY_ADDRESS`, `PRICE_TRANSPARENCY`, `PHOTO_AUTHENTICITY`) trên `PostDetailPage`, bộ lọc `verifiedOnly=true` trên `/tim-phong` và không gian quản trị `/admin/trust-passport`. Admin ghi nhận loại bằng chứng, tóm tắt công khai, mã đối chiếu nội bộ (`evidenceRef` chỉ Admin thấy), người kiểm tra và thời hạn hiệu lực kèm `AuditLog` (`POST_VERIFICATION_GRANTED`); chặn cứng non-Admin (`403`) và chặn cấp xác minh cho 300 tin mẫu `DEMO` (`400 DEMO_POST_CANNOT_VERIFY`). Tuyệt đối không hiển thị nhãn `Đã xác minh` khi chưa có bằng chứng hợp lệ.
+  - **`US-122`:** Tự động chuyển nhãn quá hạn sang `EXPIRED` ngay khi đọc/duyệt; tự động thu hồi (`REVOKED`) hạng mục tương ứng khi người đăng sửa giá/cọc/kỳ hạn (`PRICE_TRANSPARENCY`), địa chỉ/tọa độ (`PROPERTY_ADDRESS`), hình ảnh (`PHOTO_AUTHENTICITY`), hoặc khi bài bị ẩn vi phạm / phòng không còn trống / CTV hết quyền; hỗ trợ Admin thu hồi thủ công bắt buộc lý do + `AuditLog` + thông báo tác giả.
+  - **`US-126` & `US-128`:** Hiển thị nguồn và thời điểm xác nhận tình trạng phòng trên `ListingCard` và `PostDetailPage`; cho phép Chủ trọ/CTV được cấp quyền làm mới xác nhận phòng trống (`POST /api/v1/posts/:id/confirm-availability`); tự động hiện cảnh báo nổi bật khi quá ngưỡng `14` ngày hoặc `needsUpdate = true` kèm gửi thông báo chống trùng lặp (`POST_CONFIRMATION_STALE`) cho người đã lưu tin và tác giả.
+- **Checkpoint C — So sánh chi phí TrueRent tối đa 3 phòng (`US-125` — commit `e47c5dc`):**
+  - API `POST /api/v1/posts/truerent/compare` tái sử dụng nguyên vẹn hàm tính `Prisma.Decimal` `estimatePostTrueRent` (không sửa công thức đã nghiệm thu), đối chiếu song song tối đa 3 phòng `FOR_RENT` trên cùng mức điện (`kWh`), nước (`m³`), số người ở: tiền thuê, điện, nước, phí dịch vụ, tiền cọc, tổng định kỳ, tổng tháng đầu, điều kiện thuê và khoản chưa công bố (không trao huy hiệu *Tháng đầu thấp nhất* cho tin giấu tiền cọc `UNDISCLOSED`).
+  - Khay nổi `TrueRentCompareTray` + nút `+ So sánh` trên `ListingCard` và `PostDetailPage`, cảnh báo rõ khi người dùng chọn phòng thứ 4.
+- **Checkpoint D — Social Bridge chia sẻ minh bạch (`US-131` — commit `df1f23c`):**
+  - API `GET /api/v1/posts/:id/share-kit` & `/og-card` + hộp thoại `SocialShareModal` trên `PostDetailPage` và `/account/posts`: sao chép liên kết trực tiếp (bảo toàn `referralCode`), 3 mẫu nội dung chia sẻ chi phí TrueRent có thể chỉnh sửa, nút chia sẻ qua hộp thoại chính thức của **Facebook** và **Zalo / Web Share** (không dùng API lậu, không tự đăng bài trái phép, không lộ SĐT/email/STK riêng tư).
+- **Checkpoint E — Hồi quy toàn hệ thống 5 vai trò & Đồng bộ 3 file Excel (`2026-12-14`):**
+  - Đồng bộ nhất quán `docs/ProductBacklog.xlsx`, `docs/Sprint_Backlog_PropTech_120_US_V4.xlsx` và `docs/TROMATE_SPRINT_REPORT.xlsx`: **131 DONE / 1 PARTIAL (`US-040`) / 2 NOT STARTED (`US-132`, `US-133`)**.
+  - Kiểm thử tổng thể: Server Vitest **338/338 PASS** (42 file trên DB `3307`), Client Vitest **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP 5-Role Full Regression E2E **11/11 PASS** (`1440×940` Desktop & `390×844` Mobile, `0` lỗi JS/HTTP 500).
+
 
 
