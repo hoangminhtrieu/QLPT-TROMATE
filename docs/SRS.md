@@ -20,7 +20,7 @@ TrọMate là nền tảng PropTech All-in-One: quản lý khu trọ/phòng/hợ
 
 ## 3. Tổng quan phạm vi
 
-Backlog chính thức: **134 User Story**; hoàn thành (DONE) tại thời điểm sinh tài liệu: **131** (còn `US-040` `PARTIAL` chờ ảnh thực tế và `US-132`, `US-133` báo cáo tốt nghiệp).
+Backlog chính thức: **134 User Story**; hoàn thành (DONE) tại thời điểm cập nhật tài liệu: **132** (chỉ còn `US-040` `PARTIAL` chờ ảnh bàn giao thực tế và `US-133` `NOT STARTED` chờ nộp báo cáo chính thức).
 
 ## 4. Yêu cầu chức năng theo Epic
 
@@ -219,7 +219,7 @@ Backlog chính thức: **134 User Story**; hoàn thành (DONE) tại thời đi�
 | US-129 | Người tìm trọ | Là Người tìm trọ, tôi muốn sử dụng checklist trước khi đặt cọc (mới) | Checklist an toàn trước khi đặt cọc (RentSafe 6 bước) trên PostDetailPage: lưu trạng thái theo từng bài đăng, thanh tiến độ X/6, nút Đặt lại, tự động đánh dấu 'Cần lưu ý cho tin này' cho các mục gắn với chi phí/điều khoản chưa công bố. | Phase 1 (TrueRent) | US-086 | DONE |
 | US-130 | Người tìm trọ | Là Người tìm trọ, tôi muốn xem các điều khoản/chi phí chưa được cung cấp (mới) | Kiểm toán tự động 8 hạng mục chi phí & điều khoản (giá thuê, tiền cọc, giá điện, giá/cách tính nước, phí dịch vụ, diện tích/sức chứa, kỳ hạn tối thiểu, ngày báo trước): tách rõ mục chưa cung cấp, tác động, gợi ý câu hỏi, nút Sao chép câu hỏi & Nhắn tin hỏi ngay. | Phase 1 (TrueRent) | US-028, US-086 | DONE |
 | US-131 | Chủ trọ | Là Chủ trọ, tôi muốn chia sẻ liên kết bài đăng minh bạch lên Facebook/Zalo (mới) | Chia sẻ qua Facebook Sharer chính thức, Zalo / Web Share, sao chép đường dẫn (giữ referralCode) và tạo 3 mẫu nội dung chi phí TrueRent minh bạch; không tự đăng bài trái phép, không dùng API lậu. | Phase 2 (Trust & TrueRent) | US-082, US-124 | DONE |
-| US-132 | Nhóm đồ án | Hoàn thành báo cáo | [Bắt buộc trước bảo vệ (27/12/2026)] Ước lượng ~12h / Phụ thuộc: US-118, US-119, US-120(V4). Hạng mục tài liệu học phần bắt buộc trước hội đồng bảo vệ | Chưa phân Sprint | US-118, US-119, US-120(V4) | NOT STARTED |
+| US-132 | Nhóm đồ án | Hoàn thành báo cáo | Đã hoàn thành bộ báo cáo đồ án `docs/Bao_Cao_Do_An_TroMate.docx` (6 chương + phụ lục, 23 hình thực tế), `So_Do_Kien_Truc.png`, `ERD_TroMate.png`, `DANH_MUC_HINH_ANH.md` & `TAI_LIEU_THAM_KHAO.md` đối chiếu trực tiếp mã nguồn & CSDL. | Pre-Defense Documentation | US-118, US-119, US-120(V4) | DONE |
 | US-133 | Nhóm đồ án | Nộp báo cái | [Bắt buộc trước bảo vệ (27/12/2026)] Ước lượng ~2h / Phụ thuộc: US-132. Giữ nguyên văn 'Nộp báo cái' từ ProductBacklog.xlsx (nghĩa: Nộp báo cáo) | Chưa phân Sprint | US-132 | NOT STARTED |
 
 ### E12 - Xác minh & Minh bạch (Phase 2)

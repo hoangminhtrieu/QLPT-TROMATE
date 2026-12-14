@@ -1603,5 +1603,15 @@ Ngày 2026-12-14, kiểm thử trên MySQL test cô lập `127.0.0.1:3307` (`tro
 | Checkpoint E — Lint / Typecheck / Build | PASS (`exit=0`, `0` lint errors) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Checkpoint E — Chrome CDP 5-Role Full Regression E2E (`1440×940` & `390×844`) | PASS **11/11**, `0` tràn ngang mobile, `0` lỗi JS/HTTP 500 | `ADMIN` cấp 2/4 nhãn xác minh tại `/admin/trust-passport` (`phase2_admin_trust_passport.png`); `SEEKER` xem Trust Passport 2/4 & nguồn xác nhận (`phase2_postdetail_trust_passport.png`), cảnh báo quá hạn 20 ngày (`phase2_stale_warning_banner.png`), chọn 3 phòng + chặn phòng thứ 4 + bảng so sánh TrueRent (`phase2_truerent_compare_3rooms.png`), mở Social Bridge sao chép liên kết & mẫu nhóm FB (`phase2_social_bridge_modal.png`), bản đồ Split-View & khởi tạo `/chat`; `LANDLORD` kiểm tra `/houses`, `/rooms`, `/contracts`, `/utilities`, `/invoices` & làm mới xác nhận phòng trống; `TENANT` xem `/my-contracts` & `/invoices` (`4.930.000 đ`); `COLLABORATOR` chỉ đăng được phòng `AVAILABLE` được giao & bị chặn `403` khỏi `/contracts`; Mobile `390×844` không tràn ngang (`phase2_mobile_390px.png`) |
 
+## US-132 — Kiểm chứng Báo cáo Đồ án chuyên ngành & Bộ Sơ đồ Kiến trúc / ERD (2026-12-14)
+
+Ngày 2026-12-14, kiểm toán tự động và đối chiếu chéo toàn bộ nội dung báo cáo đồ án với mã nguồn, lược đồ MySQL 8.4 và bằng chứng kiểm thử hiện hữu:
+
+| Hạng mục kiểm chứng | Kết quả | Bằng chứng |
+|---|---|---|
+| Tệp báo cáo Word học thuật `docs/Bao_Cao_Do_An_TroMate.docx` | PASS | Đầy đủ Trang bìa, Phiếu rà soát hành chính, Cam đoan, Cảm ơn, Tóm tắt Việt/Anh, Mục lục tự động Word `TOC`, 6 Chương học thuật + Phụ lục Tài liệu tham khảo (`19.418` từ, 31 bảng/khung, 23 hình nhúng trực tiếp) |
+| Bộ sơ đồ kỹ thuật & ảnh chụp giao diện thực tế | PASS **23/23 hình** | `docs/So_Do_Kien_Truc.png`, `docs/ERD_TroMate.png`, `docs/report_assets/So_Do_Use_Case.png`, `docs/report_assets/So_Do_Luong_Nghiep_Vu.png` và 19 ảnh giao diện thật `ui_01`..`ui_19` chụp từ hệ thống đang chạy (`localhost:5173` ↔ `localhost:3001`), đối chiếu đầy đủ tại `docs/DANH_MUC_HINH_ANH.md` |
+| Tính trung thực học thuật & đối chiếu mã nguồn | PASS | Khớp chính xác `195` tệp TS/TSX (`53.164` LOC), `49` bảng MySQL (`34` migrations), `338/338` server tests + `13/13` client tests + `11/11` Chrome CDP E2E; `0` số liệu khảo sát thị trường bịa đặt; ghi nhận trung thực `US-040 = PARTIAL`, `US-133 = NOT STARTED` và 2 màn hình `DEMO PROTOTYPE` (`/account/membership`, `/account/wallet`) |
+
 
 

@@ -1,8 +1,8 @@
 # TrọMate — Current Status
 
 **Project**: PropTech All-in-One (TrọMate)
-**Last Updated**: 2026-12-14 (Hoàn thiện Phase 2: Trust Passport, TrueRent Comparison 3 phòng, Social Bridge & Hồi quy 5 vai trò — 131/134 US DONE)
-**Current Sprint**: Phase 2 (Trust Passport, TrueRent Comparison & Social Bridge) — Hoàn tất 100% chức năng phần mềm; chỉ còn US-040 PARTIAL (chờ ảnh thực tế) & US-132, US-133 (báo cáo tốt nghiệp)
+**Last Updated**: 2026-12-14 (Hoàn thành US-132 Báo cáo Đồ án chuyên ngành TrọMate — 132/134 US DONE)
+**Current Sprint**: Pre-Defense Packaging — Đã hoàn tất 100% chức năng phần mềm & quyển Báo cáo Đồ án (`US-132` DONE); chỉ còn `US-040` PARTIAL (chờ ảnh bàn giao thực tế) & `US-133` NOT STARTED (chờ biên nhận nộp báo cáo trước 27/12/2026)
 
 ---
 
@@ -14,14 +14,14 @@
 
 ## Project Overview
 
-**Status**: Sprint 01–12 hoàn thành (119/120 US DONE, US-040 PARTIAL); Phase 1 TrueRent (5/5 US DONE) và Phase 2 Trust Passport, TrueRent Comparison & Social Bridge (7/7 US DONE) đã nghiệm thu toàn diện.
+**Status**: Sprint 01–12 hoàn thành (119/120 US DONE, US-040 PARTIAL); Phase 1 TrueRent (5/5 US DONE), Phase 2 Trust Passport, TrueRent Comparison & Social Bridge (7/7 US DONE) và Báo cáo Đồ án chuyên ngành (`US-132` DONE) đã hoàn tất nghiệm thu.
 **Total User Stories**: 134 (hợp nhất từ 133 dòng `ProductBacklog.xlsx` + 120 US `Sprint_Backlog_PropTech_120_US_V4.xlsx` theo Phương án A `ADR-020`)
-**Completed (DONE)**: 131 US
+**Completed (DONE)**: 132 US
 **Partial**: 1 US (`US-040` — code & test đã PASS, chờ Chủ trọ/Nhóm cung cấp ảnh chụp phòng bàn giao thực tế)
 **Needs Review**: 0 US
-**Not Started**: 2 US (`US-132` Hoàn thành báo cáo, `US-133` Nộp báo cáo — hạng mục tài liệu học phần trước hạn 27/12/2026)
+**Not Started**: 1 US (`US-133` Nộp báo cáo — chờ sinh viên in nộp và nhận xác nhận thực tế trước hạn 27/12/2026)
 
-**Progress**: 97.8% (131/134 US — 100% các User Story phần mềm có thể lập trình đã hoạt động thực tế)
+**Progress**: 98.5% (132/134 US — 100% chức năng phần mềm & bộ tài liệu báo cáo đồ án đã hoàn tất)
 
 ---
 
@@ -925,6 +925,16 @@ None currently. Project has not started implementation.
 - **Checkpoint E — Hồi quy toàn hệ thống 5 vai trò & Đồng bộ 3 file Excel (`2026-12-14`):**
   - Đồng bộ nhất quán `docs/ProductBacklog.xlsx`, `docs/Sprint_Backlog_PropTech_120_US_V4.xlsx` và `docs/TROMATE_SPRINT_REPORT.xlsx`: **131 DONE / 1 PARTIAL (`US-040`) / 2 NOT STARTED (`US-132`, `US-133`)**.
   - Kiểm thử tổng thể: Server Vitest **338/338 PASS** (42 file trên DB `3307`), Client Vitest **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP 5-Role Full Regression E2E **11/11 PASS** (`1440×940` Desktop & `390×844` Mobile, `0` lỗi JS/HTTP 500).
+
+## US-132 — Hoàn thành Báo cáo Đồ án chuyên ngành TrọMate (2026-12-14)
+
+- **Trạng thái:** **`US-132 = DONE`** (giữ nguyên **`US-040 = PARTIAL`** chờ ảnh bàn giao thực tế và **`US-133 = NOT STARTED`** chờ biên nhận nộp báo cáo chính thức — tổng cộng **132/134 US DONE = 98,5%**).
+- **Bộ 5 đầu ra bắt buộc tại `docs/` (kèm thư mục ảnh nguồn `docs/report_assets/`):**
+  1. `docs/Bao_Cao_Do_An_TroMate.docx`: Quyển báo cáo đồ án học thuật hoàn chỉnh gồm 6 chương + Phụ lục Tài liệu tham khảo (`19.418` từ, 31 bảng/khung học thuật, 23 hình ảnh nhúng trực tiếp, định dạng chuẩn A4 Times New Roman 13pt, Mục lục tự động Word `TOC`), đối chiếu 100% mã nguồn thực tế (`195` tệp TS/TSX, `53.164` dòng lệnh) và `49` bảng MySQL 8.4 (`34` migrations). Đánh dấu minh bạch 4 trường hành chính cần điền trước khi in (Tên Trường, MSSV/Lớp, Học vị GVHD, Quy định bìa riêng của Khoa nếu có).
+  2. `docs/So_Do_Kien_Truc.png`: Sơ đồ kiến trúc tổng thể Modular Monolith Monorepo độ phân giải cao (`2x`).
+  3. `docs/ERD_TroMate.png` & cập nhật `docs/architecture/ERD_AS_BUILT.md`: Sơ đồ thực thể quan hệ đầy đủ 49 bảng nghiệp vụ qua 6 miền dữ liệu sau 34 Prisma migrations.
+  4. `docs/DANH_MUC_HINH_ANH.md`: Danh mục chi tiết 23 hình minh họa (4 sơ đồ kỹ thuật + 19 ảnh chụp màn hình thật từ hệ thống đang chạy).
+  5. `docs/TAI_LIEU_THAM_KHAO.md`: Danh mục 20 chuẩn kỹ thuật, tài liệu kiến trúc và bảng phiên bản thư viện thực tế từ `package.json`.
 
 
 
