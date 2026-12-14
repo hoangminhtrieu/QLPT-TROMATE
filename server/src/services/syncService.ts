@@ -191,7 +191,7 @@ export async function oneClickPublishRoom(
     if (!room) {
       throw new PostServiceError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng')
     }
-    if (room.house.ownerId !== actor.id && !actor.roles.includes('ADMIN')) {
+    if (room.house.ownerId !== actor.id) {
       throw new PostServiceError(403, 'FORBIDDEN', 'Chỉ chủ trọ sở hữu phòng mới được xuất bản một chạm')
     }
     if (room.house.status !== 'ACTIVE') {

@@ -408,4 +408,61 @@ describe('Marketplace Post Publish Root-Cause Fix (>64KB Photos, ADMIN/CTV RBAC,
     const feed = await api(`/api/v1/posts?q=${encodeURIComponent(prefix)}&type=REVIEW`)
     expect(feed.body.data.items).toEqual([])
   })
+
+  it('5. accepts multi-photo (>4MB total JSON) uploads, creates ListingRoomLink, shows published FOR_RENT in Marketplace feed, rejects NaN coordinates with 400, and blocks ADMIN 1-click sync bypass', async () => {
+    // 5 photos × ~950KB = ~4.75MB JSON payload (previously failed Express 4MB limit with HTTP 500)
+    const photo950k = 'data:image/jpeg;base64,' + 'B'.repeat(950_000)
+    const multi = await api(
+      '/api/v1/posts',
+      'POST',
+      {
+        type: 'FOR_RENT',
+        roleContext: 'LANDLORD',
+        requirePhotos: true,
+        roomId: roomAvailableB,
+        title: `Căn hộ mini Bình Thạnh 5 ảnh chất lượng cao ${prefix}`,
+        content: 'Kiểm thử tải 5 ảnh tổng dung lượng > 4MB, lưu nháp, xuất bản và hiển thị trên Marketplace.',
+        price: 5200000,
+        area: 30,
+        location: '200 Điện Biên Phủ, Bình Thạnh, TP.HCM',
+        photos: [photo950k, photo950k, photo950k, photo950k, photo950k],
+      },
+      landlordB.token
+    )
+    expect(multi.status).toBe(201)
+    expect(multi.body.data.photos).toHaveLength(5)
+
+    const linkRow = await prisma.listingRoomLink.findUnique({
+      where: { roomId_postId: { roomId: roomAvailableB, postId: multi.body.data.id } },
+    })
+    expect(linkRow).not.toBeNull()
+
+    const pub = await api(`/api/v1/posts/${multi.body.data.id}/publish`, 'POST', undefined, landlordB.token)
+    expect(pub.status).toBe(200)
+
+    // Verify published listing immediately appears in public Marketplace feed (/api/v1/posts)
+    const marketFeed = await api(`/api/v1/posts?q=${encodeURIComponent(`5 ảnh chất lượng cao ${prefix}`)}`)
+    expect(marketFeed.status).toBe(200)
+    expect(marketFeed.body.data.items.map((p: any) => p.id)).toContain(multi.body.data.id)
+
+    // Invalid coordinates return 400 INVALID_COORDINATES (never Prisma 500)
+    const badCoord = await api(
+      '/api/v1/posts',
+      'POST',
+      {
+        type: 'FOR_RENT',
+        title: `Tọa độ sai định dạng ${prefix}`,
+        price: 4000000,
+        location: 'Quận 7, TP.HCM',
+        latitude: 'not-a-number',
+      },
+      landlordB.token
+    )
+    expect(badCoord.status).toBe(400)
+    expect(badCoord.body.error.code).toBe('INVALID_COORDINATES')
+
+    // ADMIN cannot bypass house ownership on 1-click sync (/api/v1/sync/rooms/:id/publish)
+    const adminOneClick = await api(`/api/v1/sync/rooms/${roomAvailableB}/publish`, 'POST', {}, pureAdmin.token)
+    expect(adminOneClick.status).toBe(403)
+  })
 })

@@ -46,8 +46,8 @@ app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   credentials: true
 }))
-app.use(express.json({ limit: '4mb' }))
-app.use(express.urlencoded({ extended: true, limit: '4mb' }))
+app.use(express.json({ limit: '16mb' }))
+app.use(express.urlencoded({ extended: true, limit: '16mb' }))
 app.use(cookieParser())
 
 // Health check endpoint
@@ -111,9 +111,18 @@ app.use((_req: Request, res: Response) => {
 })
 
 // Error handler
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({
+      success: false,
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Dung lượng ảnh hoặc dữ liệu gửi lên vượt quá giới hạn tối đa (16MB). Vui lòng giảm số lượng hoặc kích thước ảnh.'
+      }
+    })
+  }
   console.error('Error:', err)
-  res.status(500).json({
+  return res.status(500).json({
     success: false,
     error: {
       code: 'INTERNAL_ERROR',

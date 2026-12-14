@@ -127,6 +127,24 @@ function parseContactFields(nameRaw: unknown, phoneRaw: unknown) {
   return { contactName, contactPhone }
 }
 
+function parseOptionalCoordinate(
+  value: unknown,
+  fieldName: string,
+  min: number,
+  max: number
+): number | null {
+  if (value === undefined || value === null || value === '') return null
+  const num = Number(value)
+  if (!Number.isFinite(num) || num < min || num > max) {
+    throw new PostServiceError(
+      400,
+      'INVALID_COORDINATES',
+      `${fieldName} phải nằm trong khoảng từ ${min} đến ${max}`
+    )
+  }
+  return num
+}
+
 function parseOptionalBoundedInt(
   value: unknown,
   fieldName: string,
@@ -501,6 +519,8 @@ export async function createPost(
   const minLeaseMonths = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
   const noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
   let area = parseOptionalPositiveDecimal(input.area, 'Diện tích', 10_000, true)
+  const latitude = parseOptionalCoordinate(input.latitude, 'Vĩ độ (latitude)', -90, 90)
+  const longitude = parseOptionalCoordinate(input.longitude, 'Kinh độ (longitude)', -180, 180)
   const photos = validatePhotoUrls(input.photos)
   if (input.requirePhotos && photos.length === 0) {
     throw new PostServiceError(400, 'PHOTOS_REQUIRED', 'Vui lòng tải lên hoặc chọn ít nhất 1 hình ảnh thực tế của phòng')
@@ -622,14 +642,8 @@ export async function createPost(
         noticeDays,
         area,
         location,
-        latitude:
-          input.latitude !== undefined && input.latitude !== null && input.latitude !== ''
-            ? Number(input.latitude)
-            : null,
-        longitude:
-          input.longitude !== undefined && input.longitude !== null && input.longitude !== ''
-            ? Number(input.longitude)
-            : null,
+        latitude,
+        longitude,
         blurLocation: input.blurLocation !== undefined ? Boolean(input.blurLocation) : true,
         roomType,
         amenities: amenities && amenities.length > 0 ? amenities : Prisma.JsonNull,
@@ -640,6 +654,11 @@ export async function createPost(
         rating,
         status: 'DRAFT', // US-081 AC: starts in DRAFT
         moderationStatus,
+        roomLinks: linkedRoomId
+          ? {
+              create: [{ roomId: linkedRoomId, isPrimary: true }],
+            }
+          : undefined,
         photos: photos.length > 0
           ? {
               create: photos.map((url, idx) => ({ url, sortOrder: idx })),
@@ -747,6 +766,16 @@ export async function updatePost(
 
   if (input.noticeDays !== undefined) {
     updateData.noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
+  }
+
+  if (input.latitude !== undefined) {
+    updateData.latitude = parseOptionalCoordinate(input.latitude, 'Vĩ độ (latitude)', -90, 90)
+  }
+  if (input.longitude !== undefined) {
+    updateData.longitude = parseOptionalCoordinate(input.longitude, 'Kinh độ (longitude)', -180, 180)
+  }
+  if (input.blurLocation !== undefined) {
+    updateData.blurLocation = Boolean(input.blurLocation)
   }
 
   if (input.roomType !== undefined) {
