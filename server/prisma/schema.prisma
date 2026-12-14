@@ -42,6 +42,8 @@ model User {
   savedPosts   SavedPost[]
   comments     Comment[]
   postReports  PostReport[]
+  seekerAppointments ViewingAppointment[] @relation("SeekerAppointments")
+  houseAnnouncements HouseAnnouncement[]
 
   @@map("user")
 }
@@ -82,6 +84,7 @@ model House {
   utilityRates  UtilityRate[]
   serviceFees   ServiceFee[]
   utilityMeters UtilityMeter[]
+  announcements HouseAnnouncement[]
 
   @@index([isDemo])
   @@map("house")
@@ -589,6 +592,7 @@ model Post {
   roomLinks     ListingRoomLink[]
   referralLeads ReferralLead[]
   conversations Conversation[]
+  appointments  ViewingAppointment[]
 
   @@index([type, status, moderationStatus, createdAt])
   @@index([authorId, status])
@@ -857,4 +861,47 @@ model ListingImport {
   @@index([importStatus, collectedAt])
   @@index([reusePermission, verificationStatus])
   @@map("listing_import")
+}
+
+// Chức năng 1 (Hoàng Minh Triều) — Đặt & Duyệt Lịch Hẹn Xem Phòng
+model ViewingAppointment {
+  id           Int      @id @default(autoincrement())
+  postId       Int      @map("post_id")
+  seekerId     Int      @map("seeker_id")
+  ownerId      Int      @map("owner_id")
+  scheduledAt  DateTime @map("scheduled_at")
+  contactPhone String   @map("contact_phone") @db.VarChar(20)
+  note         String?  @db.VarChar(500)
+  status       String   @default("PENDING") @db.VarChar(20) // PENDING | CONFIRMED | REJECTED | CANCELLED
+  ownerReply   String?  @map("owner_reply") @db.VarChar(500)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  seeker User @relation("SeekerAppointments", fields: [seekerId], references: [id], onDelete: Cascade)
+
+  @@index([seekerId, scheduledAt])
+  @@index([ownerId, status, scheduledAt])
+  @@index([postId])
+  @@map("viewing_appointment")
+}
+
+// Chức năng 2 (Nguyễn Gia Sinh) — Bảng Thông Báo Nội Quy Khu Trọ
+model HouseAnnouncement {
+  id        Int      @id @default(autoincrement())
+  houseId   Int      @map("house_id")
+  authorId  Int      @map("author_id")
+  title     String   @db.VarChar(150)
+  content   String   @db.Text
+  priority  String   @default("NORMAL") @db.VarChar(20) // NORMAL | IMPORTANT | URGENT
+  isPinned  Boolean  @default(false) @map("is_pinned")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  house  House @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([houseId, isPinned, createdAt])
+  @@index([authorId])
+  @@map("house_announcement")
 }

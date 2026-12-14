@@ -43,6 +43,15 @@ import {
 } from '../services/postApi'
 import { submitReferralLeadApi } from '../services/syncApi'
 import { startConversationApi } from '../services/chatApi'
+import { createAppointmentApi } from '../services/appointmentApi'
+
+// Gợi ý mặc định lịch hẹn vào 10:00 sáng ngày mai (định dạng YYYY-MM-DDTHH:mm cho input datetime-local)
+function getDefaultAppointmentDateTime(): string {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
+  tomorrow.setHours(10, 0, 0, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T${pad(tomorrow.getHours())}:${pad(tomorrow.getMinutes())}`
+}
 
 const TYPE_LABEL: Record<string, string> = {
   FOR_RENT: 'Cho thuê phòng',
@@ -112,6 +121,53 @@ export default function PostDetailPage() {
   const [leadNote, setLeadNote] = useState('')
   const [leadSubmitting, setLeadSubmitting] = useState(false)
   const [leadSuccess, setLeadSuccess] = useState<string | null>(null)
+
+  // State cho Modal Đặt lịch hẹn xem phòng (Chức năng Full-Stack — Hoàng Minh Triều)
+  const [apptOpen, setApptOpen] = useState(false)
+  const [apptDateTime, setApptDateTime] = useState(getDefaultAppointmentDateTime)
+  const [apptPhone, setApptPhone] = useState('')
+  const [apptNote, setApptNote] = useState('')
+  const [apptSubmitting, setApptSubmitting] = useState(false)
+  const [apptError, setApptError] = useState<string | null>(null)
+  const [apptSuccess, setApptSuccess] = useState<string | null>(null)
+
+  const handleOpenBookingModal = () => {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    setApptError(null)
+    setApptSuccess(null)
+    setApptDateTime(getDefaultAppointmentDateTime())
+    setApptOpen(true)
+  }
+
+  const handleSubmitAppointment = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!post) return
+    setApptError(null)
+    setApptSuccess(null)
+    const parsed = new Date(apptDateTime)
+    if (Number.isNaN(parsed.getTime())) {
+      setApptError('Vui lòng chọn ngày và giờ hẹn hợp lệ.')
+      return
+    }
+    setApptSubmitting(true)
+    try {
+      await createAppointmentApi({
+        postId: post.id,
+        scheduledAt: parsed.toISOString(),
+        contactPhone: apptPhone.trim(),
+        note: apptNote.trim() || undefined,
+      })
+      setApptSuccess('Đã gửi yêu cầu đặt lịch hẹn xem phòng thành công!')
+      setApptNote('')
+    } catch (err: any) {
+      setApptError(err?.response?.data?.error?.message || 'Không thể đặt lịch hẹn xem phòng.')
+    } finally {
+      setApptSubmitting(false)
+    }
+  }
 
   const loadData = useCallback(async () => {
     if (!Number.isInteger(postId) || postId <= 0) {
@@ -1099,27 +1155,50 @@ export default function PostDetailPage() {
                         </div>
                       )}
 
-                      {/* Primary Chat Action */}
+                      {/* Primary Chat & Booking Actions */}
                       {user?.id !== post.authorId ? (
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          onClick={() => void handleStartChat()}
-                          loading={startingChat}
-                          className="w-full"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <ChatBubbleIcon className="w-4 h-4" />
-                            <span>Nhắn tin với người đăng</span>
-                          </span>
-                        </Button>
+                        <div className="space-y-2.5">
+                          <Button
+                            variant="primary"
+                            size="lg"
+                            onClick={() => void handleStartChat()}
+                            loading={startingChat}
+                            className="w-full"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <ChatBubbleIcon className="w-4 h-4" />
+                              <span>Nhắn tin với người đăng</span>
+                            </span>
+                          </Button>
+                          {post.type === 'FOR_RENT' && (
+                            <Button
+                              variant="secondary"
+                              size="lg"
+                              onClick={handleOpenBookingModal}
+                              className="w-full !border-cyan-300 !bg-cyan-50/80 hover:!bg-cyan-100 !text-[#0F2942] font-semibold"
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <ClockIcon className="w-4 h-4 text-cyan-700" />
+                                <span>Đặt lịch hẹn xem phòng</span>
+                              </span>
+                            </Button>
+                          )}
+                        </div>
                       ) : (
-                        <Link
-                          to="/marketplace"
-                          className="w-full inline-flex items-center justify-center rounded-xl bg-[#0F2942] hover:bg-[#163A5C] text-white font-semibold py-2.5 px-4 text-sm transition-colors"
-                        >
-                          Quản lý tin đăng của bạn
-                        </Link>
+                        <div className="space-y-2">
+                          <Link
+                            to="/marketplace"
+                            className="w-full inline-flex items-center justify-center rounded-xl bg-[#0F2942] hover:bg-[#163A5C] text-white font-semibold py-2.5 px-4 text-sm transition-colors"
+                          >
+                            Quản lý tin đăng của bạn
+                          </Link>
+                          <Link
+                            to="/appointments"
+                            className="w-full inline-flex items-center justify-center rounded-xl border border-cyan-300 bg-cyan-50 hover:bg-cyan-100 text-[#0F2942] font-semibold py-2 px-4 text-xs transition-colors"
+                          >
+                            Xem lịch hẹn khách đặt (/appointments)
+                          </Link>
+                        </div>
                       )}
 
                       {/* 4 Secondary Actions: Save, Share, Like, Report */}
@@ -1415,6 +1494,101 @@ export default function PostDetailPage() {
                     </Button>
                     <Button type="submit" loading={submittingReport}>
                       Gửi báo cáo
+                    </Button>
+                  </div>
+                </>
+              )}
+            </form>
+          </ModalDialog>
+        )}
+
+        {/* Modal Đặt lịch hẹn xem phòng (Hoàng Minh Triều) */}
+        {apptOpen && post && (
+          <ModalDialog
+            isOpen={apptOpen}
+            title="Đặt lịch hẹn xem phòng"
+            onClose={() => setApptOpen(false)}
+          >
+            <form onSubmit={handleSubmitAppointment} className="space-y-4">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-1">
+                <p className="font-bold text-slate-900 line-clamp-1">{post.title}</p>
+                <p className="text-slate-500">
+                  Người tiếp đón: <strong>{post.author.fullName}</strong>
+                </p>
+              </div>
+
+              {apptError && <ErrorMessage message={apptError} />}
+
+              {apptSuccess ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-800">
+                    {apptSuccess}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <Link
+                      to="/appointments"
+                      className="text-sm font-semibold text-cyan-700 hover:underline"
+                    >
+                      Mở trang Lịch hẹn của tôi →
+                    </Link>
+                    <Button type="button" variant="secondary" onClick={() => setApptOpen(false)}>
+                      Đóng
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="appt-datetime" className="label">
+                      Ngày & giờ hẹn xem phòng <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="appt-datetime"
+                      type="datetime-local"
+                      value={apptDateTime}
+                      onChange={(e) => setApptDateTime(e.target.value)}
+                      required
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="appt-phone" className="label">
+                      Số điện thoại liên hệ <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="appt-phone"
+                      type="tel"
+                      value={apptPhone}
+                      onChange={(e) => setApptPhone(e.target.value)}
+                      placeholder="VD: 0901234567"
+                      required
+                      maxLength={20}
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="appt-note" className="label">
+                      Lời nhắn cho chủ trọ (tùy chọn)
+                    </label>
+                    <textarea
+                      id="appt-note"
+                      rows={3}
+                      value={apptNote}
+                      onChange={(e) => setApptNote(e.target.value)}
+                      maxLength={500}
+                      placeholder="VD: Em đi cùng 1 bạn, muốn xem thử chỗ để xe..."
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button type="button" variant="secondary" onClick={() => setApptOpen(false)}>
+                      Hủy
+                    </Button>
+                    <Button type="submit" loading={apptSubmitting}>
+                      Xác nhận đặt lịch
                     </Button>
                   </div>
                 </>
