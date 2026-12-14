@@ -610,7 +610,7 @@ model Post {
 model PostPhoto {
   id        Int      @id @default(autoincrement())
   postId    Int      @map("post_id")
-  url       String   @db.Text
+  url       String   @db.MediumText
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
 

@@ -191,8 +191,11 @@ export async function fetchSavedPosts() {
   return res.data.data.items
 }
 
-export async function fetchEligibleRooms() {
-  const res = await axios.get<{ data: { items: EligibleRoomOption[] } }>('/api/v1/posts/eligible-rooms')
+export async function fetchEligibleRooms(roleContext?: string) {
+  const res = await axios.get<{ data: { items: EligibleRoomOption[] } }>(
+    '/api/v1/posts/eligible-rooms',
+    { params: roleContext ? { roleContext } : undefined }
+  )
   return res.data.data.items
 }
 

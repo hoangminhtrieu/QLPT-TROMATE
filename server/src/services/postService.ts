@@ -141,14 +141,42 @@ function parseOptionalBoundedInt(
   return num
 }
 
-function parseOptionalPositiveDecimal(value: unknown, fieldName: string): Prisma.Decimal | null {
+function parseOptionalPositiveDecimal(
+  value: unknown,
+  fieldName: string,
+  maxValue = 1_000_000_000,
+  minExclusiveZero = false
+): Prisma.Decimal | null {
   if (value === undefined || value === null || value === '') return null
   const num = Number(value)
-  if (!Number.isFinite(num) || num < 0) {
-    throw new PostServiceError(400, 'INVALID_NUMBER', `${fieldName} phải là số không âm hợp lệ`)
+  if (!Number.isFinite(num) || num < 0 || (minExclusiveZero && num <= 0)) {
+    throw new PostServiceError(
+      400,
+      'INVALID_NUMBER',
+      minExclusiveZero ? `${fieldName} phải lớn hơn 0` : `${fieldName} phải là số không âm hợp lệ`
+    )
+  }
+  if (num > maxValue) {
+    throw new PostServiceError(
+      422,
+      'VALUE_OUT_OF_RANGE',
+      `${fieldName} vượt quá giới hạn cho phép (tối đa ${maxValue.toLocaleString('vi-VN')})`
+    )
   }
   return new Prisma.Decimal(num.toFixed(2))
 }
+
+function normalizePostingRoles(rawRoles: string[]): Array<'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER' | 'ADMIN'> {
+  const out = new Set<'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER' | 'ADMIN'>()
+  for (const r of rawRoles || []) {
+    const u = String(r || '').trim().toUpperCase()
+    if (u === 'CTV' || u === 'COLLABORATOR') out.add('COLLABORATOR')
+    else if (u === 'LANDLORD' || u === 'TENANT' || u === 'SEEKER' || u === 'ADMIN') out.add(u)
+  }
+  return Array.from(out)
+}
+
+const inFlightCreateKeys = new Set<string>()
 
 function parseAmenities(value: unknown): string[] | undefined {
   if (value === undefined || value === null) return undefined
@@ -161,7 +189,11 @@ function parseAmenities(value: unknown): string[] | undefined {
     .slice(0, 20)
 }
 
-async function assertRoomEligibleForPost(roomId: number, actor: PostActor) {
+async function assertRoomEligibleForPost(
+  roomId: number,
+  actor: PostActor,
+  effectiveRoles?: Array<'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER'>
+) {
   const room = await prisma.room.findUnique({
     where: { id: roomId },
     include: {
@@ -173,18 +205,19 @@ async function assertRoomEligibleForPost(roomId: number, actor: PostActor) {
     throw new PostServiceError(404, 'ROOM_NOT_FOUND', 'Không tìm thấy phòng được liên kết')
   }
 
-  const isAdmin = actor.roles.includes('ADMIN')
-  const isOwner = room.house.ownerId === actor.id
+  const roles = effectiveRoles ?? normalizePostingRoles(actor.roles).filter((r): r is 'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER' => r !== 'ADMIN')
+  // BUSINESS_RULES Section 2: ADMIN never bypasses house ownership or CTV assignment
+  const isOwner = roles.includes('LANDLORD') && room.house.ownerId === actor.id
   let isCollaborator = false
 
-  if (!isAdmin && !isOwner) {
+  if (!isOwner && roles.includes('COLLABORATOR')) {
     const collab = await prisma.houseCollaborator.findFirst({
       where: { userId: actor.id, houseId: room.houseId, status: 'ACTIVE' },
     })
     isCollaborator = Boolean(collab)
   }
 
-  if (!isAdmin && !isOwner && !isCollaborator) {
+  if (!isOwner && !isCollaborator) {
     throw new PostServiceError(403, 'FORBIDDEN', 'Bạn không có quyền đăng tin cho phòng thuộc khu trọ này')
   }
 
@@ -413,8 +446,44 @@ export async function createPost(
     shareScope?: string | null
     rating?: number | string | null
     photos?: string[]
+    roleContext?: string | null
+    requirePhotos?: boolean
   }
 ) {
+  const allRoles = normalizePostingRoles(actor.roles)
+  const nonAdminRoles = allRoles.filter(
+    (r): r is 'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER' => r !== 'ADMIN'
+  )
+
+  if (nonAdminRoles.length === 0) {
+    throw new PostServiceError(
+      403,
+      'ADMIN_CANNOT_CREATE_POST',
+      'Tài khoản Quản trị viên (ADMIN) chỉ thực hiện kiểm duyệt và quản trị hệ thống theo quy tắc nghiệp vụ, không trực tiếp tạo bài đăng.'
+    )
+  }
+
+  let effectiveRoles = nonAdminRoles
+  if (input.roleContext !== undefined && input.roleContext !== null && String(input.roleContext).trim() !== '') {
+    const rawCtx = String(input.roleContext).trim().toUpperCase()
+    const normCtx = rawCtx === 'CTV' ? 'COLLABORATOR' : rawCtx
+    if (normCtx === 'ADMIN') {
+      throw new PostServiceError(
+        403,
+        'ADMIN_CONTEXT_CANNOT_POST',
+        'Bạn đang ở ngữ cảnh Quản trị viên (ADMIN). Vui lòng chuyển sang vai trò Chủ trọ, Cộng tác viên, Khách thuê hoặc Người tìm trọ để đăng tin.'
+      )
+    }
+    if (!nonAdminRoles.includes(normCtx as 'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER')) {
+      throw new PostServiceError(
+        403,
+        'ROLE_CONTEXT_FORBIDDEN',
+        `Tài khoản của bạn không có quyền đăng tin dưới vai trò ${normCtx}`
+      )
+    }
+    effectiveRoles = [normCtx as 'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER']
+  }
+
   const type = String(input.type || '').trim().toUpperCase() as PostType
   if (!POST_TYPES.includes(type)) {
     throw new PostServiceError(400, 'INVALID_POST_TYPE', 'Loại bài đăng phải là FOR_RENT, ROOMMATE hoặc REVIEW')
@@ -427,12 +496,15 @@ export async function createPost(
 
   let content = sanitizePlainText(String(input.content || ''))
   let location = sanitizePlainText(String(input.location || ''))
-  let price = parseOptionalPositiveDecimal(input.price, 'Giá thuê')
-  const depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc')
+  let price = parseOptionalPositiveDecimal(input.price, 'Giá thuê', 1_000_000_000)
+  const depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc', 1_000_000_000)
   const minLeaseMonths = parseOptionalBoundedInt(input.minLeaseMonths, 'Thời hạn thuê tối thiểu (tháng)', 1, 120)
   const noticeDays = parseOptionalBoundedInt(input.noticeDays, 'Số ngày báo trước', 0, 365)
-  let area = parseOptionalPositiveDecimal(input.area, 'Diện tích')
+  let area = parseOptionalPositiveDecimal(input.area, 'Diện tích', 10_000, true)
   const photos = validatePhotoUrls(input.photos)
+  if (input.requirePhotos && photos.length === 0) {
+    throw new PostServiceError(400, 'PHOTOS_REQUIRED', 'Vui lòng tải lên hoặc chọn ít nhất 1 hình ảnh thực tế của phòng')
+  }
   const amenities = parseAmenities(input.amenities)
   const videoUrl = validateVideoUrl(input.videoUrl)
   const { contactName, contactPhone } = parseContactFields(input.contactName, input.contactPhone)
@@ -448,21 +520,29 @@ export async function createPost(
     if (!Number.isInteger(parsedRoomId) || parsedRoomId <= 0) {
       throw new PostServiceError(400, 'INVALID_ROOM_ID', 'Mã phòng không hợp lệ')
     }
-    const room = await assertRoomEligibleForPost(parsedRoomId, actor)
+    const room = await assertRoomEligibleForPost(parsedRoomId, actor, effectiveRoles)
     linkedRoomId = room.id
     if (price === null) price = new Prisma.Decimal(Number(room.monthlyRent).toFixed(2))
     if (area === null && room.area !== null) area = new Prisma.Decimal(Number(room.area).toFixed(2))
     if (!location) location = room.house.address
   }
 
-  // Type-specific rules
+  // Type-specific rules (BUSINESS_RULES Section 2 & 5)
   let rating: number | null = null
   let moderationStatus: ModerationStatus = 'APPROVED'
 
   if (type === 'FOR_RENT') {
-    const canPostForRent = actor.roles.some((r) => ['LANDLORD', 'COLLABORATOR', 'CTV', 'ADMIN'].includes(r))
+    const canPostForRent = effectiveRoles.some((r) => r === 'LANDLORD' || r === 'COLLABORATOR')
     if (!canPostForRent) {
-      throw new PostServiceError(403, 'FORBIDDEN', 'Chỉ Chủ trọ, Cộng tác viên hoặc Quản trị viên mới được đăng bài cho thuê')
+      throw new PostServiceError(403, 'FORBIDDEN', 'Chỉ Chủ trọ hoặc Cộng tác viên được cấp quyền mới được đăng bài cho thuê')
+    }
+    // Pure COLLABORATOR (without LANDLORD role) must link an authorized AVAILABLE room from an ACTIVE partnership
+    if (!effectiveRoles.includes('LANDLORD') && !linkedRoomId) {
+      throw new PostServiceError(
+        403,
+        'CTV_ROOM_REQUIRED',
+        'Cộng tác viên chỉ được đăng tin Cho thuê từ nguồn phòng trống đã được Chủ trọ cấp quyền hợp tác'
+      )
     }
     if (price === null || price.lte(0)) {
       throw new PostServiceError(400, 'PRICE_REQUIRED', 'Bài FOR_RENT bắt buộc có giá thuê lớn hơn 0')
@@ -499,51 +579,84 @@ export async function createPost(
     moderationStatus = 'PENDING_REVIEW'
   }
 
-  const created = await prisma.post.create({
-    data: {
-      authorId: actor.id,
-      roomId: linkedRoomId,
-      type,
-      title,
-      content,
-      price,
-      depositAmount,
-      minLeaseMonths,
-      noticeDays,
-      area,
-      location,
-      latitude:
-        input.latitude !== undefined && input.latitude !== null && input.latitude !== ''
-          ? Number(input.latitude)
-          : null,
-      longitude:
-        input.longitude !== undefined && input.longitude !== null && input.longitude !== ''
-          ? Number(input.longitude)
-          : null,
-      blurLocation: input.blurLocation !== undefined ? Boolean(input.blurLocation) : true,
-      roomType,
-      amenities: amenities && amenities.length > 0 ? amenities : Prisma.JsonNull,
-      videoUrl,
-      contactName,
-      contactPhone,
-      shareScope,
-      rating,
-      status: 'DRAFT', // US-081 AC: starts in DRAFT
-      moderationStatus,
-      photos: photos.length > 0
-        ? {
-            create: photos.map((url, idx) => ({ url, sortOrder: idx })),
-          }
-        : undefined,
-    },
-    include: PUBLIC_POST_INCLUDE,
-  })
+  // Anti-duplicate guard against double-clicking or concurrent identical submissions
+  const dedupeKey = `${actor.id}:${type}:${title.toLowerCase()}:${location.toLowerCase()}`
+  if (inFlightCreateKeys.has(dedupeKey)) {
+    throw new PostServiceError(
+      409,
+      'DUPLICATE_POST_SUBMISSION',
+      'Yêu cầu đăng tin đang được xử lý, vui lòng không bấm lặp lại'
+    )
+  }
 
-  return serializePost(created, {
-    likedIds: new Set(),
-    savedIds: new Set(),
-    includePrivateContact: true,
-  })
+  inFlightCreateKeys.add(dedupeKey)
+  try {
+    const recentDup = await prisma.post.findFirst({
+      where: {
+        authorId: actor.id,
+        type,
+        title,
+        location,
+        createdAt: { gte: new Date(Date.now() - 30_000) },
+      },
+      select: { id: true },
+    })
+    if (recentDup) {
+      throw new PostServiceError(
+        409,
+        'DUPLICATE_POST_SUBMISSION',
+        'Tin đăng cùng tiêu đề và địa chỉ vừa được tạo. Hệ thống đã chặn tạo tin trùng lặp.'
+      )
+    }
+
+    const created = await prisma.post.create({
+      data: {
+        authorId: actor.id,
+        roomId: linkedRoomId,
+        type,
+        title,
+        content,
+        price,
+        depositAmount,
+        minLeaseMonths,
+        noticeDays,
+        area,
+        location,
+        latitude:
+          input.latitude !== undefined && input.latitude !== null && input.latitude !== ''
+            ? Number(input.latitude)
+            : null,
+        longitude:
+          input.longitude !== undefined && input.longitude !== null && input.longitude !== ''
+            ? Number(input.longitude)
+            : null,
+        blurLocation: input.blurLocation !== undefined ? Boolean(input.blurLocation) : true,
+        roomType,
+        amenities: amenities && amenities.length > 0 ? amenities : Prisma.JsonNull,
+        videoUrl,
+        contactName,
+        contactPhone,
+        shareScope,
+        rating,
+        status: 'DRAFT', // US-081 AC: starts in DRAFT
+        moderationStatus,
+        photos: photos.length > 0
+          ? {
+              create: photos.map((url, idx) => ({ url, sortOrder: idx })),
+            }
+          : undefined,
+      },
+      include: PUBLIC_POST_INCLUDE,
+    })
+
+    return serializePost(created, {
+      likedIds: new Set(),
+      savedIds: new Set(),
+      includePrivateContact: true,
+    })
+  } finally {
+    inFlightCreateKeys.delete(dedupeKey)
+  }
 }
 
 /**
@@ -613,7 +726,7 @@ export async function updatePost(
   }
 
   if (input.price !== undefined) {
-    const price = parseOptionalPositiveDecimal(input.price, 'Giá thuê')
+    const price = parseOptionalPositiveDecimal(input.price, 'Giá thuê', 1_000_000_000)
     if (existing.type === 'FOR_RENT' && (price === null || price.lte(0))) {
       throw new PostServiceError(400, 'PRICE_REQUIRED', 'Bài FOR_RENT bắt buộc có giá thuê lớn hơn 0')
     }
@@ -621,11 +734,11 @@ export async function updatePost(
   }
 
   if (input.area !== undefined) {
-    updateData.area = parseOptionalPositiveDecimal(input.area, 'Diện tích')
+    updateData.area = parseOptionalPositiveDecimal(input.area, 'Diện tích', 10_000, true)
   }
 
   if (input.depositAmount !== undefined) {
-    updateData.depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc')
+    updateData.depositAmount = parseOptionalPositiveDecimal(input.depositAmount, 'Tiền đặt cọc', 1_000_000_000)
   }
 
   if (input.minLeaseMonths !== undefined) {
@@ -706,12 +819,15 @@ export async function updatePost(
  * Publish a DRAFT/HIDDEN post (re-validating linked room eligibility).
  */
 export async function publishPost(actor: PostActor, postId: number) {
-  const existing = await prisma.post.findUnique({ where: { id: postId } })
+  const existing = await prisma.post.findUnique({
+    where: { id: postId },
+    include: PUBLIC_POST_INCLUDE,
+  })
   if (!existing) {
     throw new PostServiceError(404, 'POST_NOT_FOUND', 'Không tìm thấy bài đăng')
   }
-  const isAdmin = actor.roles.includes('ADMIN')
-  if (existing.authorId !== actor.id && !isAdmin) {
+  // BUSINESS_RULES Section 2: Only the author publishes their own post (ADMIN moderates via /moderate, never bypasses author ownership)
+  if (existing.authorId !== actor.id) {
     throw new PostServiceError(403, 'FORBIDDEN', 'Chỉ tác giả mới có quyền xuất bản bài đăng này')
   }
   if (existing.status === 'CLOSED') {
@@ -720,13 +836,25 @@ export async function publishPost(actor: PostActor, postId: number) {
   if (existing.roomId) {
     await assertRoomEligibleForPost(existing.roomId, actor)
   }
+  // Idempotent publish when user clicks Publish twice
+  if (existing.status === 'PUBLISHED') {
+    return serializePost(existing, {
+      likedIds: new Set(),
+      savedIds: new Set(),
+      includePrivateContact: true,
+    })
+  }
 
   const updated = await prisma.post.update({
     where: { id: postId },
     data: { status: 'PUBLISHED' },
     include: PUBLIC_POST_INCLUDE,
   })
-  return serializePost(updated)
+  return serializePost(updated, {
+    likedIds: new Set(),
+    savedIds: new Set(),
+    includePrivateContact: true,
+  })
 }
 
 /**
@@ -1668,24 +1796,39 @@ export async function reportPost(
 /**
  * Helper for landlord/CTV create-post form: list eligible AVAILABLE & non-hidden rooms the user can post.
  */
-export async function listEligibleRoomsForPosting(actor: PostActor) {
-  const isAdmin = actor.roles.includes('ADMIN')
+export async function listEligibleRoomsForPosting(actor: PostActor, roleContext?: string) {
+  const allRoles = normalizePostingRoles(actor.roles)
+  let nonAdminRoles = allRoles.filter(
+    (r): r is 'LANDLORD' | 'COLLABORATOR' | 'TENANT' | 'SEEKER' => r !== 'ADMIN'
+  )
+
+  if (roleContext) {
+    const normCtx = roleContext.trim().toUpperCase() === 'CTV' ? 'COLLABORATOR' : roleContext.trim().toUpperCase()
+    if (normCtx === 'ADMIN') return []
+    nonAdminRoles = nonAdminRoles.filter((r) => r === normCtx)
+  }
+
+  const houseConditions: Prisma.HouseWhereInput[] = []
+  if (nonAdminRoles.includes('LANDLORD')) {
+    houseConditions.push({ ownerId: actor.id })
+  }
+  if (nonAdminRoles.includes('COLLABORATOR')) {
+    houseConditions.push({ collaborators: { some: { userId: actor.id, status: 'ACTIVE' } } })
+  }
+
+  if (houseConditions.length === 0) {
+    return []
+  }
+
   const where: Prisma.RoomWhereInput = {
     isHidden: false,
     status: 'AVAILABLE',
-    house: { status: 'ACTIVE', isDemo: false },
     contracts: { none: { status: 'ACTIVE' } },
-  }
-
-  if (!isAdmin) {
-    where.house = {
+    house: {
       status: 'ACTIVE',
       isDemo: false,
-      OR: [
-        { ownerId: actor.id },
-        { collaborators: { some: { userId: actor.id, status: 'ACTIVE' } } },
-      ],
-    }
+      OR: houseConditions,
+    },
   }
 
   const rooms = await prisma.room.findMany({

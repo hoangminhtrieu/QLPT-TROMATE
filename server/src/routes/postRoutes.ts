@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response, Router } from 'express'
 import jwt from 'jsonwebtoken'
-import { PrismaClient } from '@prisma/client'
+import { Prisma, PrismaClient } from '@prisma/client'
 import { authMiddleware, AuthRequest } from '../middleware/authMiddleware.js'
 import {
   createComment,
@@ -78,6 +78,20 @@ function handleError(res: Response, err: unknown) {
       success: false,
       error: { code: err.code, message: err.message },
     })
+  }
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'DUPLICATE_RECORD', message: 'Dữ liệu bài đăng bị trùng lặp' },
+      })
+    }
+    if (err.code === 'P2000' || err.code === 'P2003') {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'UNPROCESSABLE_DATA', message: 'Dữ liệu vượt quá độ dài hoặc tham chiếu không hợp lệ' },
+      })
+    }
   }
   console.error('Post route error:', err)
   return res.status(500).json({
@@ -188,7 +202,8 @@ router.get('/saved', authMiddleware, async (req: Request, res: Response) => {
 router.get('/eligible-rooms', authMiddleware, async (req: Request, res: Response) => {
   try {
     const user = (req as AuthRequest).user!
-    const items = await listEligibleRoomsForPosting(user)
+    const roleContext = typeof req.query.roleContext === 'string' ? req.query.roleContext : undefined
+    const items = await listEligibleRoomsForPosting(user, roleContext)
     return res.json({ success: true, data: { items } })
   } catch (err) {
     return handleError(res, err)

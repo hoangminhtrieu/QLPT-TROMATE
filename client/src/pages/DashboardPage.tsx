@@ -331,12 +331,19 @@ export default function DashboardPage() {
               </div>
 
               <div className="flex flex-wrap gap-2.5">
-                {['LANDLORD', 'COLLABORATOR', 'ADMIN'].includes(activeRole) ? (
+                {['LANDLORD', 'COLLABORATOR'].includes(activeRole) ? (
                   <Button
                     onClick={() => navigate('/account/post-new')}
                     className="!bg-cyan-500 hover:!bg-cyan-400 !text-[#091A2B] font-bold"
                   >
                     + Đăng tin mới
+                  </Button>
+                ) : activeRole === 'ADMIN' ? (
+                  <Button
+                    onClick={() => navigate('/admin/moderation')}
+                    className="!bg-cyan-500 hover:!bg-cyan-400 !text-[#091A2B] font-bold"
+                  >
+                    Hàng đợi kiểm duyệt
                   </Button>
                 ) : (
                   <Button

@@ -192,7 +192,6 @@ export function buildAccountSidebarGroups(
         { label: 'Thu thập & Kiểm duyệt nguồn tin', to: '/admin/listing-imports', icon: <SearchIcon className="w-4 h-4" /> },
         { label: 'Người dùng & Đa vai trò', to: '/admin/users', icon: <UsersIcon className="w-4 h-4" /> },
         { label: 'Nhật ký Audit hệ thống', to: '/admin/audit-logs', icon: <BarChartIcon className="w-4 h-4" /> },
-        { label: 'Tất cả tin đăng của tôi', to: '/account/posts', icon: <FileTextIcon className="w-4 h-4" /> },
       ],
     })
   } else {
@@ -236,7 +235,8 @@ export default function Sidebar({
   const currentRoleKey = (activeRole || role.toUpperCase()) as AccountRole
   const roleInfo = ROLE_META[currentRoleKey] || ROLE_META.SEEKER
   const groups = buildAccountSidebarGroups(normalized, unreadNotifications)
-  const canPostListing = ['landlord', 'collaborator', 'ctv', 'admin'].includes(normalized)
+  const canPostListing = ['landlord', 'collaborator', 'ctv'].includes(normalized)
+  const isAdminContext = normalized === 'admin'
 
   const renderPanelContent = (isMobileDrawer: boolean) => (
     <div
@@ -362,6 +362,15 @@ export default function Sidebar({
               >
                 <KeyIcon className="w-3.5 h-3.5" />
                 <span>Đăng tin mới</span>
+              </Link>
+            ) : isAdminContext ? (
+              <Link
+                to="/admin/moderation"
+                onClick={onCloseMobile}
+                className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#091A2B] font-bold text-xs py-2 px-3 transition-colors shadow-sm"
+              >
+                <ShieldCheckIcon className="w-3.5 h-3.5" />
+                <span>Hàng đợi kiểm duyệt</span>
               </Link>
             ) : (
               <Link

@@ -145,12 +145,14 @@ export default function AccountPostsPage() {
               Quản lý toàn bộ tin đăng thuộc tài khoản của bạn, chỉnh sửa qua Wizard 6 bước và theo dõi lượt tương tác thực tế.
             </p>
           </div>
-          <Button onClick={() => navigate('/account/post-new')}>
-            <span className="inline-flex items-center gap-1.5">
-              <KeyIcon className="w-4 h-4" />
-              <span>Đăng tin mới (Wizard)</span>
-            </span>
-          </Button>
+          {auth.activeRole !== 'ADMIN' && roles.some((r) => r !== 'ADMIN') && (
+            <Button onClick={() => navigate('/account/post-new')}>
+              <span className="inline-flex items-center gap-1.5">
+                <KeyIcon className="w-4 h-4" />
+                <span>Đăng tin mới (Wizard)</span>
+              </span>
+            </Button>
+          )}
         </div>
 
         {error && <ErrorMessage message={error} />}

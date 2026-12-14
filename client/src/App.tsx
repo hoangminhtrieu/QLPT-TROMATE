@@ -116,7 +116,7 @@ function App() {
           <Route
             path="/account/membership"
             element={
-              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR', 'ADMIN']}>
+              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR']}>
                 <AccountMembershipPage />
               </ProtectedRoute>
             }
@@ -124,7 +124,7 @@ function App() {
           <Route
             path="/account/wallet"
             element={
-              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR', 'ADMIN']}>
+              <ProtectedRoute requiredRole={['LANDLORD', 'COLLABORATOR']}>
                 <AccountWalletPage />
               </ProtectedRoute>
             }

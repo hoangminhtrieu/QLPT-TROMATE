@@ -177,56 +177,87 @@ describe('Complete Multi-Role Account Center API & RBAC Integration', () => {
     expect(audit).toBeTruthy()
   })
 
-  it('allows COLLABORATOR to create FOR_RENT Wizard post with videoUrl while keeping contactPhone private', async () => {
-    // Reject unsafe video URL
-    const badVideo = await api(
-      '/api/v1/posts',
-      'POST',
-      {
-        type: 'FOR_RENT',
-        title: 'Phòng Studio Quận 7 kiểm thử video',
-        price: 4300000,
-        location: 'Phường Tân Phong, Quận 7, TP.HCM',
-        videoUrl: 'javascript:alert(1)',
+  it('allows authorized COLLABORATOR to create FOR_RENT Wizard post with videoUrl while keeping contactPhone private', async () => {
+    const ctvHouse = await prisma.house.create({
+      data: {
+        ownerId: landlord.id,
+        name: `Khu trọ CTV ${prefix}`,
+        address: 'Phường Tân Phong, Quận 7, TP.HCM',
+        status: 'ACTIVE',
       },
-      collaborator.token
-    )
-    expect(badVideo.status).toBe(400)
-    expect(badVideo.body.error.code).toBe('INVALID_VIDEO_URL')
-
-    // Valid COLLABORATOR FOR_RENT post with YouTube videoUrl & contact fields
-    const created = await api(
-      '/api/v1/posts',
-      'POST',
-      {
-        type: 'FOR_RENT',
-        title: 'Studio ban công Quận 7 đăng từ Wizard CTV',
-        content: 'Phòng thoáng mát 26m2 đầy đủ nội thất, giờ giấc tự do.',
-        price: 4300000,
+    })
+    const ctvRoom = await prisma.room.create({
+      data: {
+        houseId: ctvHouse.id,
+        roomNumber: 'CTV-101',
+        monthlyRent: 4300000,
         area: 26,
-        location: 'Phường Tân Phong, Quận 7, TP.HCM',
-        videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        contactName: 'CTV Nguyễn Gia Sinh',
-        contactPhone: '0912345678',
-        photos: ['/images/room-studio.jpg'],
+        status: 'AVAILABLE',
+        isHidden: false,
       },
-      collaborator.token
-    )
-    expect(created.status).toBe(201)
-    createdPostIds.push(created.body.data.id)
-    expect(created.body.data.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-    expect(created.body.data.contactPhone).toBe('0912345678')
+    })
+    await prisma.houseCollaborator.create({
+      data: { userId: collaborator.id, houseId: ctvHouse.id, status: 'ACTIVE' },
+    })
 
-    // Publish post
-    const pub = await api(`/api/v1/posts/${created.body.data.id}/publish`, 'POST', undefined, collaborator.token)
-    expect(pub.status).toBe(200)
+    try {
+      // Reject unsafe video URL
+      const badVideo = await api(
+        '/api/v1/posts',
+        'POST',
+        {
+          type: 'FOR_RENT',
+          roomId: ctvRoom.id,
+          title: 'Phòng Studio Quận 7 kiểm thử video',
+          price: 4300000,
+          location: 'Phường Tân Phong, Quận 7, TP.HCM',
+          videoUrl: 'javascript:alert(1)',
+        },
+        collaborator.token
+      )
+      expect(badVideo.status).toBe(400)
+      expect(badVideo.body.error.code).toBe('INVALID_VIDEO_URL')
 
-    // Public anonymous viewer sees videoUrl & contactName, NEVER raw contactPhone
-    const publicDetail = await api(`/api/v1/posts/${created.body.data.id}`, 'GET')
-    expect(publicDetail.status).toBe(200)
-    expect(publicDetail.body.data.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-    expect(publicDetail.body.data.contactName).toBe('CTV Nguyễn Gia Sinh')
-    expect(publicDetail.body.data.contactPhone).toBeNull()
+      // Valid authorized COLLABORATOR FOR_RENT post with YouTube videoUrl & contact fields
+      const created = await api(
+        '/api/v1/posts',
+        'POST',
+        {
+          type: 'FOR_RENT',
+          roomId: ctvRoom.id,
+          title: 'Studio ban công Quận 7 đăng từ Wizard CTV',
+          content: 'Phòng thoáng mát 26m2 đầy đủ nội thất, giờ giấc tự do.',
+          price: 4300000,
+          area: 26,
+          location: 'Phường Tân Phong, Quận 7, TP.HCM',
+          videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          contactName: 'CTV Nguyễn Gia Sinh',
+          contactPhone: '0912345678',
+          photos: ['/images/room-studio.jpg'],
+        },
+        collaborator.token
+      )
+      expect(created.status).toBe(201)
+      createdPostIds.push(created.body.data.id)
+      expect(created.body.data.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+      expect(created.body.data.contactPhone).toBe('0912345678')
+
+      // Publish post
+      const pub = await api(`/api/v1/posts/${created.body.data.id}/publish`, 'POST', undefined, collaborator.token)
+      expect(pub.status).toBe(200)
+
+      // Public anonymous viewer sees videoUrl & contactName, NEVER raw contactPhone
+      const publicDetail = await api(`/api/v1/posts/${created.body.data.id}`, 'GET')
+      expect(publicDetail.status).toBe(200)
+      expect(publicDetail.body.data.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+      expect(publicDetail.body.data.contactName).toBe('CTV Nguyễn Gia Sinh')
+      expect(publicDetail.body.data.contactPhone).toBeNull()
+    } finally {
+      await prisma.post.deleteMany({ where: { roomId: ctvRoom.id } })
+      await prisma.houseCollaborator.deleteMany({ where: { houseId: ctvHouse.id } })
+      await prisma.room.deleteMany({ where: { id: ctvRoom.id } })
+      await prisma.house.deleteMany({ where: { id: ctvHouse.id } })
+    }
   })
 
   it('isolates Support Tickets per user and allows only ADMIN to view all & resolve with notification', async () => {

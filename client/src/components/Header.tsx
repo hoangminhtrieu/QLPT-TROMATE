@@ -243,7 +243,7 @@ export default function Header({
           <div className="hidden md:flex items-center gap-2 flex-shrink-0">
             {isAuthenticated ? (
               <>
-                {(role === 'landlord' || role === 'collaborator' || role === 'admin') && (
+                {(role === 'landlord' || role === 'collaborator') && (
                   <Link
                     to="/account/post-new"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#091A2B] text-xs font-bold transition-colors"

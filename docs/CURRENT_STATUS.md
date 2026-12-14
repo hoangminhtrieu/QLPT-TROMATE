@@ -900,3 +900,14 @@ None currently. Project has not started implementation.
   - `/account/wallet`: Giao diện nguyên mẫu Ví dịch vụ đăng tin gắn nhãn `DEMO / PROTOTYPE`, khóa nạp/rút tiền thật, không hiển thị cổng thanh toán chưa tích hợp như đang hoạt động, và tách biệt rõ với **Thanh toán tiền thuê nhà VietQR (`/payments`)**.
 - **Kiểm thử tổng thể:** Server **326/326 PASS** (38 file trên DB `3307`, gồm `accountCenter.test.ts` **5/5 PASS**), Client **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP Multi-Role E2E **14/14 PASS** (Desktop `1440×940` & Mobile `390×844`, `0` lỗi JS/network). Giữ nguyên số lượng US chính thức (**124 DONE / 1 PARTIAL (`US-040`) / 9 NOT STARTED**).
 
+## Fix Marketplace Post Publish Error & ADMIN/CTV Posting RBAC (2026-12-14)
+
+- **Nguyên nhân gốc & Migration #33 (`20261214132500_widen_post_photo_url_mediumtext`):**
+  - Cột `post_photo.url` trước đây dùng MySQL `TEXT` (tối đa `65.535 bytes` ≈ `48 KB`), trong khi Wizard Bước 3 cho phép tải ảnh base64 tới `1,45 MB`, dẫn tới lỗi tràn cột Prisma `P2000` bị bọc thành `HTTP 500 INTERNAL_ERROR ("Lỗi xử lý bài đăng Marketplace")`. Đã nâng `post_photo.url` lên `MEDIUMTEXT` (`16 MB`) không phá hủy trên cả `tromate_test` (`3307`) và `tromate` (`3306`), đồng thời bổ sung kiểm tra giới hạn số (`DECIMAL(12,2)` / `DECIMAL(8,2)` → `422 VALUE_OUT_OF_RANGE`) và ánh xạ mã lỗi `400 / 401 / 403 / 409 / 422 / 500` rõ ràng.
+- **Siết chặt phân quyền đăng tin theo `BUSINESS_RULES.md` (§2 & §5):**
+  - Tài khoản thuần `ADMIN` không được tạo tin đăng (`403 ADMIN_CANNOT_CREATE_POST`), ẩn nút `+ Đăng tin` trên Header/Sidebar/Dashboard và hiển thị màn hình hướng dẫn sử dụng vai trò `LANDLORD` / `COLLABORATOR` tại `/account/post-new`.
+  - Tài khoản đa vai trò (`ADMIN + LANDLORD/COLLABORATOR`) bắt buộc chuyển sang ngữ cảnh `LANDLORD` hoặc `COLLABORATOR` trước khi đăng tin (`403 ADMIN_CONTEXT_CANNOT_POST` nếu đang ở ngữ cảnh `ADMIN`) và tuyệt đối không dùng quyền `ADMIN` để bỏ qua kiểm tra sở hữu khu trọ hoặc nguồn phòng `HouseCollaborator` (`ACTIVE` + `AVAILABLE` + không ẩn).
+- **Ổn định luồng Wizard 6 bước:** Hiển thị lỗi inline ngay dưới từng trường nhập, giữ dữ liệu khi Quay lại/Tiếp tục, lưu nháp điều hướng sang `/account/posts/:id/edit?saved=draft` bền vững khi F5 tải lại trang, khóa chống bấm đúp hai chiều (`submitLockRef` + `inFlightCreateKeys` + guard chống trùng 30 giây `409 DUPLICATE_POST_SUBMISSION` + `publishPost` idempotent).
+- **Kiểm thử:** `postPublishFix.test.ts` **4/4 PASS**, toàn bộ Server **330/330 PASS** (39 file trên DB `3307`), Client **13/13 PASS**, `lint` (`0` errors) / `typecheck` / `build` PASS, Chrome CDP Browser E2E **9/9 PASS** (`1440×940` Desktop & `390×844` Mobile, `0` lỗi JS/HTTP 500).
+
+
