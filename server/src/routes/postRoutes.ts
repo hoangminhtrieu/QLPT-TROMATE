@@ -26,7 +26,7 @@ import {
   updatePost,
   updatePostStatus,
 } from '../services/postService.js'
-import { estimatePostTrueRent } from '../services/trueRentService.js'
+import { comparePostsTrueRent, estimatePostTrueRent } from '../services/trueRentService.js'
 import {
   confirmPostAvailability,
   getPostTrustPassport,
@@ -228,6 +228,40 @@ router.get('/admin/verification-candidates', authMiddleware, async (req: Request
       page: typeof req.query.page === 'string' ? Number(req.query.page) : undefined,
       limit: typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined,
     })
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+// US-125: Side-by-side TrueRent comparison for up to 3 rooms
+router.get('/truerent/compare', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const viewer = (req as AuthRequest).user
+    const ids = req.query.ids
+    const data = await comparePostsTrueRent(
+      ids,
+      {
+        electricKwh: typeof req.query.electricKwh === 'string' ? req.query.electricKwh : undefined,
+        waterM3: typeof req.query.waterM3 === 'string' ? req.query.waterM3 : undefined,
+        occupants: typeof req.query.occupants === 'string' ? req.query.occupants : undefined,
+        assumedElectricRate: typeof req.query.assumedElectricRate === 'string' ? req.query.assumedElectricRate : undefined,
+        assumedWaterRate: typeof req.query.assumedWaterRate === 'string' ? req.query.assumedWaterRate : undefined,
+        assumedDeposit: typeof req.query.assumedDeposit === 'string' ? req.query.assumedDeposit : undefined,
+      },
+      viewer
+    )
+    return res.json({ success: true, data })
+  } catch (err) {
+    return handleError(res, err)
+  }
+})
+
+router.post('/truerent/compare', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const viewer = (req as AuthRequest).user
+    const body = req.body || {}
+    const data = await comparePostsTrueRent(body.postIds ?? body.ids, body, viewer)
     return res.json({ success: true, data })
   } catch (err) {
     return handleError(res, err)

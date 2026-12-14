@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import ListingCard from '../components/ListingCard'
 import DistrictDiscoverySection from '../components/DistrictDiscoverySection'
 import Skeleton from '../components/Skeleton'
+import TrueRentCompareTray from '../components/TrueRentCompareTray'
 import {
   estimatePostTrueRentApi,
   fetchPublicPosts,
@@ -940,6 +941,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <TrueRentCompareTray />
     </Layout>
   )
 }

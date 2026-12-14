@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Badge from './Badge'
 import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, MapPinIcon, PhotoIcon, ShieldCheckIcon } from './Icons'
 import type { MarketplacePost } from '../services/postApi'
+import { useCompareRooms } from '../services/compareStore'
 
 interface ListingCardProps {
   post: MarketplacePost
@@ -38,6 +39,8 @@ export default function ListingCard({
   const safeIdx = photoIdx < photos.length ? photoIdx : 0
   const cover = photos[safeIdx]?.url || '/images/hero-residence.jpg'
   const meta = TYPE_META[post.type] || { label: post.type, variant: 'cyan' as const }
+  const { isSelected: isComparing, toggle: toggleCompare } = useCompareRooms()
+  const inCompare = post.type === 'FOR_RENT' && isComparing(post.id)
 
   function handleStepPhoto(e: MouseEvent, delta: number) {
     e.preventDefault()
@@ -266,7 +269,30 @@ export default function ListingCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {post.type === 'FOR_RENT' && (
+              <button
+                type="button"
+                data-testid={`compare-toggle-${post.id}`}
+                onClick={() =>
+                  toggleCompare({
+                    id: post.id,
+                    title: post.title,
+                    price: post.price,
+                    area: post.area,
+                    location: post.location,
+                    coverUrl: photos[0]?.url || '/images/hero-residence.jpg',
+                  })
+                }
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${
+                  inCompare
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-slate-200 text-slate-600 hover:border-cyan-300 hover:text-cyan-800'
+                }`}
+              >
+                <span>{inCompare ? '✓ Đang so sánh' : '+ So sánh'}</span>
+              </button>
+            )}
             {onToggleSave && (
               <button
                 type="button"

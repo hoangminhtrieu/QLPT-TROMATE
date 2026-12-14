@@ -12,6 +12,8 @@ import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
 import TrueRentTransparencyPanel from '../components/TrueRentTransparencyPanel'
 import TrustPassportPanel from '../components/TrustPassportPanel'
+import TrueRentCompareTray from '../components/TrueRentCompareTray'
+import { MAX_COMPARE_ROOMS, useCompareRooms } from '../services/compareStore'
 import {
   BookmarkIcon,
   BuildingIcon,
@@ -84,6 +86,7 @@ export default function PostDetailPage() {
   const postId = Number(id)
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { items: compareItems, isSelected: isInCompare, toggle: toggleCompare } = useCompareRooms()
 
   const [post, setPost] = useState<MarketplacePost | null>(null)
   const [comments, setComments] = useState<PostComment[]>([])
@@ -1133,14 +1136,39 @@ export default function PostDetailPage() {
                         )}
                       </p>
                       {post.type === 'FOR_RENT' && (
-                        <a
-                          href="#truerent-section"
-                          className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white transition-colors"
-                        >
-                          <ReceiptIcon className="w-3.5 h-3.5" />
-                          <span>Xem dự toán tổng chi phí TrueRent</span>
-                          <ChevronRightIcon className="w-3.5 h-3.5" />
-                        </a>
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <a
+                            href="#truerent-section"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-white transition-colors"
+                          >
+                            <ReceiptIcon className="w-3.5 h-3.5" />
+                            <span>Xem dự toán tổng chi phí TrueRent</span>
+                            <ChevronRightIcon className="w-3.5 h-3.5" />
+                          </a>
+                          <button
+                            type="button"
+                            data-testid="detail-compare-toggle"
+                            onClick={() =>
+                              toggleCompare({
+                                id: post.id,
+                                title: post.title,
+                                price: post.price,
+                                area: post.area,
+                                location: post.location,
+                                coverUrl: photos[0]?.url || '/images/hero-residence.jpg',
+                              })
+                            }
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition-colors ${
+                              isInCompare(post.id)
+                                ? 'bg-emerald-400/20 border-emerald-300 text-emerald-100'
+                                : 'bg-white/10 border-white/25 text-cyan-200 hover:bg-white/20'
+                            }`}
+                          >
+                            {isInCompare(post.id)
+                              ? `✓ Đang so sánh (${compareItems.length}/${MAX_COMPARE_ROOMS})`
+                              : `+ So sánh phòng (${compareItems.length}/${MAX_COMPARE_ROOMS})`}
+                          </button>
+                        </div>
                       )}
                     </div>
 
@@ -1623,6 +1651,7 @@ export default function PostDetailPage() {
           </ModalDialog>
         )}
       </div>
+      <TrueRentCompareTray />
     </Layout>
   )
 }

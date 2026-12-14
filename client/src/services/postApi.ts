@@ -530,3 +530,86 @@ export async function fetchAdminVerificationCandidatesApi(params?: {
   }>('/api/v1/posts/admin/verification-candidates', { params })
   return res.data.data
 }
+
+export interface TrueRentComparisonRoom {
+  postId: number
+  title: string
+  location: string
+  area: number | null
+  roomType: string
+  amenities: string[]
+  coverUrl: string
+  isDemo: boolean
+  trustSummary: CompactTrustSummary | null
+  costs: {
+    monthlyRent: number
+    rentSourceLabel: string
+    electricAmount: number
+    electricUnitPrice: number
+    electricFormula: string
+    electricSource: string
+    waterAmount: number
+    waterUnitPrice: number
+    waterUnit: string
+    waterFormula: string
+    waterSource: string
+    serviceFeesTotal: number
+    serviceLines: Array<{ label: string; formula: string; amount: number }>
+    depositAmount: number
+    depositFormula: string
+    depositSource: string
+    recurringMonthlyTotal: number
+    firstMonthTotal: number
+  }
+  leaseTerms: {
+    minLeaseMonths: number | null
+    noticeDays: number | null
+    roomCapacity: number | null
+  }
+  disclosure: {
+    completenessPercent: number
+    providedCount: number
+    missingCount: number
+    missingLabels: string[]
+  }
+  contractSync: {
+    isLinkedToRoom: boolean
+    roomStatus: string | null
+    hasActiveContract: boolean
+    isAvailableToRent: boolean
+    summaryLabel: string
+  }
+  warnings: string[]
+}
+
+export interface TrueRentComparisonResponse {
+  maxCompareRooms: number
+  isEstimateOnly: boolean
+  disclaimer: string
+  sharedInputs: {
+    electricKwh: number
+    waterM3: number
+    occupants: number
+  }
+  highlights: {
+    lowestRecurringPostId: number
+    lowestFirstMonthPostId: number
+    mostTransparentPostId: number
+    recurringSpread: number
+    firstMonthSpread: number
+  }
+  rooms: TrueRentComparisonRoom[]
+}
+
+export async function comparePostsTrueRentApi(payload: {
+  postIds: number[]
+  electricKwh?: number
+  waterM3?: number
+  occupants?: number
+  assumedElectricRate?: number | null
+  assumedWaterRate?: number | null
+  assumedDeposit?: number | null
+}) {
+  const res = await axios.post<{ data: TrueRentComparisonResponse }>('/api/v1/posts/truerent/compare', payload)
+  return res.data.data
+}

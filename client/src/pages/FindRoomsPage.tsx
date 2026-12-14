@@ -10,6 +10,7 @@ import ListingCard from '../components/ListingCard'
 import ModalDialog from '../components/ModalDialog'
 import Skeleton from '../components/Skeleton'
 import SplitViewMap from '../components/SplitViewMap'
+import TrueRentCompareTray from '../components/TrueRentCompareTray'
 import { ChevronLeftIcon, ChevronRightIcon, GridIcon, MapPinIcon, SearchIcon } from '../components/Icons'
 import Layout from '../components/Layout'
 import { useAuth } from '../services/authContext'
@@ -1052,6 +1053,7 @@ export default function FindRoomsPage() {
           </ModalDialog>
         )}
       </div>
+      <TrueRentCompareTray />
     </Layout>
   )
 }

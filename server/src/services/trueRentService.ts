@@ -3,6 +3,7 @@ import { prisma } from '../index.js'
 import { isDemoModeEnabled } from '../utils/demoMode.js'
 import { dec, lineAmount, plainMoney, roundQuantity, roundVnd, sumMoney } from '../utils/money.js'
 import { PostActor, PostServiceError } from './postService.js'
+import { buildBatchTrustSummaries } from './trustPassportService.js'
 
 export interface TrueRentEstimateInput {
   electricKwh?: number | string
@@ -659,5 +660,206 @@ export async function estimatePostTrueRent(
     },
     preDepositChecklist,
     contractSync,
+  })
+}
+
+export const MAX_COMPARE_ROOMS = 3
+
+/**
+ * US-125: Side-by-side TrueRent comparison for up to 3 rooms.
+ * Reuses estimatePostTrueRent directly without modifying any approved billing formula.
+ */
+export async function comparePostsTrueRent(
+  postIdsInput: unknown,
+  input: TrueRentEstimateInput = {},
+  viewer?: PostActor
+) {
+  let rawList: unknown[] = []
+  if (Array.isArray(postIdsInput)) {
+    rawList = postIdsInput
+  } else if (typeof postIdsInput === 'string') {
+    rawList = postIdsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  }
+
+  if (rawList.length === 0) {
+    throw new PostServiceError(400, 'COMPARE_IDS_REQUIRED', 'Vui lòng chọn ít nhất 1 phòng để so sánh chi phí TrueRent')
+  }
+
+  const dedupedIds: number[] = []
+  for (const item of rawList) {
+    const id = Number(item)
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new PostServiceError(400, 'INVALID_COMPARE_ID', 'Mã tin đăng so sánh phải là số nguyên dương hợp lệ')
+    }
+    if (!dedupedIds.includes(id)) {
+      dedupedIds.push(id)
+    }
+  }
+
+  if (dedupedIds.length > MAX_COMPARE_ROOMS) {
+    throw new PostServiceError(
+      400,
+      'COMPARE_LIMIT_EXCEEDED',
+      `Chỉ được chọn tối đa ${MAX_COMPARE_ROOMS} phòng để so sánh chi phí TrueRent cùng lúc`
+    )
+  }
+
+  const postsMeta = await prisma.post.findMany({
+    where: { id: { in: dedupedIds } },
+    select: {
+      id: true,
+      type: true,
+      title: true,
+      location: true,
+      area: true,
+      roomType: true,
+      amenities: true,
+      isDemo: true,
+      needsUpdate: true,
+      needsUpdateReason: true,
+      statusConfirmedAt: true,
+      statusConfirmedSource: true,
+      syncSnapshot: true,
+      referralCode: true,
+      roomId: true,
+      createdAt: true,
+      updatedAt: true,
+      photos: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
+    },
+  })
+
+  const metaById = new Map(postsMeta.map((p) => [p.id, p]))
+  for (const id of dedupedIds) {
+    const meta = metaById.get(id)
+    if (!meta) {
+      throw new PostServiceError(404, 'POST_NOT_FOUND', `Không tìm thấy bài đăng #${id}`)
+    }
+    if (meta.type !== 'FOR_RENT') {
+      throw new PostServiceError(
+        400,
+        'COMPARE_ONLY_FOR_RENT',
+        `Chỉ hỗ trợ so sánh chi phí TrueRent cho tin Cho thuê phòng (#${id} là tin ${meta.type})`
+      )
+    }
+  }
+
+  const [estimates, trustMap] = await Promise.all([
+    Promise.all(dedupedIds.map((id) => estimatePostTrueRent(id, input, viewer))),
+    buildBatchTrustSummaries(postsMeta),
+  ])
+
+  const rooms = dedupedIds.map((id, idx) => {
+    const meta = metaById.get(id)!
+    const est = estimates[idx]
+    const rentLine = est.recurringLines.find((l) => l.code === 'RENT')
+    const electricLine = est.recurringLines.find((l) => l.code === 'ELECTRIC')
+    const waterLine = est.recurringLines.find((l) => l.code === 'WATER')
+    const serviceLines = est.recurringLines.filter((l) => l.code === 'SERVICE')
+    const serviceFeesTotal = Number(sumMoney(serviceLines.map((s) => dec(s.amount))))
+
+    return {
+      postId: id,
+      title: meta.title,
+      location: meta.location,
+      area: meta.area !== null ? Number(meta.area) : null,
+      roomType: meta.roomType || 'Phòng trọ',
+      amenities: Array.isArray(meta.amenities) ? (meta.amenities as string[]) : [],
+      coverUrl: meta.photos[0]?.url || '/images/hero-residence.jpg',
+      isDemo: Boolean(meta.isDemo),
+      trustSummary: trustMap.get(id) ?? null,
+      costs: {
+        monthlyRent: rentLine?.amount ?? 0,
+        rentSourceLabel: rentLine?.sourceLabel ?? 'Chưa công bố',
+        electricAmount: electricLine?.amount ?? 0,
+        electricUnitPrice: electricLine?.unitPrice ?? 0,
+        electricFormula: electricLine?.formula ?? '',
+        electricSource: electricLine?.source ?? 'UNDISCLOSED',
+        waterAmount: waterLine?.amount ?? 0,
+        waterUnitPrice: waterLine?.unitPrice ?? 0,
+        waterUnit: waterLine?.unit ?? 'm³',
+        waterFormula: waterLine?.formula ?? '',
+        waterSource: waterLine?.source ?? 'UNDISCLOSED',
+        serviceFeesTotal,
+        serviceLines: serviceLines.map((s) => ({
+          label: s.label,
+          formula: s.formula,
+          amount: s.amount,
+        })),
+        depositAmount: est.depositLine.amount,
+        depositFormula: est.depositLine.formula,
+        depositSource: est.depositLine.source,
+        recurringMonthlyTotal: est.totals.recurringMonthlyTotal,
+        firstMonthTotal: est.totals.firstMonthTotal,
+      },
+      leaseTerms: {
+        minLeaseMonths: est.configuredRates.minLeaseMonths,
+        noticeDays: est.configuredRates.noticeDays,
+        roomCapacity: est.configuredRates.roomCapacity,
+      },
+      disclosure: {
+        completenessPercent: est.disclosure.completenessPercent,
+        providedCount: est.disclosure.providedCount,
+        missingCount: est.disclosure.missingCount,
+        missingLabels: est.disclosure.missingItems.map((m) => m.label),
+      },
+      contractSync: est.contractSync,
+      warnings: est.warnings,
+    }
+  })
+
+  // Compute comparison highlights using Decimal arithmetic.
+  // For lowestFirstMonthPostId, prefer rooms with a known/assumed deposit so hiding deposit (0 đ UNDISCLOSED) is never rewarded.
+  const firstMonthPool = rooms.filter((r) => r.costs.depositSource !== 'UNDISCLOSED')
+  const effectiveFirstPool = firstMonthPool.length > 0 ? firstMonthPool : rooms
+
+  let lowestRecurringPostId = rooms[0].postId
+  let lowestFirstMonthPostId = effectiveFirstPool[0].postId
+  let mostTransparentPostId = rooms[0].postId
+  let minRec = dec(rooms[0].costs.recurringMonthlyTotal)
+  let maxRec = dec(rooms[0].costs.recurringMonthlyTotal)
+  let minFirst = dec(effectiveFirstPool[0].costs.firstMonthTotal)
+  let maxFirst = dec(rooms[0].costs.firstMonthTotal)
+  let bestDisclosure = rooms[0].disclosure.completenessPercent
+
+  for (const r of rooms) {
+    const rec = dec(r.costs.recurringMonthlyTotal)
+    const fst = dec(r.costs.firstMonthTotal)
+    if (rec.lt(minRec)) {
+      minRec = rec
+      lowestRecurringPostId = r.postId
+    }
+    if (rec.gt(maxRec)) maxRec = rec
+    if (fst.gt(maxFirst)) maxFirst = fst
+
+    if (r.disclosure.completenessPercent > bestDisclosure) {
+      bestDisclosure = r.disclosure.completenessPercent
+      mostTransparentPostId = r.postId
+    }
+  }
+
+  for (const r of effectiveFirstPool) {
+    const fst = dec(r.costs.firstMonthTotal)
+    if (fst.lt(minFirst)) {
+      minFirst = fst
+      lowestFirstMonthPostId = r.postId
+    }
+  }
+
+  return plainMoney({
+    maxCompareRooms: MAX_COMPARE_ROOMS,
+    isEstimateOnly: true,
+    disclaimer: estimates[0].disclaimer,
+    sharedInputs: estimates[0].inputs,
+    highlights: {
+      lowestRecurringPostId,
+      lowestFirstMonthPostId,
+      mostTransparentPostId,
+      recurringSpread: maxRec.minus(minRec),
+      firstMonthSpread: maxFirst.minus(minFirst),
+    },
+    rooms,
   })
 }
